@@ -1,0 +1,41 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class FeeService {
+  final _supabase = Supabase.instance.client;
+
+  Future<void> generateMonthlyFees(String academicYearId, DateTime monthDate) async {
+    // 1. Get all active students for this academic year
+    final students = await _supabase
+        .from('student_academic_records')
+        .select('student_id, class_name')
+        .eq('academic_year_id', academicYearId)
+        .eq('status', 'active');
+
+    for (var record in students) {
+      final studentId = record['student_id'];
+      final className = record['class_name'];
+
+      // 2. Fetch charges for this class
+      final charges = await _supabase
+          .from('charges_panel')
+          .select('fee_type, amount')
+          .eq('class_name', className)
+          .eq('academic_year_id', academicYearId);
+
+      double totalAmount = 0;
+      for (var charge in charges) {
+        totalAmount += (charge['amount'] as num).toDouble();
+      }
+
+      // 3. Create invoice
+      await _supabase.from('fee_invoices').upsert({
+        'student_id': studentId,
+        'academic_year_id': academicYearId,
+        'month_year': DateTime(monthDate.year, monthDate.month, 1).toIso8601String(),
+        'total_amount': totalAmount,
+        'due_amount': totalAmount,
+        'status': 'unpaid',
+      });
+    }
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#F59E0B;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#D97706;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <path d="M10 20 Q10 10 50 10 Q90 10 90 20 V60 Q90 90 50 110 Q10 90 10 60 Z" fill="#3E2723" stroke="#F9A825" stroke-width="3"/>
+  <path d="M20 25 Q20 18 50 18 Q80 18 80 25 V58 Q80 82 50 100 Q20 82 20 58 Z" fill="url(#shieldGrad)" opacity="0.9"/>
+  <circle cx="50" cy="45" r="15" fill="#3E2723"/>
+  <path d="M42 45 L50 35 L58 45 L50 55 Z" fill="#F9A825"/>
+  <text x="50" y="80" font-family="Serif" font-size="10" text-anchor="middle" fill="#3E2723" font-weight="bold">SN</text>
+  <text x="50" y="10" font-family="Arial" font-size="6" text-anchor="middle" fill="#F9A825">ESTD 1995</text>
+</svg>

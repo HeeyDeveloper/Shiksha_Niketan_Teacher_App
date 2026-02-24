@@ -1,0 +1,106 @@
+Analyzing School_Teacher_App...                                 
+
+warning - Unused import: '../models/attendance_model.dart' - lib\data\repositories\attendance_repository.dart:4:8 - unused_import
+warning - The value of the local variable 'profile' isn't used - lib\data\repositories\salary_repository.dart:37:13 - unused_local_variable
+  error - The method 'eq' isn't defined for the type 'SupabaseStreamBuilder' - lib\data\services\notification_service.dart:27:10 - undefined_method
+   info - Use 'const' with the constructor to improve performance - lib\data\services\pdf_service.dart:26:45 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\data\services\pdf_service.dart:94:62 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\data\services\receipt_service.dart:26:45 - prefer_const_constructors
+  error - The name 'MainMainAxisAlignment' is being referenced through the prefix 'pw', but it isn't defined in any of the libraries imported using that prefix - lib\data\services\receipt_service.dart:29:39 - undefined_prefixed_name
+  error - The name 'MainMainAxisAlignment' is being referenced through the prefix 'pw', but it isn't defined in any of the libraries imported using that prefix - lib\data\services\receipt_service.dart:42:39 - undefined_prefixed_name
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\academic_year_screen.dart:62:31 - use_build_context_synchronously
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\academic_year_screen.dart:120:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\academic_year_screen.dart:147:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\academic_year_screen.dart:156:84 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\academic_year_screen.dart:172:27 - deprecated_member_use
+  error - Arguments of a constant creation must be constant expressions - lib\features\admin\academic_year_screen.dart:188:26 - const_with_non_constant_argument
+  error - The getter 'add_calendar_rounded' isn't defined for the type 'Icons' - lib\features\admin\academic_year_screen.dart:188:32 - undefined_getter
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\audit_log_screen.dart:54:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\audit_log_screen.dart:77:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\audit_log_screen.dart:94:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\audit_log_screen.dart:111:85 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\charges_panel_screen.dart:35:11 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\charges_panel_screen.dart:135:45 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\charges_panel_screen.dart:147:31 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\charges_panel_screen.dart:156:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\charges_panel_screen.dart:214:49 - deprecated_member_use
+warning - The value of the field '_supabase' isn't used - lib\features\admin\financial_report_screen.dart:14:9 - unused_field
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\financial_report_screen.dart:92:33 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\financial_report_screen.dart:115:15 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\financial_report_screen.dart:117:15 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\financial_report_screen.dart:143:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\financial_report_screen.dart:170:33 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\shift_management_screen.dart:30:11 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\admin\shift_management_screen.dart:93:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\shift_management_screen.dart:113:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\shift_management_screen.dart:122:57 - deprecated_member_use
+warning - Unused import: 'package:supabase_flutter/supabase_flutter.dart' - lib\features\admin\staff_registration_screen.dart:2:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\staff_registration_screen.dart:148:33 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\staff_registration_screen.dart:175:7 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\teacher_management_screen.dart:78:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\admin\teacher_management_screen.dart:88:83 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\teacher_management_screen.dart:158:15 - deprecated_member_use
+warning - Unused import: 'package:geolocator/geolocator.dart' - lib\features\attendance\attendance_screen.dart:2:8 - unused_import
+warning - Unused import: 'package:flutter_svg/flutter_svg.dart' - lib\features\attendance\attendance_screen.dart:3:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\attendance\attendance_screen.dart:94:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\attendance\attendance_screen.dart:120:43 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\attendance\attendance_screen.dart:172:19 - prefer_const_constructors
+warning - Unused import: 'package:flutter_svg/flutter_svg.dart' - lib\features\dashboard\admin_dashboard.dart:4:8 - unused_import
+   info - Use 'const' with the constructor to improve performance - lib\features\dashboard\admin_dashboard.dart:185:12 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\admin_dashboard.dart:227:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\admin_dashboard.dart:229:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\admin_dashboard.dart:262:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\admin_dashboard.dart:298:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\admin_dashboard.dart:310:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\teacher_dashboard.dart:161:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\teacher_dashboard.dart:163:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\teacher_dashboard.dart:218:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\teacher_dashboard.dart:230:37 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\expense\expense_screen.dart:34:11 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\expense\expense_screen.dart:98:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\expense\expense_screen.dart:118:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\expense\expense_screen.dart:127:55 - deprecated_member_use
+warning - The value of the field '_pdfService' isn't used - lib\features\fee\fee_management_screen.dart:16:9 - unused_field
+   info - Use 'const' with the constructor to improve performance - lib\features\fee\fee_management_screen.dart:134:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\fee\fee_management_screen.dart:156:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\fee\fee_management_screen.dart:165:84 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\salary\salary_summary_screen.dart:57:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\salary\salary_summary_screen.dart:80:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\salary\salary_summary_screen.dart:103:70 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\salary\salary_summary_screen.dart:103:103 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\student\fee_payment_history_screen.dart:69:64 - prefer_const_constructors
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\fee_payment_history_screen.dart:160:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\fee_payment_history_screen.dart:162:40 - use_build_context_synchronously
+   info - Don't invoke 'print' in production code - lib\features\student\fee_payment_history_screen.dart:171:17 - avoid_print
+   info - Use 'const' with the constructor to improve performance - lib\features\student\fee_payment_history_screen.dart:260:25 - prefer_const_constructors
+warning - The value of the local variable 'date' isn't used - lib\features\student\fee_payment_history_screen.dart:279:27 - unused_local_variable
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:289:49 - deprecated_member_use
+  error - The method 'toUpperCase' isn't defined for the type 'DateFormat' - lib\features\student\fee_payment_history_screen.dart:300:55 - undefined_method
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:307:80 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:396:24 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\features\student\student_list_screen.dart:34:35 - use_build_context_synchronously
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:56:19 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:97:44 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:100:40 - use_build_context_synchronously
+   info - Use 'const' with the constructor to improve performance - lib\features\student\student_list_screen.dart:168:25 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\student_list_screen.dart:193:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\student_list_screen.dart:205:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\student_list_screen.dart:224:87 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\student_list_screen.dart:275:41 - deprecated_member_use
+warning - Unused import: 'package:flutter_svg/flutter_svg.dart' - lib\main.dart:4:8 - unused_import
+warning - Unused import: 'data/services/movement_service.dart' - lib\main.dart:6:8 - unused_import
+warning - Unused import: 'features/admin/teacher_management_screen.dart' - lib\main.dart:8:8 - unused_import
+warning - Unused import: 'features/admin/academic_year_screen.dart' - lib\main.dart:9:8 - unused_import
+warning - Unused import: 'features/student/student_list_screen.dart' - lib\main.dart:10:8 - unused_import
+warning - Unused import: 'features/salary/salary_summary_screen.dart' - lib\main.dart:11:8 - unused_import
+warning - Unused import: 'features/admin/financial_report_screen.dart' - lib\main.dart:12:8 - unused_import
+warning - Unused import: 'features/attendance/attendance_screen.dart' - lib\main.dart:13:8 - unused_import
+warning - Unused import: 'features/admin/staff_registration_screen.dart' - lib\main.dart:14:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:137:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:156:51 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:185:66 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:295:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:303:47 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:323:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\main.dart:364:47 - deprecated_member_use
+
