@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "93664567111",
+    "project_id": "shiksha-niketan-teacher-app",
+    "storage_bucket": "shiksha-niketan-teacher-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:93664567111:android:7d5057785c055bef133662",
+        "android_client_info": {
+          "package_name": "com.shikshaniketan.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2FVv7xIWjTSAFa-XwDC56nI4ObpI9rA8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

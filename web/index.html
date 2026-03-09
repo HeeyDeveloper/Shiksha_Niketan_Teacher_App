@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A complete School ERP Mobile Application for Shiksha Niketan.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Shiksha Niketan">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <title>Shiksha Niketan</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      background-color: #000000;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .loading-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .logo-wrapper {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin-bottom: 40px;
+      border-radius: 50%;
+      background: #F9A825;
+      padding: 5px;
+      box-shadow: 0 0 50px rgba(249, 168, 37, 0.4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    .logo-wrapper img {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+    }
+
+    .neon-text {
+      color: #fff;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      margin-top: 10px;
+      text-shadow: 0 0 10px #F9A825, 0 0 20px #F9A825;
+      animation: glow 1.5s infinite alternate;
+    }
+
+    .progress-track {
+      width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      margin-top: 30px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar {
+      width: 40%;
+      height: 100%;
+      background: #F9A825;
+      border-radius: 10px;
+      box-shadow: 0 0 15px #F9A825;
+      position: absolute;
+      animation: progress 2s infinite linear;
+    }
+
+    .bg-auras {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .aura {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.15;
+    }
+
+    .aura-1 {
+      top: -10%;
+      left: -10%;
+      width: 40%;
+      height: 40%;
+      background: #F9A825;
+    }
+
+    .aura-2 {
+      bottom: -10%;
+      right: -10%;
+      width: 40%;
+      height: 40%;
+      background: #3E2723;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 30px rgba(249, 168, 37, 0.3);
+      }
+
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 60px rgba(249, 168, 37, 0.6);
+      }
+    }
+
+    @keyframes glow {
+      from {
+        opacity: 0.6;
+        text-shadow: 0 0 5px #F9A825;
+      }
+
+      to {
+        opacity: 1;
+        text-shadow: 0 0 20px #F9A825, 0 0 30px #F9A825;
+      }
+    }
+
+    @keyframes progress {
+      0% {
+        left: -40%;
+      }
+
+      100% {
+        left: 110%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <div class="bg-auras">
+    <div class="aura aura-1"></div>
+    <div class="aura aura-2"></div>
+  </div>
+
+  <div class="loading-container" id="loading-indicator">
+    <div class="logo-wrapper">
+      <img src="assets/logo.png" alt="Logo">
+    </div>
+    <div class="neon-text">SHIKSHA NIKETAN</div>
+    <div class="progress-track">
+      <div class="progress-bar"></div>
+    </div>
+  </div>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+
+</html>

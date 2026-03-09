@@ -1,0 +1,49 @@
+Analyzing fee_payment_history_screen.dart...                    
+
+warning - The value of the field '_isLoading' isn't used - lib\features\student\fee_payment_history_screen.dart:86:8 - unused_field
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:206:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:208:67 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:261:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:263:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:334:39 - deprecated_member_use
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\fee_payment_history_screen.dart:398:5 - unawaited_futures
+   info - The local variable '_updateTotal' starts with an underscore - lib\features\student\fee_payment_history_screen.dart:404:16 - no_leading_underscores_for_local_identifiers
+   info - Unnecessary use of 'toList' in a spread - lib\features\student\fee_payment_history_screen.dart:463:26 - unnecessary_to_list_in_spreads
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\fee_payment_history_screen.dart:479:23 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:828:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:830:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:892:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:954:71 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:956:102 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:961:74 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1015:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1083:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1085:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1126:80 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1128:71 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:1141:24 - deprecated_member_use
+warning - The value of the local variable 'due' isn't used - lib\features\student\fee_payment_history_screen.dart:1204:24 - unused_local_variable
+   info - Statements in a for should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:1263:35 - curly_braces_in_flow_control_structures
+warning - The value of the local variable 'amount' isn't used - lib\features\student\fee_payment_history_screen.dart:1377:13 - unused_local_variable
+warning - The value of the local variable 'className' isn't used - lib\features\student\fee_payment_history_screen.dart:1600:20 - unused_local_variable
+warning - The value of the local variable 'receiptNo' isn't used - lib\features\student\fee_payment_history_screen.dart:1603:20 - unused_local_variable
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2028:36 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2029:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2030:32 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2031:37 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2032:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2033:38 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2034:34 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2035:40 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2048:28 - curly_braces_in_flow_control_structures
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2084:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2106:76 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2108:67 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2110:75 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2122:24 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2158:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2180:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2202:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2204:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\student\fee_payment_history_screen.dart:2238:86 - deprecated_member_use
+

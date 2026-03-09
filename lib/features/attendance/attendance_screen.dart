@@ -1,0 +1,610 @@
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../data/repositories/attendance_repository.dart';
+import '../../core/constants/app_constants.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../data/services/movement_service.dart';
+import 'package:intl/intl.dart';
+import 'dart:async';
+import 'dart:math';
+
+class AttendanceScreen extends StatefulWidget {
+  const AttendanceScreen({super.key});
+
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  final _attendanceRepo = AttendanceRepository();
+  final _supabase = Supabase.instance.client;
+  bool _loading = false;
+  bool _isInitLoading = true;
+  String _message = "Check your location before marking attendance";
+  Stream<List<Map<String, dynamic>>>? _attendanceStream;
+  Map<String, dynamic>? _todayAttendance;
+  bool? _isAdmin;
+  bool _onLeave = false;
+  bool _isHoliday = false;
+  String? _restrictionMessage;
+  String? _halfDayMessage;
+
+  Timer? _liveTimer;
+  Duration _workedDuration = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTodayStatus();
+  }
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _liveTimer?.cancel();
+    _liveTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_todayAttendance != null && _todayAttendance!['check_in'] != null) {
+        final checkInStr = _todayAttendance!['check_in'];
+        // Ensure check_in includes today's date so DateTime.parse works correctly with Z.
+        // Assuming check_in is like '08:30:00' or similar, we should construct full DateTime.
+        try {
+           final now = DateTime.now();
+           DateTime checkInTime;
+           
+           if (checkInStr.contains('T')) {
+             checkInTime = DateTime.parse(checkInStr).toLocal();
+           } else {
+             final timeParts = checkInStr.split(':');
+             if (timeParts.length >= 2) {
+               final h = int.parse(timeParts[0]);
+               final m = int.parse(timeParts[1]);
+               final s = timeParts.length >= 3 ? int.parse(timeParts[2].split('.')[0]) : 0;
+               checkInTime = DateTime(now.year, now.month, now.day, h, m, s);
+             } else {
+               checkInTime = now;
+             }
+           }
+             
+           setState(() {
+             _workedDuration = now.difference(checkInTime);
+             if (_workedDuration.isNegative) _workedDuration = Duration.zero;
+           });
+        } catch (e) {
+          debugPrint("Timer parse error: $e");
+        }
+      }
+    });
+  }
+
+  Future<void> _fetchTodayStatus() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    final todayStr = DateTime.now().toIso8601String().split('T')[0];
+    try {
+      final profile = await _supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+      
+      // Check for approved leave
+      final leave = await _supabase.from('leave_requests')
+          .select('id, leave_type, is_half_day, half_day_period')
+          .eq('user_id', user.id)
+          .eq('status', 'approved')
+          .lte('start_date', todayStr)
+          .gte('end_date', todayStr)
+          .maybeSingle();
+
+      final isHoliday = await _attendanceRepo.isHoliday(DateTime.now());
+      
+      String? halfDayMessageCalculated;
+      bool isHalf = false;
+      String period = '';
+      if (leave != null) {
+        isHalf = leave['is_half_day'] ?? false;
+        period = leave['half_day_period'] ?? '';
+        
+        if (isHalf) {
+          String timingMsg = "";
+          try {
+            final shift = await _attendanceRepo.resolveActiveShift(user.id, DateTime.now());
+            if (shift != null) {
+              final String startStr = shift['start_time'];
+              final String endStr = shift['end_time'];
+              final DateTime now = DateTime.now();
+              final DateTime start = _attendanceRepo.parseShiftTime(startStr, now);
+              final DateTime end = _attendanceRepo.parseShiftTime(endStr, now);
+              final Duration diff = end.difference(start);
+              final DateTime midPoint = start.add(Duration(minutes: diff.inMinutes ~/ 2));
+              
+              if (period == 'first_half') {
+                timingMsg = "\nRequired Login Time: ${DateFormat('hh:mm a').format(midPoint)}";
+              } else if (period == 'second_half') {
+                timingMsg = "\nRequired Logout Time: ${DateFormat('hh:mm a').format(midPoint)}";
+              }
+            }
+          } catch (e) {
+             debugPrint('Error calculating half day shift time: $e');
+          }
+          
+          final prefix = period == 'first_half' ? "1st Half" : (period == 'second_half' ? "2nd Half" : "Half Day");
+          halfDayMessageCalculated = "$prefix Leave Approved.$timingMsg";
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _isAdmin = profile?['role'] == 'admin';
+        _onLeave = leave != null;
+        _isHoliday = isHoliday;
+        
+        if (_onLeave) {
+          if (isHalf) {
+            _halfDayMessage = halfDayMessageCalculated;
+          } else {
+            final isCL = leave?['leave_type'] == 'casual';
+            _restrictionMessage = isCL 
+              ? "Access Restricted: You are currently ON_LEAVE today. Portal attendance is disabled."
+              : "Access Restricted: You are on UNPAID APPROVED LEAVE today. Portal attendance is disabled.";
+          }
+        } else if (_isHoliday) {
+          _restrictionMessage = "Portal Attendance Disabled: Today is a non-working day (Sunday or Holiday).";
+        }
+
+        _attendanceStream = _supabase
+            .from('attendance')
+            .stream(primaryKey: ['id'])
+            .eq('user_id', user.id);
+        _isInitLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error fetching status: $e');
+      if (mounted) setState(() => _isInitLoading = false);
+    }
+  }
+
+  Future<Position?> _getCurrentAndVerifyLocation() async {
+    setState(() {
+      _loading = true;
+      _message = "Checking location...";
+    });
+
+    try {
+      final pos = await _attendanceRepo.getCurrentPosition();
+      final distance = Geolocator.distanceBetween(
+        pos.latitude,
+        pos.longitude,
+        AppConstants.defaultLat,
+        AppConstants.defaultLng,
+      );
+
+      if (distance > AppConstants.allowedRadius) {
+        setState(() => _message = "Error: Outside Campus.\nDistance: ${distance.toStringAsFixed(1)}m (Limit: ${AppConstants.allowedRadius.toInt()}m)");
+        return null;
+      }
+      return pos;
+    } catch (e) {
+      setState(() => _message = "Location Error: $e");
+      return null;
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<bool> _refreshSession() async {
+    try {
+      final response = await _supabase.auth.refreshSession();
+      return response.session != null;
+    } catch (e) {
+      debugPrint('Session refresh failed: $e');
+      return false;
+    }
+  }
+
+  String _formatErrorMessage(Object e) {
+    final errorStr = e.toString();
+    if (errorStr.contains('121') || errorStr.contains('semaphore') || errorStr.contains('SocketException')) {
+      return "Connection Timeout: Please check your internet connection and try again.";
+    }
+    if (errorStr.contains('Network') || errorStr.contains('Failed host lookup')) {
+      return "No Internet: Please verify your data/Wi-Fi connection.";
+    }
+    return "Error: ${errorStr.replaceAll('Exception: ', '').replaceAll('AuthRetryableFetchException: ', '')}";
+  }
+
+  Future<void> _handleCheckIn() async {
+    if (_restrictionMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_restrictionMessage!), backgroundColor: Colors.red));
+      return;
+    }
+    final pos = await _getCurrentAndVerifyLocation();
+    if (pos == null) return;
+
+    setState(() => _loading = true);
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return;
+
+      await _refreshSession();
+
+      final activeYear = await _supabase
+          .from('academic_years')
+          .select('id')
+          .eq('is_active', true)
+          .single();
+
+      await _attendanceRepo.checkIn(user.id, activeYear['id'], pos.latitude, pos.longitude);
+      MovementService().startTracking();
+      
+      setState(() => _message = "Check-in Successful!");
+    } catch (e) {
+      setState(() => _message = _formatErrorMessage(e));
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleCheckOut() async {
+    if (_todayAttendance == null) return;
+    if (_restrictionMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_restrictionMessage!), backgroundColor: Colors.red));
+      return;
+    }
+    final pos = await _getCurrentAndVerifyLocation();
+    if (pos == null) return;
+
+    setState(() => _loading = true);
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return;
+
+      await _refreshSession();
+
+      await _attendanceRepo.checkOut(_todayAttendance!['id'], pos.latitude, pos.longitude);
+      MovementService().stopTracking();
+
+      setState(() => _message = "Check-out Successful!");
+    } catch (e) {
+      setState(() => _message = _formatErrorMessage(e));
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isInitLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _attendanceStream,
+      builder: (context, snapshot) {
+        final records = snapshot.data ?? [];
+        final dateStr = DateTime.now().toIso8601String().split('T')[0];
+        final todayRecs = records.where((r) => r['date'] == dateStr).toList();
+        final todayAttendance = todayRecs.isNotEmpty ? todayRecs.first : null;
+
+        // Sync to state for handleCheckOut
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _todayAttendance != todayAttendance) {
+            setState(() {
+              _todayAttendance = todayAttendance;
+            });
+            
+            if (todayAttendance != null) {
+              if (todayAttendance['check_out'] != null) {
+                // Static calculation
+                _liveTimer?.cancel();
+                final checkInStr = todayAttendance['check_in'];
+                final checkOutStr = todayAttendance['check_out'];
+                try {
+                  final now = DateTime.now();
+                  DateTime tIn;
+                  DateTime tOut;
+
+                  if (checkInStr.contains('T')) {
+                    tIn = DateTime.parse(checkInStr).toLocal();
+                  } else {
+                    final inParts = checkInStr.split(':');
+                    tIn = DateTime(now.year, now.month, now.day, int.parse(inParts[0]), int.parse(inParts[1]), inParts.length >= 3 ? int.parse(inParts[2].split('.')[0]) : 0);
+                  }
+
+                  if (checkOutStr.contains('T')) {
+                    tOut = DateTime.parse(checkOutStr).toLocal();
+                  } else {
+                    final outParts = checkOutStr.split(':');
+                    tOut = DateTime(now.year, now.month, now.day, int.parse(outParts[0]), int.parse(outParts[1]), outParts.length >= 3 ? int.parse(outParts[2].split('.')[0]) : 0);
+                  }
+                  
+                  setState(() {
+                    _workedDuration = tOut.difference(tIn);
+                  });
+                } catch(e) {}
+              } else {
+                // Not checked out yet, start live timer
+                _startTimer();
+              }
+            } else {
+               _liveTimer?.cancel();
+               setState(() => _workedDuration = Duration.zero);
+            }
+          }
+        });
+        
+        final canCheckIn = todayAttendance == null && _restrictionMessage == null;
+        final canCheckOut = todayAttendance != null && todayAttendance['check_out'] == null && _restrictionMessage == null;
+        
+        String dynamicMessage = _message;
+        if (todayAttendance != null) {
+          if (todayAttendance['check_out'] != null) {
+            dynamicMessage = "Complete for today. Have a great day!";
+          } else {
+            dynamicMessage = "Checked in. Don't forget to check out!";
+          }
+        }
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('Campus Attendance', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+          ),
+          body: _buildBody(context, primaryColor, canCheckIn, canCheckOut, dynamicMessage, todayAttendance),
+        );
+      }
+    );
+  }
+
+  Widget _buildBody(BuildContext context, Color primaryColor, bool canCheckIn, bool canCheckOut, String message, Map<String, dynamic>? todayAttendance) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.05),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _isAdmin == true ? Icons.admin_panel_settings_rounded : Icons.location_history_rounded,
+                size: 100,
+                color: primaryColor,
+              ),
+            ),
+            const SizedBox(height: 40),
+            Text(
+              _isAdmin == true ? 'Administrative Role' : 'Ready to begin?',
+              style: GoogleFonts.outfit(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  )
+                ],
+              ),
+              child: Text(
+                _isAdmin == true 
+                  ? "Administrators are not required to mark attendance records." 
+                  : (_restrictionMessage ?? _halfDayMessage ?? message),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 15,
+                  color: _restrictionMessage != null ? Colors.redAccent : (_halfDayMessage != null ? Colors.blueAccent : Colors.black87),
+                  fontWeight: FontWeight.w500,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (todayAttendance != null && _todayAttendance?['check_in'] != null)
+              _buildLiveTimer(),
+            const SizedBox(height: 24),
+            if (_isAdmin == true)
+              const SizedBox.shrink()
+            else if (_restrictionMessage != null)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.2)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline_rounded, color: Colors.redAccent),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Marking attendance is disabled during leave or holidays.',
+                        style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              // CHECK IN BUTTON
+              SizedBox(
+                width: double.infinity,
+                height: 60,
+                child: ElevatedButton(
+                  onPressed: canCheckIn ? _handleCheckIn : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE2FF00),
+                    disabledBackgroundColor: Colors.grey.shade200,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.login_rounded, size: 24),
+                      const SizedBox(width: 12),
+                      Text(
+                        'CLOCK IN',
+                        style: GoogleFonts.outfit(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // CHECK OUT BUTTON
+              SizedBox(
+                width: double.infinity,
+                height: 60,
+                child: ElevatedButton(
+                  onPressed: canCheckOut ? () => _handleCheckOutWithData(todayAttendance) : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE2FF00),
+                    disabledBackgroundColor: Colors.grey.shade200,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.logout_rounded, size: 24),
+                      const SizedBox(width: 12),
+                      Text(
+                        'CLOCK OUT',
+                        style: GoogleFonts.outfit(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.lock_clock_rounded, size: 14, color: Colors.black26),
+                const SizedBox(width: 6),
+                Text(
+                  'Precision required within 50m of campus',
+                  style: GoogleFonts.outfit(fontSize: 12, color: Colors.black26),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleCheckOutWithData(Map<String, dynamic>? todayAttendance) async {
+    if (todayAttendance == null) return;
+    
+    final pos = await _getCurrentAndVerifyLocation();
+    if (pos == null) return;
+
+    setState(() => _loading = true);
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return;
+
+      await _refreshSession();
+
+      await _attendanceRepo.checkOut(todayAttendance['id'], pos.latitude, pos.longitude);
+      MovementService().stopTracking();
+
+      setState(() => _message = "Check-out Successful!");
+    } catch (e) {
+      setState(() => _message = _formatErrorMessage(e));
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  Widget _buildLiveTimer() {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final hours = twoDigits(_workedDuration.inHours);
+    final minutes = twoDigits(_workedDuration.inMinutes.remainder(60));
+    final seconds = twoDigits(_workedDuration.inSeconds.remainder(60));
+
+    final isRequiredMet = _workedDuration.inHours >= 8;
+    final isHalfMet = _workedDuration.inHours >= 4 && !isRequiredMet;
+
+    Color timerColor = Colors.white70;
+    if (isRequiredMet) timerColor = Colors.greenAccent;
+    else if (isHalfMet) timerColor = Colors.orangeAccent;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1210),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          )
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            'TOTAL WORKED HOURS',
+            style: GoogleFonts.outfit(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+              color: Colors.white38,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$hours:$minutes:$seconds',
+            style: GoogleFonts.redHatMono(
+              fontSize: 48,
+              fontWeight: FontWeight.bold,
+              color: timerColor,
+              letterSpacing: 4,
+            ),
+          ),
+          if (isRequiredMet) ...[
+            const SizedBox(height: 8),
+            Text('Full Day Logged ✓', style: GoogleFonts.outfit(color: Colors.greenAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+          ] else if (isHalfMet) ...[
+            const SizedBox(height: 8),
+            Text('Half Day Reached (4h)', style: GoogleFonts.outfit(color: Colors.orangeAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+          ]
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import '../../../data/repositories/inventory_repository.dart';
+import '../../../data/models/material_transaction_model.dart';
+
+class InventoryTransactionsScreen extends StatefulWidget {
+  const InventoryTransactionsScreen({super.key});
+
+  @override
+  State<InventoryTransactionsScreen> createState() => _InventoryTransactionsScreenState();
+}
+
+class _InventoryTransactionsScreenState extends State<InventoryTransactionsScreen> {
+  final _repo = InventoryRepository();
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryColor = Color(0xFFF2C94C);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A1210),
+      appBar: AppBar(
+        title: Text('Inventory Ledger & Audit Log', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
+            tooltip: 'Delete All Logs',
+            onPressed: () => _showDeleteConfirmation(context),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: StreamBuilder<List<MaterialTransaction>>(
+        stream: _repo.getTransactionsStream(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator(color: primaryColor));
+          }
+          final transactions = snapshot.data ?? [];
+          return _buildTransactionsTable(transactions);
+        },
+      ),
+    );
+  }
+
+  Future<void> _showDeleteConfirmation(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF231612),
+        title: Text('Clear All Logs?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Text(
+          'This will permanently delete all transaction history in the inventory ledger. This action cannot be undone.',
+          style: GoogleFonts.outfit(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Delete All', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await _repo.deleteAllTransactions();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('All transaction logs cleared successfully.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error clearing logs: $e'), backgroundColor: Colors.red),
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildTransactionsTable(List<MaterialTransaction> transactions) {
+    if (transactions.isEmpty) {
+      return const Center(child: Text('No transaction logs found.', style: TextStyle(color: Colors.white54)));
+    }
+
+    return Container(
+      margin: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFF231612),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+      ),
+      child: SingleChildScrollView(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingTextStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white70),
+            dataTextStyle: GoogleFonts.outfit(color: Colors.white),
+            columns: const [
+              DataColumn(label: Text('Date & Time')),
+              DataColumn(label: Text('Material')),
+              DataColumn(label: Text('Action')),
+              DataColumn(label: Text('Quantity')),
+              DataColumn(label: Text('Before → After')),
+              DataColumn(label: Text('Performed By')),
+              DataColumn(label: Text('Notes')),
+            ],
+            rows: transactions.map((t) {
+              Color actionColor = Colors.white;
+              if (t.actionType == 'Add') actionColor = Colors.greenAccent;
+              if (t.actionType == 'Deduct' || t.actionType == 'Deliver') actionColor = Colors.orangeAccent;
+              
+              final dateFormat = DateFormat('MMM dd, yyyy HH:mm').format(t.createdAt.toLocal());
+              
+              return DataRow(
+                cells: [
+                  DataCell(Text(dateFormat, style: const TextStyle(fontSize: 12))),
+                  DataCell(Text(t.materialName ?? 'Unknown Material', style: const TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(Text(t.actionType, style: TextStyle(color: actionColor, fontWeight: FontWeight.bold))),
+                  DataCell(Text(
+                    '${t.actionType == 'Add' ? '+' : '-'}${t.quantity}', 
+                    style: TextStyle(color: actionColor, fontWeight: FontWeight.bold)
+                  )),
+                  DataCell(Text('${t.previousQuantity} → ${t.updatedQuantity}', style: const TextStyle(color: Colors.white54))),
+                  DataCell(Text(t.performedByName ?? 'System / Admin')),
+                  DataCell(Text(t.notes ?? '-', style: const TextStyle(color: Colors.white54))),
+                ],
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    );
+  }
+}

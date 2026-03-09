@@ -1,0 +1,8 @@
+{
+  "action": "fee_payment_received",
+  "data": {
+    "student_id": "00000000-0000-0000-0000-000000000000",
+    "amount_paid": "100",
+    "remaining_balance": "0"
+  }
+}

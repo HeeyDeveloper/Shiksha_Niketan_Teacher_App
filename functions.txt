@@ -1,0 +1,9 @@
+
+  
+   ID                                   | NAME                  | SLUG                  | STATUS | VERSION | UPDATED_AT (UTC)    
+  --------------------------------------|-----------------------|-----------------------|--------|---------|---------------------
+   ba9ac10a-3206-44d8-aa1d-48626b764bc4 | whatsapp-manager      | whatsapp-manager      | ACTIVE | 41      | 2026-03-06 15:43:32 
+   6e1c3f98-9c35-45e3-a0e2-1ee948c10675 | smooth-processor      | smooth-processor      | ACTIVE | 5       | 2026-02-25 18:55:21 
+   2e258f22-f555-4838-b901-f2885d0da6be | generate-monthly-fees | generate-monthly-fees | ACTIVE | 6       | 2026-03-01 18:53:39 
+   2ae6b41d-2a32-49af-863c-3fc803a8c958 | fee-reminder          | fee-reminder          | ACTIVE | 10      | 2026-03-01 19:45:47 
+

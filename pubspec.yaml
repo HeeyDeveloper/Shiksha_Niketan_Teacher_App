@@ -1,0 +1,88 @@
+name: shiksha_niketan
+description: A complete School ERP Mobile Application for Shiksha Niketan.
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  supabase_flutter: ^2.5.0
+  http: ^1.2.1
+  flutter_riverpod: ^2.4.9
+  rxdart: ^0.28.0
+  riverpod_annotation: ^2.3.3
+  intl: ^0.19.0
+  geolocator: ^11.0.0
+  google_fonts: ^6.1.0
+  qr_flutter: ^4.1.0
+  pdf: ^3.10.8
+  path_provider: ^2.1.2
+  share_plus: ^7.2.2
+  flutter_secure_storage: ^9.0.0
+  local_auth: ^2.1.6
+  image_picker: ^1.0.7
+  fl_chart: ^0.66.0
+  shimmer: ^3.0.0
+  flutter_svg: ^2.0.10+1
+  uuid: ^4.3.3
+  haversine_distance: ^1.1.0
+  flutter_dotenv: ^6.0.0
+  csv: ^5.0.0
+  path: ^1.9.1
+  file_picker: ^10.3.10
+  flutter_local_notifications: ^20.1.0
+  local_notifier: ^0.1.6
+  url_launcher: ^6.3.2
+  open_filex: ^4.7.0
+  app_links: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  build_runner: ^2.4.8
+  riverpod_generator: ^2.3.9
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+
+  crypto: any
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  windows:
+    generate: true
+    image_path: "assets/logo1.jpg"
+  image_path: "assets/logo1.jpg"
+  adaptive_icon_background: "#5A1C0B"
+  adaptive_icon_foreground: "assets/logo1.jpg"
+  min_sdk_android: 21
+
+flutter_native_splash:
+  color: "#5A1C0B"
+  image: "assets/logo1.jpg"
+  android_12:
+    image: "assets/logo1.jpg"
+    color: "#5A1C0B"
+  web: false
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/Roboto-Regular.ttf
+        - asset: assets/Roboto-Bold.ttf
+          weight: 700
+
+  assets:
+    - assets/
+    - assets/images/
+    - assets/icons/
+    - assets/logo.png
+    - assets/logo1.jpg
+    - assets/Roboto-Regular.ttf
+    - assets/Roboto-Bold.ttf
+    - .env
