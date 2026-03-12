@@ -237,7 +237,20 @@ Deno.serve(async (req: any) => {
         },
       ];
 
-      // new_fee_charge_alert uses a static header or no header (0 variable parameters).
+      // new_fee_charge_alert template alignment: 
+      // If pdf_url is provided, use it. Otherwise, use a text header as fallback if the template supports it,
+      // or if Meta expects a header but none is sent, it will error (#132012).
+      if (pdf_url) {
+        components.unshift({
+          type: "header",
+          parameters: [{ type: "document", document: { link: pdf_url, filename: "Notification.pdf" } }]
+        });
+      } else if (header_text) {
+        components.unshift({
+          type: "header",
+          parameters: [{ type: "text", text: String(header_text) }]
+        });
+      }
 
       const res = await sendWhatsAppTemplate(phoneNumberId, accessToken, targetPhone, "new_fee_charge_alert", components, requestLanguage);
       console.log(`[WA] Meta Response for ${targetPhone}:`, res);
@@ -306,32 +319,13 @@ Deno.serve(async (req: any) => {
           },
         ];
 
-        // Handle Media/Text Header
-        // GLOBAL POLICY: Prioritize PDF Headers as the "header" component if pdf_url is provided.
-        // EXCLUSIONS: Specific templates that do not support or require PDF headers.
-        const excludedTemplates = [
-          "student_promotion_alert_v2",
-          "leave_approval_notification",
-          "enrollment_update",
-          "new_fee_charge_alert"
-        ];
-
-        if (pdf_url && !excludedTemplates.includes(templateName)) {
+        // fee_due_reminder template in Meta has a DOCUMENT header — only attach when a real PDF URL is present.
+        // NEVER send a TEXT header for fee_due_reminder: Meta will return error 132012.
+        if (pdf_url && pdf_url.trim() !== "") {
           const filename = templateName.includes("reminder") ? "Student Fee Dues Receipt.pdf" : (templateName.includes("statement") ? "Statement.pdf" : "Invoice.pdf");
           components.unshift({
             type: "header",
             parameters: [{ type: "document", document: { link: pdf_url, filename } }]
-          });
-        } else if (header_text) {
-          components.unshift({
-            type: "header",
-            parameters: [{ type: "text", text: String(header_text) }]
-          });
-        } else if (templateName === "fee_due_reminder" || templateName === "new_fee_charge_alert") {
-          // Fallback text header for these specific templates if no PDF (or if excluded from PDF header)
-          components.unshift({
-            type: "header",
-            parameters: [{ type: "text", text: String(header_text || "SCHOOL NOTIFICATION") }]
           });
         }
       }
@@ -357,15 +351,22 @@ Deno.serve(async (req: any) => {
       if (!targetPhone) throw new Error("Staff phone not found");
 
       console.log(`[WA] Sending salary_approved to ${targetPhone}...`);
-      let res = await sendWhatsAppTemplate(phoneNumberId, accessToken, targetPhone, "salary_approved", [
-        {
-          type: "body", parameters: [
-            { type: "text", text: profile.full_name },
-            { type: "text", text: String(month) },
-            { type: "text", text: String(amount) },
-          ]
-        },
-      ], requestLanguage);
+      const { pdf_url: salaryPdfUrl } = body;
+      const salaryComponents: any[] = [];
+      if (salaryPdfUrl && salaryPdfUrl.trim() !== "") {
+        salaryComponents.push({
+          type: "header",
+          parameters: [{ type: "document", document: { link: salaryPdfUrl, filename: "Salary_Slip.pdf" } }]
+        });
+      }
+      salaryComponents.push({
+        type: "body", parameters: [
+          { type: "text", text: profile.full_name },
+          { type: "text", text: String(month) },
+          { type: "text", text: String(amount) },
+        ]
+      });
+      let res = await sendWhatsAppTemplate(phoneNumberId, accessToken, targetPhone, "salary_approved", salaryComponents, requestLanguage);
       console.log(`[WA] Meta Response for ${targetPhone}:`, res);
 
       // Fallback if template is missing in Meta
@@ -527,8 +528,37 @@ Deno.serve(async (req: any) => {
       return new Response(JSON.stringify({ success: res.ok, ...res.data }), { headers: corsHeaders, status: res.ok ? 200 : 400 });
     }
 
+    if (action === "student_promotion_alert") {
+      // Template variables: {{1}} Student Name, {{2}} Academic Year, {{3}} Class, {{4}} Fee Details, {{5}} Total Amount
+      const { student_id, student_name, academic_year, class_name, fee_details, total_amount } = body;
+
+      if (!targetPhone && student_id) {
+        const { data: student } = await db.from("students").select("parents(phone_number)").eq("id", student_id).single();
+        const rawParent = (student as any)?.parents;
+        const parent = Array.isArray(rawParent) ? rawParent[0] : rawParent;
+        if (parent?.phone_number) targetPhone = formatPhone(parent.phone_number);
+      }
+
+      if (!targetPhone) throw new Error("Target phone not found for student_promotion_alert");
+
+      const res = await sendWhatsAppTemplate(phoneNumberId, accessToken, targetPhone, "student_promotion_alert", [
+        {
+          type: "body", parameters: [
+            { type: "text", text: String(student_name) },
+            { type: "text", text: String(academic_year) },
+            { type: "text", text: String(class_name) },
+            { type: "text", text: String(fee_details || "New session charges will be applied.") },
+            { type: "text", text: String(total_amount || "0") },
+          ]
+        },
+      ], requestLanguage);
+
+      console.log(`[WA] Promotion Alert Result for ${targetPhone}:`, res);
+      return new Response(JSON.stringify({ success: res.ok, ...res.data }), { headers: corsHeaders, status: res.ok ? 200 : 400 });
+    }
+
     if (action === "system_alert_notification" || action === "staff_broadcast" || action === "system_alert") {
-      const { message, student_id, pdf_url, image_url } = body;
+      const { message, student_id, pdf_url, image_url, header_text } = body;
 
       // Self-Healing: If phone is missing but student_id is present, look it up!
       if (!targetPhone && student_id) {
@@ -555,14 +585,21 @@ Deno.serve(async (req: any) => {
       ];
 
       if (pdf_url) {
+        const docFilename = action === "staff_broadcast" ? "Broadcast.pdf" : "Document.pdf";
         components.unshift({
           type: "header",
-          parameters: [{ type: "document", document: { link: pdf_url, filename: "Document.pdf" } }]
+          parameters: [{ type: "document", document: { link: pdf_url, filename: docFilename } }]
         });
       } else if (image_url) {
         components.unshift({
           type: "header",
           parameters: [{ type: "image", image: { link: image_url } }]
+        });
+      } else if (header_text) {
+        // Fallback for text headers for generic alerts
+        components.unshift({
+          type: "header",
+          parameters: [{ type: "text", text: String(header_text) }]
         });
       }
 

@@ -160,6 +160,37 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
     }
   }
 
+  Future<void> _triggerManualBilling() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Generate Monthly Bills', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+        content: const Text('This will generate/update monthly fee invoices for all active students for the current month. Proceed?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate Now')),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await _supabase.functions.invoke('generate-monthly-fees', body: {'forceRun': true});
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Monthly billing process initiated!'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Generation failed: $e'), backgroundColor: Colors.red),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -256,16 +287,34 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
                 _buildBroadcastExpirySelector(),
                 const SizedBox(height: 40),
                 Center(
-                  child: ElevatedButton.icon(
-                    onPressed: _triggerManualReminder,
-                    icon: const Icon(Icons.send_rounded),
-                    label: const Text('TRIGGER MANUAL REMINDER NOW'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orangeAccent,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
+                  child: Column(
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _triggerManualBilling,
+                        icon: const Icon(Icons.receipt_long_rounded),
+                        label: const Text('GENERATE MONTHLY BILLS NOW'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.greenAccent,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          minimumSize: const Size(300, 56),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: _triggerManualReminder,
+                        icon: const Icon(Icons.send_rounded),
+                        label: const Text('TRIGGER MANUAL REMINDER NOW'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orangeAccent,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          minimumSize: const Size(300, 56),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 60),

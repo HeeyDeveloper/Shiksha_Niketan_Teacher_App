@@ -188,8 +188,6 @@ class LeaveRepository {
           .select('*, profiles!leave_requests_user_id_fkey(full_name)')
           .eq('id', leaveId)
           .single();
-      final String profileName = fullLeave['profiles']['full_name'] ?? 'Staff Member';
-      
       await WhatsAppService().sendLeaveNotification(
         staffId: leave['user_id'],
         fromDate: fullLeave['start_date'],
@@ -702,17 +700,6 @@ class LeaveRepository {
         'reason': reason,
       });
     }
-  }
-
-  Future<bool> _checkMonthlyCLEligibility(String userId, String academicYearId, String monthKey) async {
-    // This is now effectively replaced by the logic in checkAndCreditMonthlyCL
-    // but kept for backward compatibility if needed by old calls.
-    final policies = await getLeavePolicies();
-    final clPolicy = policies.firstWhere((p) => p.leaveType == 'casual');
-    
-    final int hCount = await _countMonthHolidays(monthKey);
-    final double workedDays = await _countWorkedDays(userId, monthKey);
-    return hCount < clPolicy.maxHolidaysForAccrual && workedDays >= 15;
   }
 
   // No longer used as eligibility is calculated only at the start/first access of the month

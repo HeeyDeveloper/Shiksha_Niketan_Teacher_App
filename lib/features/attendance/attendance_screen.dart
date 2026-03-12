@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/repositories/attendance_repository.dart';
-import '../../core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/movement_service.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
-import 'dart:math';
+
+import 'package:network_info_plus/network_info_plus.dart';
+import '../../data/services/admin_settings_provider.dart';
+
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -33,10 +35,49 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Timer? _liveTimer;
   Duration _workedDuration = Duration.zero;
 
+  // WiFi attendance config (should be loaded from settings in future)
+  String allowedSsid = 'YOUR_CAMPUS_WIFI_SSID';
+  String allowedBssid = 'YOUR_CAMPUS_WIFI_BSSID';
+  bool useBssid = false; // true = check BSSID, false = check SSID
+  double allowedLat = 25.8617;
+  double allowedLng = 84.9575;
+  double allowedRadius = 100.0;
+
   @override
   void initState() {
     super.initState();
+    _loadAdminSettings();
     _fetchTodayStatus();
+  }
+
+  Future<void> _loadAdminSettings() async {
+    final settings = await AdminSettingsProvider.loadSettings();
+    setState(() {
+      allowedLat = settings['latitude'] ?? allowedLat;
+      allowedLng = settings['longitude'] ?? allowedLng;
+      allowedRadius = settings['radius'] ?? allowedRadius;
+      allowedSsid = settings['ssid'] ?? allowedSsid;
+      allowedBssid = settings['bssid'] ?? allowedBssid;
+      useBssid = settings['useBssid'] ?? useBssid;
+    });
+  }
+
+  Future<bool> _isOnAllowedWifi() async {
+    final wifi = NetworkInfo();
+    String? currentSsid;
+    String? currentBssid;
+    try {
+      currentSsid = await wifi.getWifiName();
+      currentBssid = await wifi.getWifiBSSID();
+    } catch (e) {
+      setState(() => _message = "WiFi Info Error: $e");
+      return false;
+    }
+    if (useBssid) {
+      return currentBssid != null && currentBssid == allowedBssid;
+    } else {
+      return currentSsid != null && currentSsid == allowedSsid;
+    }
   }
 
   @override
@@ -170,25 +211,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<Position?> _getCurrentAndVerifyLocation() async {
     setState(() {
       _loading = true;
-      _message = "Checking location...";
+      _message = "Checking location and WiFi...";
     });
 
     try {
+      // 1. GPS check
       final pos = await _attendanceRepo.getCurrentPosition();
       final distance = Geolocator.distanceBetween(
         pos.latitude,
         pos.longitude,
-        AppConstants.defaultLat,
-        AppConstants.defaultLng,
+        allowedLat,
+        allowedLng,
       );
+      if (distance > allowedRadius) {
+        setState(() => _message = "Error: Outside Campus.\nDistance: ${distance.toStringAsFixed(1)}m (Limit: ${allowedRadius.toInt()}m)");
+        return null;
+      }
 
-      if (distance > AppConstants.allowedRadius) {
-        setState(() => _message = "Error: Outside Campus.\nDistance: ${distance.toStringAsFixed(1)}m (Limit: ${AppConstants.allowedRadius.toInt()}m)");
+      // 2. WiFi check
+      final onAllowedWifi = await _isOnAllowedWifi();
+      if (!onAllowedWifi) {
+        setState(() => _message = useBssid
+            ? "Error: Not connected to allowed WiFi (BSSID mismatch)"
+            : "Error: Not connected to allowed WiFi (SSID mismatch)");
         return null;
       }
       return pos;
     } catch (e) {
-      setState(() => _message = "Location Error: $e");
+      setState(() => _message = "Location/WiFi Error: $e");
       return null;
     } finally {
       setState(() => _loading = false);
@@ -248,33 +298,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
-  Future<void> _handleCheckOut() async {
-    if (_todayAttendance == null) return;
-    if (_restrictionMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_restrictionMessage!), backgroundColor: Colors.red));
-      return;
-    }
-    final pos = await _getCurrentAndVerifyLocation();
-    if (pos == null) return;
-
-    setState(() => _loading = true);
-    try {
-      final user = _supabase.auth.currentUser;
-      if (user == null) return;
-
-      await _refreshSession();
-
-      await _attendanceRepo.checkOut(_todayAttendance!['id'], pos.latitude, pos.longitude);
-      MovementService().stopTracking();
-
-      setState(() => _message = "Check-out Successful!");
-    } catch (e) {
-      setState(() => _message = _formatErrorMessage(e));
-    } finally {
-      setState(() => _loading = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isInitLoading) {
@@ -326,7 +349,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   setState(() {
                     _workedDuration = tOut.difference(tIn);
                   });
-                } catch(e) {}
+                } catch(e) {
+                  debugPrint('Time parse error: $e');
+                }
               } else {
                 // Not checked out yet, start live timer
                 _startTimer();
@@ -449,7 +474,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 width: double.infinity,
                 height: 60,
                 child: ElevatedButton(
-                  onPressed: canCheckIn ? _handleCheckIn : null,
+                  onPressed: (canCheckIn && !_loading) ? _handleCheckIn : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE2FF00),
                     disabledBackgroundColor: Colors.grey.shade200,
@@ -457,7 +482,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: Row(
+                  child: _loading
+                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                      : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Icon(Icons.login_rounded, size: 24),
@@ -480,7 +507,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 width: double.infinity,
                 height: 60,
                 child: ElevatedButton(
-                  onPressed: canCheckOut ? () => _handleCheckOutWithData(todayAttendance) : null,
+                  onPressed: (canCheckOut && !_loading) ? () => _handleCheckOutWithData(todayAttendance) : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE2FF00),
                     disabledBackgroundColor: Colors.grey.shade200,
@@ -488,7 +515,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: Row(
+                  child: _loading
+                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                      : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Icon(Icons.logout_rounded, size: 24),
@@ -558,18 +587,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final isHalfMet = _workedDuration.inHours >= 4 && !isRequiredMet;
 
     Color timerColor = Colors.white70;
-    if (isRequiredMet) timerColor = Colors.greenAccent;
-    else if (isHalfMet) timerColor = Colors.orangeAccent;
+    if (isRequiredMet) { timerColor = Colors.greenAccent; }
+    else if (isHalfMet) { timerColor = Colors.orangeAccent; }
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
       decoration: BoxDecoration(
         color: const Color(0xFF1A1210),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           )

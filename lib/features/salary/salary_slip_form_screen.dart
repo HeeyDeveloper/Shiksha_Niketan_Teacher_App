@@ -29,7 +29,6 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
   String? _selectedTeacherId;
   String? _selectedTeacherName;
-  String? _selectedSalaryId;    // ID from salaries table if draft exists
   bool _isLocked = false;        // Salary finalized/locked flag
 
   final DateTime _startDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
@@ -161,14 +160,6 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   void _calculateResults() {
     final workingDays= int.tryParse(_workingDaysController.text) ?? 1;
     
-    // Auto-prorate the base salary if work days change!
-    double proratedBasic = _profileBaseSalary;
-    if (workingDays < _daysInMonth && _daysInMonth > 0) {
-      proratedBasic = (_profileBaseSalary / _daysInMonth) * workingDays;
-      // Note: we don't overwrite _basicSalaryController here to avoid infinite loops
-      // if the user is typing in it explicitly, but we use proratedBasic for math.
-    } 
-
     // ONLY OVERRIDE the calculation if the user hasn't manually typed a completely different custom basic salary
     // For simplicity, we just use the controller text unless it's way off, but the safest way
     // is to always respect the controller if the user edits it. 
@@ -231,7 +222,6 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       _selectedTeacherName = teacherProfile['full_name'];
       _isLoading = true;
       _isLocked = false;
-      _selectedSalaryId = null;
       _additionalDeductions = [];
       
       // Clear previous inputs to avoid stale data display
@@ -287,7 +277,6 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
             .maybeSingle();
 
         if (existingSlip != null) {
-          _selectedSalaryId = existingSlip['id'];
           _isLocked = true; // Block edits for already generated slips
           
           _basicSalaryController.text = (existingSlip['basic_salary'] as num?)?.toStringAsFixed(0) ?? _profileBaseSalary.toStringAsFixed(0);

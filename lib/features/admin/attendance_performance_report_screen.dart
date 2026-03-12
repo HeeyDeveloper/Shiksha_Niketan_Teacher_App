@@ -20,7 +20,6 @@ class AttendancePerformanceReport extends StatefulWidget {
 class _AttendancePerformanceReportState extends State<AttendancePerformanceReport> {
   final _supabase = Supabase.instance.client;
   String? _selectedTeacherId;
-  final String _selectedPeriod = 'All Time'; // 'Month', 'Academic Year', 'Custom'
   DateTimeRange? _dateRange;
   
   List<Map<String, dynamic>> _teachers = [];

@@ -1,0 +1,9 @@
+{
+    "compilerOptions": {
+        "lib": [
+            "deno.window",
+            "deno.ns"
+        ]
+    },
+    "importMap": "../import_map.json"
+}

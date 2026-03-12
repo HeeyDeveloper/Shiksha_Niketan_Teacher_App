@@ -104,7 +104,8 @@ class _StudentListScreenState extends State<StudentListScreen> {
       final query = _supabase
           .from('student_academic_records')
           .select('student_id')
-          .eq('academic_year_id', _activeYearId!);
+          .eq('academic_year_id', _activeYearId!)
+          .or('status.neq.inactive,status.is.null');
           
       if (_selectedClass != 'All') {
         query.eq('class_name', _selectedClass);
@@ -148,8 +149,8 @@ class _StudentListScreenState extends State<StudentListScreen> {
         final phone = student['contact_no'];
         if (phone == null || phone.toString().isEmpty) continue;
 
-        // 3. Dispatch WA
-        await ws.sendFeeDueReminder(
+        // 3. Dispatch WA — use fee_statement_notification (no DOCUMENT header required for bulk)
+        await ws.sendFeeStatement(
           studentId: studentId,
           dueAmount: '₹${totalDue.toStringAsFixed(0)}',
           monthLabel: latestMonth,
@@ -991,6 +992,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                           'academic_year_id': ayId,
                           'class_name': selectedClass,
                           'section': 'A',
+                          'status': 'active',
                         });
 
                         // 5. Generate Initial Charge Invoices

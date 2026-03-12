@@ -120,7 +120,6 @@ class _ComposeTabState extends State<_ComposeTab> {
   bool _isLoading    = false;
   final _whatsappService = WhatsAppService();
   PlatformFile? _pickedFile;
-  bool _isUploadingFile = false;
   int _defaultExpiryDays = 7;
 
   @override
@@ -304,8 +303,6 @@ class _ComposeTabState extends State<_ComposeTab> {
           // Template Logic: 
           // Staff: system_alert_notification (1 param)
           // Parent: system_alert_notification_parent (2 params)
-          final String effectiveTemplate;
-          final List<String> vars;
           final String combinedMessage = "*$broadcastTitle*: $broadcastMsg";
 
           try {

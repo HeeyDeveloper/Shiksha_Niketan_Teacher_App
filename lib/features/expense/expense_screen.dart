@@ -18,8 +18,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   final _descController = TextEditingController();
   final _searchController = TextEditingController();
   String? _selectedCategory;
-  DateTime? _startDate;
-  DateTime? _endDate;
   String _searchQuery = "";
 
   final List<String> _categories = [

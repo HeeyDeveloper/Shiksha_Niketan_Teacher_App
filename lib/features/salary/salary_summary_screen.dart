@@ -16,7 +16,6 @@ class SalarySummaryScreen extends StatefulWidget {
 
 class _SalarySummaryScreenState extends State<SalarySummaryScreen> {
   final _supabase = Supabase.instance.client;
-  bool _isExporting = false;
   int _refreshKey = 0; // Added for forced stream refresh after silent sync
 
   @override

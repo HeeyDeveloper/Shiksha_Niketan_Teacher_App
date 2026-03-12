@@ -113,7 +113,6 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     if (_profileStream == null) _initStreams();
 
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final userId = _supabase.auth.currentUser?.id;
 
     return Scaffold(
       appBar: AppBar(

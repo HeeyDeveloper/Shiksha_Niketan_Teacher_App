@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/school_constants.dart';
+import 'fee_structure_templates_screen.dart';
 
 class ChargesPanelScreen extends StatefulWidget {
   final bool showAppBar;
@@ -36,7 +37,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -211,6 +212,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
             _buildTransportTab(primaryColor),
             _buildGlobalItemsTab(primaryColor),
             _buildCustomCategoriesTab(primaryColor),
+            const FeeStructureTemplatesScreen(showAppBar: false),
           ],
         ),
       );
@@ -230,6 +232,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
               Tab(text: 'Transport'),
               Tab(text: 'Global Items'),
               Tab(text: 'Custom Categories'),
+              Tab(text: 'Templates'),
             ],
           ),
           Expanded(child: bodyContent),
@@ -251,6 +254,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
             Tab(text: 'Transport'),
             Tab(text: 'Global Items'),
             Tab(text: 'Custom Categories'),
+            Tab(text: 'Templates'),
           ],
         ),
       ),

@@ -18,7 +18,7 @@ class AppConstants {
   static const int shiftEndHour = 14;
   static const int shiftEndMinute = 0;
   static const int gracePeriodMinutes = 15;
-  static const double movementDeductionAmount = 100.0;
+  static const double movementDeductionAmount = 50.0;
   static const double movementThresholdMeters = 20.0;
 }
 

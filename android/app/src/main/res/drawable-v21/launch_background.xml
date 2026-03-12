@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- NOTE: Do NOT rerun flutter_native_splash:create — it overwrites this file.
+     The 200dp constraint ensures the logo fits fully on all screen densities. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <bitmap android:gravity="fill" android:src="@drawable/background"/>
     </item>
-    <item>
-        <bitmap android:gravity="center" android:src="@drawable/splash"/>
+    <item
+        android:width="200dp"
+        android:height="200dp"
+        android:gravity="center">
+        <bitmap android:gravity="fill" android:src="@drawable/splash"/>
     </item>
 </layer-list>

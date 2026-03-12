@@ -28,46 +28,6 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     _shiftsStream = _supabase.from('shifts').stream(primaryKey: ['id']);
   }
 
-  Future<void> _manualRefresh() async {
-    setState(() {
-      _initShiftStream();
-    });
-    // Give it a tiny delay to ensure the UI feels responsive to the action
-    await Future.delayed(const Duration(milliseconds: 500));
-  }
-
-  Future<void> _createShift() async {
-    try {
-      await _supabase.from('shifts').insert({
-        'name': _nameController.text,
-        'start_time': _startController.text,
-        'end_time': _endController.text,
-        'late_after_time': _lateController.text,
-      });
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Shift template established!'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          )
-        );
-        _nameController.clear();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          )
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // Ensure stream is initialized (handles Hot Reload cases)

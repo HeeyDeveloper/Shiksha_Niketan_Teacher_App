@@ -306,27 +306,6 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     }
   }
 
-  Future<void> _updateLateFee(Map<String, dynamic> invoice, double newFee) async {
-    try {
-      final double oldFee = (invoice['late_fee_amount'] as num?)?.toDouble() ?? 0;
-      final double currentDue = (invoice['due_amount'] as num).toDouble();
-      final double newDue = currentDue - oldFee + newFee;
-
-      await _supabase.from('fee_invoices').update({
-        'late_fee_amount': newFee,
-        'due_amount': newDue,
-      }).eq('id', invoice['id']);
-
-      // current_balance will be automatically updated by DB triggers on fee_invoices
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Late fee updated!'), backgroundColor: Colors.green));
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
-    }
-  }
-
 
   @override
   Widget build(BuildContext context) {
@@ -401,8 +380,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                 tooltip: 'App Automation & Fine Settings',
               ),
               IconButton(
-                onPressed: _sendBulkMonthlyStatements,
-                icon: const Icon(Icons.forward_to_inbox_rounded, color: Colors.white),
+                onPressed: _isProcessing ? null : _sendBulkMonthlyStatements,
+                icon: _isProcessing
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.forward_to_inbox_rounded, color: Colors.white),
                 tooltip: 'Bulk Share Monthly Statements',
               ),
               IconButton(
@@ -619,9 +600,11 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         title: Text('Fee Management (Grouped View)', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notification_add_rounded),
+            icon: _isProcessing
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.notification_add_rounded),
             tooltip: 'Send Reminders to All Parents',
-            onPressed: _sendBulkReminders,
+            onPressed: _isProcessing ? null : _sendBulkReminders,
           ),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
@@ -679,16 +662,13 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     
     Color statusColor;
     IconData statusIcon;
-    String statusLabel;
     
     if (status == 'paid') {
       statusColor = Colors.greenAccent;
       statusIcon = Icons.check_circle_rounded;
-      statusLabel = 'PAID';
     } else {
       statusColor = Colors.orangeAccent;
       statusIcon = Icons.pending_rounded;
-      statusLabel = 'PENDING';
     }
 
     return Padding(
@@ -836,8 +816,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
 
     if (confirmed == true) {
       try {
-        final double due = (item['due_amount'] as num).toDouble();
-          // current_balance will be automatically updated by DB triggers on fee_payments
+        // current_balance will be automatically updated by DB triggers on fee_payments
         await _supabase.from('fee_invoices').delete().eq('id', item['id']);
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invoice deleted'), backgroundColor: Colors.green));
       } catch (e) {

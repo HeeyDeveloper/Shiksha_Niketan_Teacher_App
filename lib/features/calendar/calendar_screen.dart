@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import '../../core/utils/stream_resilience.dart';
 import '../../data/repositories/event_repository.dart';
-import '../admin/admin_attendance_correction_review_screen.dart';
 import './event_management_dialog.dart';
 
 class CalendarScreen extends StatefulWidget {

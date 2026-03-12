@@ -55,7 +55,6 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
     // Responsive scaling factor
     final base = min(size.width, size.height);
     final logoSize = base * 0.35; // Increased from 0.22
-    final glowSize = base * 0.5;  // Increased from 0.35
     final titleSize = base * 0.06;
     final taglineSize = base * 0.032;
 

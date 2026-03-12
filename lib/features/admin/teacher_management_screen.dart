@@ -28,42 +28,6 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
   String _selectedRole = 'teacher';
   String _searchQuery = '';
 
-  Future<void> _createTeacher() async {
-    final supabase = Supabase.instance.client;
-    try {
-      // Fetch next Employee ID
-      final profiles = await supabase.from('profiles').select('employee_id');
-      String? employeeId;
-      if (_selectedRole != 'admin') {
-        int nextNum = 100;
-        if (profiles.isNotEmpty) {
-          final nums = profiles
-              .map((p) => (p['employee_id'] as String?)?.replaceAll('SN', ''))
-              .where((s) => s != null && int.tryParse(s) != null)
-              .map((s) => int.parse(s!))
-              .toList();
-          if (nums.isNotEmpty) {
-            nextNum = nums.reduce((a, b) => a > b ? a : b) + 1;
-          }
-        }
-        employeeId = 'SN$nextNum';
-      }
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(employeeId != null 
-              ? 'Auto-calculating next ID: $employeeId. Please use HR Gateway for full account initialization.'
-              : 'Admin profile ready for initialization. No Employee ID required.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('Error: $e');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
@@ -342,10 +306,19 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
           TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.grey))),
           ElevatedButton(
             onPressed: () {
+              final name  = _nameController.text.trim();
+              final email = _emailController.text.trim();
+              final role  = _selectedRole;
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const StaffRegistrationScreen()),
+                MaterialPageRoute(
+                  builder: (context) => StaffRegistrationScreen(
+                    initialName:  name.isNotEmpty  ? name  : null,
+                    initialEmail: email.isNotEmpty ? email : null,
+                    initialRole:  role.isNotEmpty  ? role  : null,
+                  ),
+                ),
               );
             },
             style: ElevatedButton.styleFrom(

@@ -101,7 +101,6 @@ class _LeavePolicyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       color: Colors.white.withOpacity(0.05),

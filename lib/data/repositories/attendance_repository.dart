@@ -324,6 +324,8 @@ class AttendanceRepository {
 
       for (var profile in profilesFull) {
         final userId = profile['id'];
+        // Admins are exempt from attendance tracking
+        if ((profile['role'] as String?)?.toLowerCase() == 'admin') continue;
         final attendance = attendanceMap[userId];
         final leave = leavesMap[userId];
 

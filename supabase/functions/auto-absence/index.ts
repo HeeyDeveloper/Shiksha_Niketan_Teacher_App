@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
             const { data: leave } = await db
                 .from('leave_requests')
                 .select('id')
-                .eq('teacher_id', teacher.id)
+                .eq('user_id', teacher.id)
                 .eq('status', 'approved')
                 .lte('start_date', dateStr)
                 .gte('end_date', dateStr)

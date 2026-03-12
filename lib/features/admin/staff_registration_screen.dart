@@ -8,10 +8,20 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import '../../data/services/access_control_service.dart';
+import '../../data/services/auth_service.dart';
 
 class StaffRegistrationScreen extends StatefulWidget {
   final bool showAppBar;
-  const StaffRegistrationScreen({super.key, this.showAppBar = true});
+  final String? initialName;
+  final String? initialEmail;
+  final String? initialRole;
+  const StaffRegistrationScreen({
+    super.key,
+    this.showAppBar = true,
+    this.initialName,
+    this.initialEmail,
+    this.initialRole,
+  });
 
   @override
   State<StaffRegistrationScreen> createState() => _StaffRegistrationScreenState();
@@ -35,6 +45,21 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
   bool _obscurePassword = true;
   File? _imageFile;
   final ImagePicker _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-fill from the New Staff Onboarding dialog
+    if (widget.initialName != null && widget.initialName!.isNotEmpty) {
+      _nameController.text = widget.initialName!;
+    }
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      _emailController.text = widget.initialEmail!;
+    }
+    if (widget.initialRole != null && widget.initialRole!.isNotEmpty) {
+      _selectedRole = widget.initialRole!;
+    }
+  }
 
   Future<void> _pickImage() async {
     if (!kIsWeb && Platform.isWindows) {
@@ -63,11 +88,12 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
     final supabase = Supabase.instance.client;
     
     try {
-      // Force refresh the session and get the latest token
-      final authResponse = await supabase.auth.refreshSession();
-      final String? jwtToken = authResponse.session?.accessToken;
-
-      if (jwtToken == null) throw Exception('Administrative session failed. Please log in again.');
+      // Ensure we have a fresh JWT for the Edge Function call.
+      // Uses soft refresh first, then hard re-login from stored credentials.
+      await AuthService().refreshSessionOrLogin();
+      
+      final String? jwtToken = supabase.auth.currentSession?.accessToken;
+      if (jwtToken == null) throw Exception('No active session. Please log in and try again.');
 
       String? avatarUrl;
       if (_imageFile != null) {
@@ -102,10 +128,10 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
         employeeId = 'SN$nextNum';
       }
 
-      final res = await supabase.functions.invoke(
-        'whatsapp-manager', 
+      // Call the dedicated create-staff Edge Function (uses service role internally)
+      final response = await supabase.functions.invoke(
+        'create-staff',
         body: {
-          'action': 'create_staff',
           'email': _emailController.text.trim(),
           'password': _passwordController.text.trim(),
           'full_name': _nameController.text.trim(),
@@ -127,10 +153,15 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
         },
       );
 
+      final data = response.data as Map<String, dynamic>?;
+      if (data != null && data['success'] != true) {
+        throw Exception(data['error'] ?? 'Staff creation failed.');
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Staff account initialized for ${_emailController.text.trim()}!', style: GoogleFonts.outfit()),
+            content: Text('Staff account created for ${_emailController.text.trim()}!', style: GoogleFonts.outfit()),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -140,18 +171,18 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
     } on FunctionException catch (e) {
       if (mounted) {
         String msg = e.details != null ? e.details.toString() : e.reasonPhrase ?? e.toString();
-        if (e.status == 401 || msg.contains('Invalid JWT')) {
-          msg = 'Your session has expired or is invalid. Please log out and log back in to perform administrative actions.';
+        if (e.status == 401 || msg.contains('Invalid JWT') || msg.contains('expired')) {
+          msg = 'Session expired. Tap retry — the app will sign you back in automatically.';
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Server Error: $msg'), backgroundColor: Colors.red, duration: const Duration(seconds: 5)),
+          SnackBar(content: Text('Server Error: $msg'), backgroundColor: Colors.red, duration: const Duration(seconds: 6)),
         );
       }
     } catch (e) {
       if (mounted) {
         String errorMessage = e.toString();
         if (errorMessage.contains('Bucket not found')) {
-          errorMessage = 'Bucket "profiles" not found. Please create a bucket named "profiles" in your Supabase Storage dashboard and set it to Public.';
+          errorMessage = 'Storage bucket "profiles" not found. Please create it in Supabase Storage.';
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $errorMessage'), backgroundColor: Colors.red, duration: const Duration(seconds: 5)),
@@ -163,6 +194,8 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
       }
     }
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -377,10 +410,29 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
     if (!widget.showAppBar) return body;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF2A0C03),
       appBar: AppBar(
-        title: Text('Official Registration', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+        backgroundColor: const Color(0xFF5A1C0B),
+        title: Text('Official Registration', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: body,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 0.25, 0.55, 0.80, 1.0],
+            colors: [
+              Color(0xFF9C3F16),
+              Color(0xFF7B2D0C),
+              Color(0xFF5A1C0B),
+              Color(0xFF3B0F05),
+              Color(0xFF2A0C03),
+            ],
+          ),
+        ),
+        child: body,
+      ),
     );
   }
 
@@ -388,12 +440,13 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF1A0A07),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFF5A1C0B).withOpacity(0.4)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           )
         ],
@@ -407,22 +460,26 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboardType,
-      style: GoogleFonts.outfit(fontSize: 15, color: Colors.black),
+      style: GoogleFonts.outfit(fontSize: 15, color: Colors.white),
       decoration: InputDecoration(
         labelText: label,
+        labelStyle: GoogleFonts.outfit(color: Colors.white54),
         prefixIcon: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         suffixIcon: toggleObscure != null
             ? IconButton(
                 icon: Icon(
                   obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: Colors.grey.shade400,
+                  color: Colors.white38,
                   size: 20,
                 ),
                 onPressed: toggleObscure,
               )
             : null,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+        filled: true,
+        fillColor: const Color(0xFF260E08),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5A1C0B))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withOpacity(0.4))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF9C3F16), width: 1.5)),
       ),
       validator: (v) => v!.isEmpty ? 'Information required' : null,
     );
@@ -431,12 +488,18 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
   Widget _buildDropdown(String label, String value, List<String> items, Function(String?) onChanged) {
     return DropdownButtonFormField<String>(
       initialValue: value,
-      items: items.map((r) => DropdownMenuItem(value: r, child: Text(r.toUpperCase(), style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold)))).toList(),
+      dropdownColor: const Color(0xFF1A0A07),
+      style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+      items: items.map((r) => DropdownMenuItem(value: r, child: Text(r.toUpperCase(), style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)))).toList(),
       onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+        labelStyle: GoogleFonts.outfit(color: Colors.white54),
+        filled: true,
+        fillColor: const Color(0xFF260E08),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5A1C0B))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withOpacity(0.4))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF9C3F16), width: 1.5)),
       ),
     );
   }

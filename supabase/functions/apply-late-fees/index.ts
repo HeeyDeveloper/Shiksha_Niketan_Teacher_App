@@ -1,12 +1,13 @@
-import { serve } from "std/http/server"
-import { createClient } from "supabase"
+// @ts-expect-error Deno module import
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+declare const Deno: any;
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-serve(async (req) => {
+Deno.serve(async (req: any) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
@@ -76,7 +77,7 @@ serve(async (req) => {
             const { data: students } = await supabaseClient.from('students').select('id, current_balance').in('id', studentIds)
 
             if (students) {
-                const studentUpserts = students.map(s => ({
+                const studentUpserts = students.map((s: any) => ({
                     id: s.id,
                     current_balance: s.current_balance + studentCredits[s.id]
                 }))

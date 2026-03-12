@@ -18,7 +18,6 @@ class InventoryDashboardScreen extends StatefulWidget {
 
 class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
   final _inventoryRepo = InventoryRepository();
-  final bool _isLoading = true;
   Map<String, dynamic> _kpis = {};
   List<model.Material> _lowStockItems = [];
   late Stream<Map<String, dynamic>> _inventoryStream;

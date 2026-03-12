@@ -26,7 +26,6 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
   bool _isLoading = false;
   String _selectedYearlyCharge = 'readmission'; // Default to re-admission for promotion
   List<String> _dynamicClasses = List.from(SchoolConstants.defaultClasses);
-  List<Map<String, dynamic>> _extraCharges = [];
   final Map<String, bool> _selectedExtraIds = {};
   
 
@@ -56,7 +55,6 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
         for (var c in uniqueClasses) {
           if (!_dynamicClasses.contains(c)) _dynamicClasses.add(c);
         }
-        _extraCharges = extras;
         for (var e in extras) {
           _selectedExtraIds[e['id'].toString()] = false; // Unselected by default
         }
@@ -372,7 +370,6 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
       for (final studentId in _selectedStudentIds) {
         final record = _students.firstWhere((s) => s['students']['id'].toString() == studentId);
         final student = record['students'];
-        final parent = student['parents'];
         
         // 1. Create Academic Record
         await _supabase.from('student_academic_records').insert({
@@ -438,14 +435,18 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
           
           final parentPhone = parentMap != null ? parentMap['phone_number'] : student['contact_no'];
           if (parentPhone != null) {
-            final message = "🎉 *Student Promotion Alert* 🎉\n\n"
-              "Dear Parent, Good news! *${student['full_name']}* has been promoted to *$_targetClass* for the academic year *$yearName*.\n\n"
-              "Please check the school app for fee details and enrollment confirmation.";
+            // Calculate fee details for the promotion template
+            final newCharges = invoices.map((inv) => '${inv['remarks'] ?? 'Fee'}: \u20b9${inv['total_amount']}').join(', ');
+            final totalCharge = invoices.fold<double>(0, (sum, inv) => sum + ((inv['total_amount'] as num?)?.toDouble() ?? 0));
 
-            await whatsappService.sendNotification(
+            await whatsappService.sendStudentPromotionAlert(
+              studentId: student['id'],
+              studentName: student['full_name'],
+              academicYear: yearName,
+              className: _targetClass ?? '',
+              feeDetails: newCharges.isNotEmpty ? newCharges : 'New session charges will be applied.',
+              totalAmount: '\u20b9${totalCharge.toStringAsFixed(0)}',
               toPhone: parentPhone.toString(),
-              message: message,
-              action: 'system_alert_notification',
             );
           }
         } catch (_) {}

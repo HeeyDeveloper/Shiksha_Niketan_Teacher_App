@@ -850,7 +850,6 @@ class PdfService {
                   pw.TableHelper.fromTextArray(
                     headers: ['Month', 'Revenue (₹)', 'Staff Salaries (₹)', 'Gen. Expenses (₹)', 'Net (₹)'],
                     data: months.map((m) {
-                      final mNet = (m['income'] as double) - ((m['salaries'] as double) + (m['expenses'] as double));
                       return [
                         m['month'].toString(),
                         m['income'].toStringAsFixed(2),

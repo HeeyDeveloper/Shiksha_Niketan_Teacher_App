@@ -19,6 +19,7 @@ import 'features/auth/splash_screen.dart';
 import 'data/repositories/attendance_repository.dart';
 import 'package:app_links/app_links.dart';
 import 'features/salary/salary_preview_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 
 // Feature 22 removed - Using default client for better Windows compatibility
@@ -93,15 +94,50 @@ void main() {
   });
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  /// Allows any descendant to toggle theme via MyApp.of(context).toggleTheme()
+  static _MyAppState of(BuildContext context) =>
+      context.findAncestorStateOfType<_MyAppState>()!;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.dark;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemePreference();
+  }
+
+  Future<void> _loadThemePreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isDark = prefs.getBool('is_dark_mode') ?? true;
+    if (mounted) {
+      setState(() => _themeMode = isDark ? ThemeMode.dark : ThemeMode.light);
+    }
+  }
+
+  Future<void> toggleTheme() async {
+    final newMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    setState(() => _themeMode = newMode);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_dark_mode', newMode == ThemeMode.dark);
+  }
+
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppConstants.schoolName,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
+      // Dark Theme
+      darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFF9A825),
@@ -126,12 +162,42 @@ class MyApp extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: const Color(0xFFF9A825).withOpacity(0.1)),
+            side: BorderSide(color: const Color(0xFFF9A825).withValues(alpha: 0.1)),
           ),
           color: const Color(0xFF1A0F0E),
         ),
       ),
-      themeMode: ThemeMode.dark,
+      // Light Theme
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFF9A825),
+          primary: const Color(0xFFE65100),
+          secondary: const Color(0xFF5D4037),
+          surface: const Color(0xFFFFF8E1),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFFAF3E0),
+        textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
+        appBarTheme: AppBarTheme(
+          backgroundColor: const Color(0xFFE65100),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          titleTextStyle: GoogleFonts.outfit(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        cardTheme: CardThemeData(
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          color: Colors.white,
+        ),
+      ),
+      themeMode: _themeMode,
       navigatorKey: navigatorKey,
       routes: {
         '/calendar': (context) => CalendarScreen(),
@@ -166,12 +232,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
         if (data.event == AuthChangeEvent.tokenRefreshed || data.event == AuthChangeEvent.signedIn) {
           // Force clear manual logout flag on any successful auth activity
           await AuthService().clearManualLogoutFlag();
-          _checkAuth();
-        } else if (data.event == AuthChangeEvent.signedOut || data.event == AuthChangeEvent.userDeleted) {
+          unawaited(_checkAuth());
+        } else if (data.event == AuthChangeEvent.signedOut) {
           // Proactive Recovery: Only try re-login if it WASNT a manual logout
           // (refreshSessionOrLogin internally checks the manual_logout flag now)
           await AuthService().refreshSessionOrLogin();
-          _checkAuth();
+          unawaited(_checkAuth());
         }
       }
     });
@@ -224,11 +290,28 @@ class _AuthWrapperState extends State<AuthWrapper> {
     if (mounted) setState(() { _loading = true; _error = null; });
     
     try {
-      final session = Supabase.instance.client.auth.currentSession;
-      if (session == null) {
-        if (mounted) setState(() => _loading = false);
-        return;
+      var session = Supabase.instance.client.auth.currentSession;
+
+      // ── Silent Recovery ──────────────────────────────────────────────────────
+      // If no live session (expired JWT or fresh app launch after token rotation),
+      // attempt soft-refresh then hard re-login using securely stored credentials.
+      // Only skipped when the user explicitly tapped "Logout" (manual_logout flag).
+      if (session == null || session.isExpired) {
+        debugPrint('AuthWrapper: No active session. Attempting silent recovery...');
+        final recovered = await AuthService().refreshSessionOrLogin();
+        if (!recovered) {
+          // Truly logged out or no stored credentials — show login page
+          if (mounted) setState(() => _loading = false);
+          return;
+        }
+        session = Supabase.instance.client.auth.currentSession;
+        if (session == null) {
+          if (mounted) setState(() => _loading = false);
+          return;
+        }
+        debugPrint('AuthWrapper: Silent recovery succeeded. Continuing...');
       }
+      // ─────────────────────────────────────────────────────────────────────────
 
       final profile = await ProfileRepository().getProfile(session.user.id);
       

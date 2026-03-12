@@ -15,8 +15,6 @@ class PenaltyAppealsStaffScreen extends StatefulWidget {
 class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
   final _supabase = Supabase.instance.client;
   final _slipRepository = SalarySlipRepository();
-  bool _isLoading = true;
-  List<Map<String, dynamic>> _appeals = [];
   List<SalarySlipModel> _recentSlips = [];
 
   @override
@@ -30,25 +28,16 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
 
-      // Fetch existing appeals
-      final appealsData = await _supabase
-          .from('penalty_appeals')
-          .select()
-          .eq('user_id', user.id)
-          .order('created_at', ascending: false);
-
-      // Fetch recent slips to appeal against
+      // Fetch recent slips to populate the appeal dialog dropdown
       final slipsData = await _slipRepository.fetchAllForTeacher(user.id);
 
       if (mounted) {
         setState(() {
-          _appeals = List<Map<String, dynamic>>.from(appealsData);
           _recentSlips = slipsData;
-          _isLoading = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() {});
     }
   }
 

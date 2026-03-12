@@ -35,6 +35,12 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
   String? _activeYearId;
   int _academicStartMonth = 4;
 
+  // New: Month-over-month comparison data
+  List<Map<String, dynamic>> _monthlyComparison = [];
+  // New: Outstanding fee heatmap data
+  List<Map<String, dynamic>> _classOutstanding = [];
+  bool _heatmapLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -56,10 +62,61 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         _feeStream = _supabase.from('fee_payments').stream(primaryKey: ['id']);
         _expenseStream = _supabase.from('expenses').stream(primaryKey: ['id']).eq('academic_year_id', _activeYearId!);
         _salaryStream = _supabase.from('salary_slips').stream(primaryKey: ['id']).eq('academic_year_id', _activeYearId!);
+        await _loadOutstandingHeatmap();
       }
       if (mounted) setState(() => _isLoading = false);
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadOutstandingHeatmap() async {
+    if (_activeYearId == null) return;
+    setState(() => _heatmapLoading = true);
+    try {
+      // Fetch ALL unpaid invoices across ALL years — carry-forward balances are included.
+      // Filtering by academic_year_id would miss dues from previous years.
+      final invoices = await _supabase
+          .from('fee_invoices')
+          .select('due_amount, student_id')
+          .gt('due_amount', 0);
+      // Class anchored to CURRENT active year. OR catches legacy NULL-status rows.
+      final records = await _supabase
+          .from('student_academic_records')
+          .select('student_id, class_name')
+          .eq('academic_year_id', _activeYearId!)
+          .or('status.neq.inactive,status.is.null');
+
+      final Map<String, String> studentClass = {};
+      for (var r in records) {
+        studentClass[r['student_id']] = r['class_name'];
+      }
+
+      final Map<String, double> classOwed = {};
+      final Map<String, Set<String>> classStudentIds = {};
+      for (var inv in invoices) {
+        final studentId = inv['student_id'] as String;
+        final cls = studentClass[studentId];
+        if (cls == null) continue;
+        classOwed[cls] = (classOwed[cls] ?? 0) + ((inv['due_amount'] as num).toDouble());
+        (classStudentIds[cls] ??= {}).add(studentId);
+      }
+
+      final list = classOwed.entries.map((e) => {
+        'class': e.key,
+        'amount': e.value,
+        'students': classStudentIds[e.key]?.length ?? 0,
+      }).toList();
+      list.sort((a, b) => (b['amount'] as double).compareTo(a['amount'] as double));
+
+      if (mounted) {
+        setState(() {
+          _classOutstanding = list;
+          _heatmapLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _heatmapLoading = false);
     }
   }
 
@@ -137,6 +194,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
 
                 // Trend logic
                 _buildDynamicTrend(feeSnapshot.data!);
+
+                // Build monthly comparison data
+                _buildMonthlyComparison(feeSnapshot.data!, salSnapshot.data!);
 
                 return _buildMainContent(primaryColor);
               },
@@ -225,9 +285,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   height: 300,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: primaryColor.withOpacity(0.1),
+                    color: primaryColor.withValues(alpha: 0.1),
                     boxShadow: [
-                      BoxShadow(color: primaryColor.withOpacity(0.1), blurRadius: 100, spreadRadius: 50)
+                      BoxShadow(color: primaryColor.withValues(alpha: 0.1), blurRadius: 100, spreadRadius: 50)
                     ],
                   ),
                 ),
@@ -241,6 +301,18 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                     _buildSectionHeader('Fiscal Trajectory', Icons.trending_up_rounded, primaryColor),
                     const SizedBox(height: 24),
                     _buildChartSection(primaryColor),
+                    const SizedBox(height: 40),
+                    _buildSectionHeader('Month-over-Month Collections', Icons.bar_chart_rounded, primaryColor),
+                    const SizedBox(height: 24),
+                    _buildMonthlyComparisonChart(primaryColor),
+                    const SizedBox(height: 40),
+                    _buildSectionHeader('Financial Health', Icons.favorite_rounded, primaryColor),
+                    const SizedBox(height: 24),
+                    _buildSalaryRevenueRatio(primaryColor),
+                    const SizedBox(height: 40),
+                    _buildSectionHeader('Outstanding Fee Heatmap', Icons.grid_view_rounded, primaryColor),
+                    const SizedBox(height: 24),
+                    _buildOutstandingHeatmap(primaryColor),
                     const SizedBox(height: 40),
                     _buildSectionHeader('Expenditure Audit', Icons.pie_chart_outline_rounded, primaryColor),
                     const SizedBox(height: 24),
@@ -263,7 +335,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: primaryColor.withOpacity(0.1),
+            color: primaryColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: primaryColor, size: 20),
@@ -274,7 +346,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           style: GoogleFonts.outfit(
             fontSize: 18, 
             fontWeight: FontWeight.bold, 
-            color: Colors.white.withOpacity(0.9),
+            color: Colors.white.withValues(alpha: 0.9),
             letterSpacing: 0.5,
           ),
         ),
@@ -291,15 +363,15 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withOpacity(0.1),
-                Colors.white.withOpacity(0.02),
+                Colors.white.withValues(alpha: 0.1),
+                Colors.white.withValues(alpha: 0.02),
               ],
             ),
           ),
@@ -367,9 +439,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       height: 220,
       padding: const EdgeInsets.only(right: 16, left: 0, top: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.02),
+        color: Colors.white.withValues(alpha: 0.02),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: LineChart(
         LineChartData(
@@ -408,8 +480,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    primaryColor.withOpacity(0.2),
-                    primaryColor.withOpacity(0.0),
+                    primaryColor.withValues(alpha: 0.2),
+                    primaryColor.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -420,12 +492,338 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     );
   }
 
+  // ── NEW: Monthly Comparison Builder ──────────────────────────────────
+
+  void _buildMonthlyComparison(List<Map<String, dynamic>> payments, List<Map<String, dynamic>> salaries) {
+    final Map<int, double> monthlyFees = {};
+    final Map<int, double> monthlySalaries = {};
+
+    for (var p in payments) {
+      final date = DateTime.tryParse(p['created_at'] ?? '');
+      if (date != null) {
+        monthlyFees[date.month] = (monthlyFees[date.month] ?? 0) + ((p['amount_paid'] ?? 0) as num).toDouble();
+      }
+    }
+    for (var s in salaries) {
+      final date = DateTime.tryParse(s['start_date'] ?? '');
+      if (date != null) {
+        monthlySalaries[date.month] = (monthlySalaries[date.month] ?? 0) + ((s['net_pay'] ?? 0) as num).toDouble();
+      }
+    }
+
+    final List<int> academicOrder = List.generate(12, (i) {
+      int m = _academicStartMonth + i;
+      return m > 12 ? m - 12 : m;
+    });
+
+    final months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    _monthlyComparison = academicOrder
+        .where((m) => (monthlyFees[m] ?? 0) > 0 || (monthlySalaries[m] ?? 0) > 0)
+        .map((m) => {
+          'month': months[m],
+          'fees': monthlyFees[m] ?? 0.0,
+          'salary': monthlySalaries[m] ?? 0.0,
+        })
+        .toList();
+  }
+
+  Widget _buildMonthlyComparisonChart(Color primaryColor) {
+    if (_monthlyComparison.isEmpty) {
+      return _buildEmptyCard('No monthly data available yet');
+    }
+
+    return Container(
+      height: 260,
+      padding: const EdgeInsets.fromLTRB(8, 20, 16, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.02),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          maxY: _monthlyComparison.fold<double>(0, (max, m) {
+            final feeVal = (m['fees'] as double) / 1000;
+            final salVal = (m['salary'] as double) / 1000;
+            final bigger = feeVal > salVal ? feeVal : salVal;
+            return bigger > max ? bigger : max;
+          }) * 1.2,
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              tooltipRoundedRadius: 8,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                final label = rodIndex == 0 ? 'Fees' : 'Salary';
+                return BarTooltipItem(
+                  '$label: ₹${rod.toY.toStringAsFixed(1)}K',
+                  GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                );
+              },
+            ),
+          ),
+          titlesData: FlTitlesData(
+            show: true,
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 40,
+                getTitlesWidget: (value, meta) => Text(
+                  '${value.toInt()}K',
+                  style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10),
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= _monthlyComparison.length) return const SizedBox();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _monthlyComparison[idx]['month'] as String,
+                      style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (value) => FlLine(color: Colors.white.withValues(alpha: 0.03), strokeWidth: 1),
+          ),
+          borderData: FlBorderData(show: false),
+          barGroups: _monthlyComparison.asMap().entries.map((entry) {
+            final i = entry.key;
+            final m = entry.value;
+            return BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: (m['fees'] as double) / 1000,
+                  color: Colors.greenAccent,
+                  width: 12,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                ),
+                BarChartRodData(
+                  toY: (m['salary'] as double) / 1000,
+                  color: Colors.redAccent,
+                  width: 12,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  // ── NEW: Salary vs Revenue Ratio ──────────────────────────────────
+
+  Widget _buildSalaryRevenueRatio(Color primaryColor) {
+    final ratio = _totalIncome > 0 ? (_totalSalaries / _totalIncome * 100) : 0.0;
+    final expRatio = _totalIncome > 0 ? (_totalGeneralExpenses / _totalIncome * 100) : 0.0;
+    final profitPct = _totalIncome > 0
+        ? ((_totalIncome - _totalSalaries - _totalGeneralExpenses) / _totalIncome * 100)
+        : 0.0;
+
+    Color ratioColor;
+    String ratioLabel;
+    IconData ratioIcon;
+    if (ratio < 40) {
+      ratioColor = Colors.greenAccent;
+      ratioLabel = 'Excellent';
+      ratioIcon = Icons.thumb_up_rounded;
+    } else if (ratio < 60) {
+      ratioColor = Colors.orangeAccent;
+      ratioLabel = 'Moderate';
+      ratioIcon = Icons.thumbs_up_down_rounded;
+    } else {
+      ratioColor = Colors.redAccent;
+      ratioLabel = 'Critical';
+      ratioIcon = Icons.warning_rounded;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ratioColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(ratioIcon, color: ratioColor, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Payroll-to-Revenue: ${ratio.toStringAsFixed(1)}%',
+                      style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    Text(
+                      ratioLabel,
+                      style: GoogleFonts.outfit(color: ratioColor, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 16,
+              child: Row(
+                children: [
+                  if (ratio > 0)
+                    Flexible(flex: ratio.round().clamp(1, 100), child: Container(color: Colors.redAccent)),
+                  if (expRatio > 0)
+                    Flexible(flex: expRatio.round().clamp(1, 100), child: Container(color: Colors.orangeAccent)),
+                  if (profitPct > 0)
+                    Flexible(flex: profitPct.round().clamp(1, 100), child: Container(color: Colors.greenAccent)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _legendDot('Salary ${ratio.toStringAsFixed(0)}%', Colors.redAccent),
+              _legendDot('Expenses ${expRatio.toStringAsFixed(0)}%', Colors.orangeAccent),
+              _legendDot('Surplus ${profitPct.toStringAsFixed(0)}%', Colors.greenAccent),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendDot(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text(label, style: GoogleFonts.outfit(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  // ── NEW: Outstanding Fee Heatmap ──────────────────────────────────
+
+  Widget _buildOutstandingHeatmap(Color primaryColor) {
+    if (_heatmapLoading) {
+      return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()));
+    }
+    if (_classOutstanding.isEmpty) {
+      return _buildEmptyCard('No outstanding dues found — all clear!');
+    }
+
+    final maxAmount = _classOutstanding.first['amount'] as double;
+
+    return Column(
+      children: _classOutstanding.map((c) {
+        final amount = c['amount'] as double;
+        final className = c['class'] as String;
+        final students = c['students'] as int;
+        final pct = maxAmount > 0 ? (amount / maxAmount) : 0.0;
+
+        Color heatColor;
+        if (pct > 0.7) {
+          heatColor = Colors.redAccent;
+        } else if (pct > 0.35) {
+          heatColor = Colors.orangeAccent;
+        } else {
+          heatColor = Colors.greenAccent;
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: heatColor.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: heatColor.withValues(alpha: 0.15)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 6, height: 20,
+                    decoration: BoxDecoration(color: heatColor, borderRadius: BorderRadius.circular(3)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(className, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  ),
+                  Text(
+                    '₹${(amount / 1000).toStringAsFixed(1)}K',
+                    style: GoogleFonts.outfit(color: heatColor, fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: pct,
+                  minHeight: 6,
+                  backgroundColor: Colors.white.withValues(alpha: 0.05),
+                  valueColor: AlwaysStoppedAnimation(heatColor),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$students students with pending dues',
+                style: GoogleFonts.outfit(color: Colors.white30, fontSize: 11),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildEmptyCard(String message) {
+    return Container(
+      padding: const EdgeInsets.all(40),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.02),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Center(
+        child: Text(message, style: GoogleFonts.outfit(color: Colors.white24)),
+      ),
+    );
+  }
   Widget _buildExpenseBreakdown(Color primaryColor) {
     if (_expenseCategories.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.02),
+          color: Colors.white.withValues(alpha: 0.02),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Center(
@@ -475,9 +873,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: ListTile(
         onTap: () => HapticFeedback.lightImpact(),
@@ -488,7 +886,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           decoration: BoxDecoration(
             color: color, 
             borderRadius: BorderRadius.circular(2),
-            boxShadow: [BoxShadow(color: color.withOpacity(0.5), blurRadius: 8)]
+            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 8)]
           ),
         ),
         title: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 15, color: Colors.white70)),
@@ -533,9 +931,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.2)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -603,9 +1001,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         monthlyMap[monthKey] = current;
       }
 
-      for (var p in yPayments) addToMonth(p['payment_date'].toString(), 'income', (p['amount_paid'] as num).toDouble());
-      for (var s in ySlips) addToMonth(s['start_date'].toString(), 'salaries', (s['net_pay'] as num).toDouble());
-      for (var e in yExpenses) addToMonth(e['date'].toString(), 'expenses', (e['amount'] as num).toDouble());
+      for (var p in yPayments) { addToMonth(p['payment_date'].toString(), 'income', (p['amount_paid'] as num).toDouble()); }
+      for (var s in ySlips) { addToMonth(s['start_date'].toString(), 'salaries', (s['net_pay'] as num).toDouble()); }
+      for (var e in yExpenses) { addToMonth(e['date'].toString(), 'expenses', (e['amount'] as num).toDouble()); }
 
       final sortedMonthKeys = monthlyMap.keys.toList()..sort();
       final List<Map<String, dynamic>> monthsList = sortedMonthKeys.map((k) {

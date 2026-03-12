@@ -1,12 +1,13 @@
-import { serve } from "std/http/server"
-import { createClient } from "supabase"
+// @ts-expect-error Deno module import
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+declare const Deno: any;
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-serve(async (req) => {
+Deno.serve(async (req: any) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
@@ -29,9 +30,10 @@ serve(async (req) => {
 
         if (profileError) throw profileError
 
-        const notificationPromises = []
+        const notificationPromises: Promise<any>[] = []
+        const results: Array<{ user: string; action: string }> = []
 
-        for (const profile of profiles) {
+        for (const profile of (profiles ?? []) as any[]) {
             const shift = profile.shifts as any
             if (!shift) continue
 
@@ -101,9 +103,12 @@ serve(async (req) => {
     }
 })
 
-async function triggerNotification(supabase: any, userId: string, message: string, scenario: string) {
-    // This triggers the existing whatsapp-manager function
-    await supabase.functions.invoke('whatsapp-manager', {
-        body: { userId, message, scenario }
+async function triggerNotification(supabase: any, userId: string, message: string, _scenario: string) {
+    // Insert an in-app notification so the staff member sees the reminder
+    await supabase.from('notifications').insert({
+        user_id: userId,
+        title: 'Attendance Reminder',
+        message,
+        type: 'attendance_alert',
     })
 }

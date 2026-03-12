@@ -22,7 +22,6 @@ class _TeacherAttendanceHistoryScreenState extends State<TeacherAttendanceHistor
     if (user == null) return const Scaffold(body: Center(child: Text('User not logged in')));
     final primaryColor = Theme.of(context).colorScheme.primary;
     const darkCoffee = Color(0xFF160D0B);
-    const cardGradient = Color(0xFF1C1311);
 
     return Scaffold(
       backgroundColor: darkCoffee,
@@ -137,8 +136,6 @@ class _TeacherAttendanceHistoryScreenState extends State<TeacherAttendanceHistor
   }
 
   Stream<List<Map<String, dynamic>>> _getAttendanceStream(String userId) {
-    var query = _supabase.from('attendance').stream(primaryKey: ['id']).eq('user_id', userId);
-    
     // Flutter Supabase Streams handle filtering via .eq but for complex range 
     // we use standard stream and filter in logic if needed, 
     // or just fetch list since history doesn't update every second.

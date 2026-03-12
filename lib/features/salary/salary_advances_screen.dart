@@ -24,11 +24,6 @@ class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
     end: Alignment.centerRight,
     colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
   );
-  static const _cardGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF3A1204), Color(0xFF4B230D)],
-  );
 
   @override
   Widget build(BuildContext context) {

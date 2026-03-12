@@ -6,7 +6,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/repositories/salary_slip_repository.dart';
 import '../../data/services/pdf_service.dart';
 import '../../data/services/school_settings_service.dart';
-import '../../data/services/notification_service.dart';
 
 class TeacherSalarySlipsScreen extends StatefulWidget {
   const TeacherSalarySlipsScreen({super.key});
@@ -20,9 +19,7 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
   final _repository = SalarySlipRepository();
   final _pdfService = PdfService();
   bool _isLoading = true;
-  List<SalarySlipModel> _slips = [];
   Map<String, List<SalarySlipModel>> _groupedSlips = {};
-  Map<String, Map<String, dynamic>> _academicYears = {};
 
   @override
   void initState() {
@@ -67,9 +64,7 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
 
         if (mounted) {
           setState(() {
-            _slips = slipsData;
             _groupedSlips = grouped;
-            _academicYears = yearMap;
             _isLoading = false;
           });
         }
@@ -77,77 +72,6 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  Future<void> _submitAppeal(String slipId, String reason, double amount) async {
-    try {
-      final user = _supabase.auth.currentUser;
-      if (user == null) return;
-
-      await _supabase.from('penalty_appeals').insert({
-        'user_id': user.id,
-        'salary_id': slipId, // Note: slip['id'] in the UI is actually the salary_id from the repo
-        'penalty_type': 'phone_usage',
-        'amount': amount,
-        'appeal_reason': reason,
-        'status': 'pending',
-      });
-
-      // Notify Admins
-      final teacherName = _supabase.auth.currentUser?.email?.split('@')[0].toUpperCase() ?? 'A staff member';
-      await NotificationService().notifyAdmins(
-        title: 'New Penalty Appeal',
-        message: '$teacherName has appealed a penalty regarding slip $slipId.',
-        type: 'penalty_appeal',
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Appeal submitted successfully!'), backgroundColor: Colors.green));
-        _fetchSlips();
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Appeal failed: $e'), backgroundColor: Colors.red));
-    }
-  }
-
-  void _showAppealDialog(Map<String, dynamic> slip) {
-    final reasonController = TextEditingController();
-    const amount = 50.0; // Default phone usage penalty
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Appeal Penalty'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Penalty Amount: ₹$amount'),
-            const SizedBox(height: 16),
-            TextField(
-              controller: reasonController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Reason for Appeal',
-                border: OutlineInputBorder(),
-                hintText: 'e.g., Emergency call from home',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              if (reasonController.text.isNotEmpty) {
-                Navigator.pop(context);
-                _submitAppeal(slip['id'], reasonController.text, amount);
-              }
-            },
-            child: const Text('Submit Appeal'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -245,29 +169,5 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
     }
-  }
-
-  bool _canAppeal(Map<String, dynamic> slip) {
-    // Simplified: Allow appeal if deductions exist and no appeal exists yet
-    // In a real app, we'd check metadata for 'phone_penalty_applied'
-    final deductions = (slip['total_deductions'] as num?)?.toDouble() ?? 0;
-    return deductions >= 50 && slip['appeal_status'] == null;
-  }
-
-  Widget _buildAppealStatus(Map<String, dynamic> slip) {
-    final status = slip['appeal_status'];
-    if (status == null) return const SizedBox.shrink();
-
-    Color color = Colors.orange;
-    if (status == 'approved') color = Colors.green;
-    if (status == 'rejected') color = Colors.red;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Text(
-        'Appeal: ${status.toUpperCase()}',
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
-      ),
-    );
   }
 }

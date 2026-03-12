@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
                 .select('id, amount')
                 .eq('teacher_id', teacher.id)
                 .eq('status', 'approved')
-                .is('deducted_month', null)
+                .is('deducted_at', null)
                 .maybeSingle()
 
             const advanceDeduction = advance ? (advance.amount as number) : 0
@@ -139,10 +139,10 @@ Deno.serve(async (req) => {
                 effective_date: monthStart,
             })
 
-            // If advance was pulled, mark it as pending deduction
+            // If advance was pulled, mark it as deducted
             if (advance) {
                 await db.from('salary_advances')
-                    .update({ deducted_month: monthStart })
+                    .update({ deducted_at: new Date().toISOString(), status: 'deducted' })
                     .eq('id', advance.id)
             }
 

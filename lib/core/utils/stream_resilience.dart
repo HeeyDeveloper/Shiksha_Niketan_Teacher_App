@@ -18,8 +18,9 @@ abstract class StreamResilience {
     return Rx.retryWhen<T>(factory, (error, stackTrace) {
       final errorStr = error.toString();
       
-      // specifically target WebSocket 1006 (Abnormal Closure) and 
-      // common Windows/Mobile network timeout signatures.
+      // specifically target WebSocket 1006 (Abnormal Closure),
+      // common Windows/Mobile network timeout signatures,
+      // and Supabase Realtime channelError (transient during reconnects).
       final lowerError = errorStr.toLowerCase();
       final isTransient = lowerError.contains('1006') || 
                           lowerError.contains('abnormal closure') ||
@@ -29,7 +30,8 @@ abstract class StreamResilience {
                           lowerError.contains('timeout') ||
                           lowerError.contains('timedout') ||
                           lowerError.contains('clientexception') ||
-                          lowerError.contains('connection closed');
+                          lowerError.contains('connection closed') ||
+                          lowerError.contains('channelerror');
 
       if (isTransient) {
         return Stream.value(null).delay(initialDelay);

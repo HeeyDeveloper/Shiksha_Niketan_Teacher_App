@@ -1,4 +1,6 @@
+// @ts-expect-error Deno module import
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+declare const Deno: any;
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -28,27 +30,47 @@ Deno.serve(async (req: Request) => {
         const generationTime = config.generation_time || "00:00";
         const [targetHour, targetMinute] = generationTime.split(':').map(Number);
 
-        const now = new Date();
+        const executionTime = new Date();
         const istOffset = 5.5 * 60 * 60 * 1000;
-        const istNow = new Date(now.getTime() + istOffset);
-        const currentDay = istNow.getUTCDate();
-        const currentHour = istNow.getUTCHours();
-        const currentMinute = istNow.getUTCMinutes();
+        const executionIstNow = new Date(executionTime.getTime() + istOffset);
+        const currentDay = executionIstNow.getUTCDate();
+        const currentHour = executionIstNow.getUTCHours();
+        const currentMinute = executionIstNow.getUTCMinutes();
 
         const body = await req.json().catch(() => ({}));
         const { forceMonth, forceRun } = body;
 
+        // ── Determine current month string (IST) ────────────────────────────────
+        const currentIstForMonth = new Date(new Date().getTime() + istOffset);
+        const currentMonthStr = `${currentIstForMonth.getUTCFullYear()}-${String(currentIstForMonth.getUTCMonth() + 1).padStart(2, '0')}-01`;
+
         if (!forceRun && !forceMonth) {
-            if (currentDay !== generationDay) {
-                console.log(`[GENERATE-FEES] Today (${currentDay}) is not the configured generation day (${generationDay}). Skipping.`);
-                return new Response(JSON.stringify({ success: true, message: "Not generation day" }), {
+            // ── Guard 1: not yet the generation day ──────────────────────────────
+            if (currentDay < generationDay) {
+                console.log(`[GENERATE-FEES] Today (${currentDay}) is before generation day (${generationDay}). Skipping.`);
+                return new Response(JSON.stringify({ success: true, message: "Too early in the month" }), {
                     headers: { ...corsHeaders, "Content-Type": "application/json" }
                 });
             }
 
-            if (currentHour < targetHour || (currentHour === targetHour && currentMinute < targetMinute)) {
-                console.log(`[GENERATE-FEES] It is ${currentHour}:${currentMinute} IST, but target time is ${targetHour}:${targetMinute} IST. Not yet time. Skipping.`);
+            // ── Guard 2: not yet the target time on generation day ───────────────
+            if (currentDay === generationDay &&
+                (currentHour < targetHour || (currentHour === targetHour && currentMinute < targetMinute))) {
+                console.log(`[GENERATE-FEES] Not yet generation time today. Skipping.`);
                 return new Response(JSON.stringify({ success: true, message: "Not yet generation time today" }), {
+                    headers: { ...corsHeaders, "Content-Type": "application/json" }
+                });
+            }
+
+            // ── Guard 3: already ran this month (idempotency) ────────────────────
+            // This prevents the hourly cron from re-running all fee logic after the
+            // generation day has passed. Only forceRun / forceMonth bypass this.
+            const { data: lastRunSetting } = await db.from('system_settings')
+                .select('value').eq('id', 'last_fee_generation').maybeSingle();
+            const lastGeneratedMonth = lastRunSetting?.value?.month ?? null;
+            if (lastGeneratedMonth === currentMonthStr) {
+                console.log(`[GENERATE-FEES] Already ran for ${currentMonthStr}. Skipping.`);
+                return new Response(JSON.stringify({ success: true, message: `Already generated for ${currentMonthStr}` }), {
                     headers: { ...corsHeaders, "Content-Type": "application/json" }
                 });
             }
@@ -70,16 +92,18 @@ Deno.serve(async (req: Request) => {
                 student_id, 
                 class_name, 
                 students!inner(
-                    is_active, 
+                    full_name,
+                    current_balance,
                     is_transport_applicable, 
                     transport_location_id, 
                     transport_fee_override
                 )
             `)
             .eq('academic_year_id', activeYear.id)
-            .eq('students.is_active', true)
+            .eq('status', 'active')
 
         if (studentError) throw studentError
+        const studentIds = (students ?? []).map((s: any) => s.student_id);
 
         // 3. Fetch all class fee configurations
         const { data: charges, error: chargeError } = await db
@@ -97,69 +121,68 @@ Deno.serve(async (req: Request) => {
 
         // 4. Define current month (1st day) in IST (UTC+5:30)
         let monthStr: string;
+        let monthLabel: string;
         if (forceMonth) {
             monthStr = forceMonth;
+            const forcedDate = new Date(forceMonth);
+            monthLabel = forcedDate.toLocaleString('default', { month: 'long', timeZone: 'UTC' });
         } else {
-            const now = new Date();
-            const istOffset = 5.5 * 60 * 60 * 1000;
-            const istNow = new Date(now.getTime() + istOffset);
-            monthStr = `${istNow.getUTCFullYear()}-${String(istNow.getUTCMonth() + 1).padStart(2, '0')}-01`;
+            const currentIstNow = new Date(new Date().getTime() + (5.5 * 60 * 60 * 1000));
+            monthStr = `${currentIstNow.getUTCFullYear()}-${String(currentIstNow.getUTCMonth() + 1).padStart(2, '0')}-01`;
+            monthLabel = currentIstNow.toLocaleString('default', { month: 'long', timeZone: 'UTC' });
         }
+
+        // 5. Pre-fetch existing invoices for this month to avoid N+1 queries
+        const { data: allMarchInvoices } = await db
+            .from('fee_invoices')
+            .select('id, student_id, total_amount, due_amount, fee_type')
+            .eq('month_year', monthStr)
+            .in('student_id', studentIds)
+            .in('fee_type', ['tuition', 'transport']);
 
         let generatedCount = 0
         let updatedCount = 0
 
-        for (const s of (students ?? [])) {
+        for (const s of (students ?? []) as any[]) {
             let totalDelta = 0;
             const sInfo = s.students as any;
-
-            // 1. Get current balance and existing tuition invoice
-            const { data: student } = await db
-                .from('students')
-                .select('current_balance')
-                .eq('id', s.student_id)
-                .single()
+            const studentCurrentBalance = Number(sInfo.current_balance) || 0;
 
             // --- TUITION FEE ---
             const classCharges = (charges ?? []).filter((c: any) => (c.class_name === s.class_name || c.class_name === 'Global'))
             const totalMonthlyTuition = classCharges.reduce((sum: number, c: any) => sum + (Number(c.monthly_tuition) || 0), 0)
 
-            const { data: existingTuition } = await db
-                .from('fee_invoices')
-                .select('id, total_amount, due_amount')
-                .eq('student_id', s.student_id)
-                .eq('month_year', monthStr)
-                .eq('fee_type', 'tuition')
-                .maybeSingle()
+            const existingTuition = (allMarchInvoices ?? []).find((inv: any) => inv.student_id === s.student_id && inv.fee_type === 'tuition');
 
             const oldTuitionTotal = Number(existingTuition?.total_amount) || 0
             const tuitionDelta = totalMonthlyTuition - oldTuitionTotal
             totalDelta += tuitionDelta
 
-            if (existingTuition) {
-                if (tuitionDelta !== 0) {
-                    updatedCount++
-                    await db.from('fee_invoices')
-                        .update({
-                            total_amount: totalMonthlyTuition,
-                            due_amount: (Number(existingTuition.due_amount) || 0) + tuitionDelta,
-                            remarks: 'Monthly Tuition Fee (Updated)'
-                        })
-                        .eq('id', existingTuition.id)
+                if (existingTuition) {
+                    if (tuitionDelta !== 0) {
+                        updatedCount++
+                        await db.from('fee_invoices')
+                            .update({
+                                total_amount: totalMonthlyTuition,
+                                due_amount: (Number(existingTuition.due_amount) || 0) + tuitionDelta,
+                                remarks: `Monthly Tuition Fee - ${monthLabel} (Updated)`
+                            })
+                            .eq('id', existingTuition.id)
+                    }
+                } else if (totalMonthlyTuition > 0) {
+                    generatedCount++
+                    // upsert instead of insert — belt-and-suspenders against duplicate rows
+                    await db.from('fee_invoices').upsert({
+                        student_id: s.student_id,
+                        academic_year_id: activeYear.id,
+                        month_year: monthStr,
+                        total_amount: totalMonthlyTuition,
+                        due_amount: totalMonthlyTuition,
+                        status: 'unpaid',
+                        fee_type: 'tuition',
+                        remarks: `Monthly Tuition Fee - ${monthLabel}`
+                    }, { onConflict: 'student_id,month_year,fee_type,academic_year_id', ignoreDuplicates: true })
                 }
-            } else if (totalMonthlyTuition > 0) {
-                generatedCount++
-                await db.from('fee_invoices').insert({
-                    student_id: s.student_id,
-                    academic_year_id: activeYear.id,
-                    month_year: monthStr,
-                    total_amount: totalMonthlyTuition,
-                    due_amount: totalMonthlyTuition,
-                    status: 'unpaid',
-                    fee_type: 'tuition',
-                    remarks: 'Monthly Tuition Fee'
-                })
-            }
 
             // --- TRANSPORT FEE ---
             if (sInfo.is_transport_applicable) {
@@ -170,13 +193,7 @@ Deno.serve(async (req: Request) => {
                 }
 
                 if (transportAmount > 0) {
-                    const { data: existingTransport } = await db
-                        .from('fee_invoices')
-                        .select('id, total_amount, due_amount')
-                        .eq('student_id', s.student_id)
-                        .eq('month_year', monthStr)
-                        .eq('fee_type', 'transport')
-                        .maybeSingle()
+                    const existingTransport = (allMarchInvoices ?? []).find((inv: any) => inv.student_id === s.student_id && inv.fee_type === 'transport');
 
                     const oldTransportTotal = Number(existingTransport?.total_amount) || 0
                     const transportDelta = transportAmount - oldTransportTotal
@@ -189,13 +206,13 @@ Deno.serve(async (req: Request) => {
                                 .update({
                                     total_amount: transportAmount,
                                     due_amount: (Number(existingTransport.due_amount) || 0) + transportDelta,
-                                    remarks: 'Monthly Transport Fee (Updated)'
+                                    remarks: `Monthly Transport Fee - ${monthLabel} (Updated)`
                                 })
                                 .eq('id', existingTransport.id)
                         }
                     } else {
                         generatedCount++
-                        await db.from('fee_invoices').insert({
+                        await db.from('fee_invoices').upsert({
                             student_id: s.student_id,
                             academic_year_id: activeYear.id,
                             month_year: monthStr,
@@ -203,44 +220,67 @@ Deno.serve(async (req: Request) => {
                             due_amount: transportAmount,
                             status: 'unpaid',
                             fee_type: 'transport',
-                            remarks: 'Monthly Transport Fee'
-                        })
+                            remarks: `Monthly Transport Fee - ${monthLabel}`
+                        }, { onConflict: 'student_id,month_year,fee_type,academic_year_id', ignoreDuplicates: true })
                     }
                 }
             }
 
-            // 2. LEGACY BALANCE LOCK (One-time adjustment)
-            const { data: unpaidInvoices } = await db
-                .from('fee_invoices')
-                .select('due_amount')
-                .eq('student_id', s.student_id)
-                .eq('status', 'unpaid')
-
-            const invoicesTotal = (unpaidInvoices ?? []).reduce((sum: number, inv: any) => sum + (Number(inv.due_amount) || 0), 0)
-            const legacyGap = (Number(student?.current_balance) || 0) - invoicesTotal
-
-            if (legacyGap > 0.01) { // Gap exists
-                await db.from('fee_invoices').insert({
-                    student_id: s.student_id,
-                    academic_year_id: activeYear.id,
-                    month_year: '2026-01-01', // Past date for legacy
-                    total_amount: legacyGap,
-                    due_amount: legacyGap,
-                    status: 'unpaid',
-                    fee_type: 'legacy_balance',
-                    remarks: 'LEGACY DUES (Adjustment)'
-                })
-            }
+            // 2. LEGACY BALANCE LOCK (Disabled)
+            // This logic is removed as it creates infinite loops when combined with real-time DB triggers.
+            // Balance synchronization is now handled exclusively by public.fn_sync_student_balance() in the database.
 
             // 3. Update the master student balance if needed
-            // Note: DB triggers handle this automatically on invoice change, 
-            // but we do it explicitly to handle cases where balance might be out of sync.
+            // NOTE: We no longer manually update student.current_balance here.
+            // A database trigger (trg_sync_balance_invoices) handles this automatically
+            // whenever a fee_invoice is inserted or updated.
+
             if (totalDelta !== 0) {
-                const newBalance = (Number(student?.current_balance) || 0) + totalDelta
-                await db.from('students')
-                    .update({ current_balance: newBalance })
-                    .eq('id', s.student_id)
+                // 4. SEND WHATSAPP ALERT (Instant Notification)
+                // We only send if something was actually changed/added
+                try {
+                    // Fetch fresh balance to reflect the changes made above (after trigger execution)
+                    const { data: freshStudent } = await db.from('students').select('current_balance').eq('id', s.student_id).single();
+                    const currentBalance = freshStudent?.current_balance || 0;
+
+                    const studentName = sInfo.full_name || "Student";
+                    const totalCharge = totalMonthlyTuition + (sInfo.is_transport_applicable ? (Number(sInfo.transport_fee_override) || transportLocs?.find((l: any) => l.id == sInfo.transport_location_id)?.monthly_fee || 0) : 0);
+
+                    console.log(`[GENERATE-FEES] Triggering WhatsApp Alert for ${studentName}...`);
+                    // No PDF is generated at fee-generation time, so use fee_statement_notification
+                    // (text-only template, no DOCUMENT header) to avoid Meta error #132012.
+                    const bodyText = `New monthly fees of ₹${totalCharge} have been charged for ${monthLabel}. Total outstanding: ₹${currentBalance}.`;
+                    await fetch(`${supabaseUrl}/functions/v1/whatsapp-manager`, {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${supabaseKey}`,
+                            "apikey": supabaseKey,
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            action: "fee_statement_notification",
+                            student_id: s.student_id,
+                            due_amount: totalCharge,
+                            month_label: monthLabel,
+                            month: monthLabel,
+                            total_billed: totalCharge,
+                            total_paid: 0,
+                            net_balance: currentBalance,
+                            body_text: bodyText,
+                        })
+                    }).catch(e => console.error(`[GENERATE-FEES] WhatsApp Alert failed for ${studentName}:`, e.message));
+                } catch (waErr) {
+                    console.error("[GENERATE-FEES] WA Alert logic error:", waErr);
+                }
             }
+        }
+
+        // ── Mark this month as done so the hourly cron skips until next month ──
+        if (!forceRun && !forceMonth) {
+            await db.from('system_settings').upsert({
+                id: 'last_fee_generation',
+                value: { month: currentMonthStr, ran_at: new Date().toISOString() }
+            }, { onConflict: 'id' });
         }
 
         return new Response(JSON.stringify({

@@ -105,8 +105,10 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
           iconTheme: const IconThemeData(color: Colors.orangeAccent),
           actions: [
             IconButton(
-              icon: const Icon(Icons.file_download_rounded, color: Colors.orangeAccent),
-              onPressed: _exportData,
+              icon: _isExporting
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.orangeAccent, strokeWidth: 2))
+                  : const Icon(Icons.file_download_rounded, color: Colors.orangeAccent),
+              onPressed: _isExporting ? null : _exportData,
               tooltip: 'Export CSV',
             ),
           ],

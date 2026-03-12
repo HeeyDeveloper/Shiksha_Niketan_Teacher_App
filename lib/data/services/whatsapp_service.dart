@@ -161,7 +161,10 @@ class WhatsAppService {
     String? pdfUrl,
     String? headerText,
   }) async {
-    return _callUltraBypass('fee_due_reminder', {
+    // Unified template for fee reminders
+    const action = 'fee_due_reminder';
+
+    return _callUltraBypass(action, {
       'student_id': studentId,
       'due_amount': dueAmount,
       'month_label': monthLabel,
@@ -187,6 +190,43 @@ class WhatsAppService {
       'to_phone': toPhone,
       if (pdfUrl != null) 'pdf_url': pdfUrl,
       if (imageUrl != null) 'image_url': imageUrl,
+    });
+  }
+
+  // Bulk / quick fee reminder without PDF — uses fee_statement_notification template (no DOCUMENT header required)
+  Future<bool> sendFeeStatement({
+    required String studentId,
+    required String dueAmount,
+    required String monthLabel,
+    String? toPhone,
+  }) async {
+    return _callUltraBypass('fee_statement_notification', {
+      'student_id': studentId,
+      'due_amount': dueAmount,
+      'month_label': monthLabel,
+      'month': monthLabel,
+      if (toPhone != null) 'to_phone': toPhone,
+    });
+  }
+
+  // Student promotion alert — uses dedicated student_promotion_alert template (5 body params)
+  Future<bool> sendStudentPromotionAlert({
+    required String studentId,
+    required String studentName,
+    required String academicYear,
+    required String className,
+    required String feeDetails,
+    required String totalAmount,
+    String? toPhone,
+  }) async {
+    return _callUltraBypass('student_promotion_alert', {
+      'student_id': studentId,
+      'student_name': studentName,
+      'academic_year': academicYear,
+      'class_name': className,
+      'fee_details': feeDetails,
+      'total_amount': totalAmount,
+      if (toPhone != null) 'to_phone': toPhone,
     });
   }
 

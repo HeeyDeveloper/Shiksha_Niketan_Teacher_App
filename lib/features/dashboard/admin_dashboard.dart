@@ -22,6 +22,11 @@ import '../../data/services/quote_service.dart';
 import '../../data/services/auth_service.dart';
 import './widgets/upcoming_events_widget.dart';
 import 'dart:async';
+import '../admin/admin_settings_screen.dart';
+import '../admin/data_export_screen.dart';
+import './widgets/universal_search_delegate.dart';
+import '../../data/services/offline_cache_service.dart';
+import '../../main.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -45,7 +50,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Stream<List<Map<String, dynamic>>>? _expensesStream;
   Stream<List<Map<String, dynamic>>>? _salaryStream;
   Stream<List<Map<String, dynamic>>>? _profilesStream;
+  Stream<List<Map<String, dynamic>>>? _notificationsStream;
   int _refreshKey = 0;
+  int _selectedTab = 0;
+  // Tab index controls which content is shown in the body
 
   @override
   void initState() {
@@ -63,12 +71,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  void _handleManualRefresh() {
+  Future<void> _handleManualRefresh() async {
+    // Null out streams first so StreamBuilders show loading state,
+    // then reinitialize to avoid "already listened to" errors.
     setState(() {
       _refreshKey++;
-      _initDashboardStreams();
-      _fetchDailyQuote();
+      _attendanceStream = null;
+      _collectionsStream = null;
+      _expensesStream = null;
+      _salaryStream = null;
+      _profilesStream = null;
+      _notificationsStream = null;
     });
+    await _initDashboardStreams();
+    _fetchDailyQuote();
   }
 
   Future<void> _loadUserRole() async {
@@ -88,45 +104,51 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final now = DateTime.now();
     final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     
-    // Feature 27: Stagger subscriptions to prevent WebSocket 'timedOut' bottlenecks
+    // All streams use .asBroadcastStream() so StreamBuilder can safely
+    // re-subscribe on widget rebuilds without "already listened to" errors.
     
-    // Stream profiles
     _profilesStream = StreamResilience.resilientStream(
       () => _supabase.from('profiles').stream(primaryKey: ['id']),
       debugLabel: 'AdminDashProfiles',
-    );
+    ).asBroadcastStream();
     
     await Future.delayed(const Duration(milliseconds: 300));
     
-    // Attendance stream
     _attendanceStream = StreamResilience.resilientStream(
       () => _supabase.from('attendance').stream(primaryKey: ['id']).eq('date', todayStr),
       debugLabel: 'AdminDashAttendance',
-    );
+    ).asBroadcastStream();
     
     await Future.delayed(const Duration(milliseconds: 300));
     
-    // Collections
     _collectionsStream = StreamResilience.resilientStream(
       () => _supabase.from('fee_payments').stream(primaryKey: ['id']),
       debugLabel: 'AdminDashFees',
-    );
+    ).asBroadcastStream();
     
     await Future.delayed(const Duration(milliseconds: 300));
     
-    // Expenses
     _expensesStream = StreamResilience.resilientStream(
       () => _supabase.from('expenses').stream(primaryKey: ['id']),
       debugLabel: 'AdminDashExpenses',
-    );
+    ).asBroadcastStream();
     
     await Future.delayed(const Duration(milliseconds: 300));
     
-    // Salary Slips
     _salaryStream = StreamResilience.resilientStream(
       () => _supabase.from('salary_slips').stream(primaryKey: ['id']),
       debugLabel: 'AdminDashSalaries',
-    );
+    ).asBroadcastStream();
+
+    final userId = _supabase.auth.currentUser?.id ?? '';
+    _notificationsStream = StreamResilience.resilientStream(
+      () => _supabase.from('notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', userId),
+      debugLabel: 'AdminDashNotifications',
+    ).asBroadcastStream();
+
+    if (mounted) setState(() {});
   }
 
   void _showEditMyProfileDialog() {
@@ -258,9 +280,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    // Ensure streams are initialized (handles Hot Reload cases)
-    if (_profilesStream == null) _initDashboardStreams();
-
     final userId = _supabase.auth.currentUser?.id;
 
     return Scaffold(
@@ -274,22 +293,29 @@ class _AdminDashboardState extends State<AdminDashboard> {
           if (_isCleaning)
             const Center(child: SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))),
           IconButton(
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => showSearch(context: context, delegate: UniversalSearchDelegate()),
+            tooltip: 'Search',
+          ),
+          IconButton(
+            icon: Icon(MyApp.of(context).isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            onPressed: () => MyApp.of(context).toggleTheme(),
+            tooltip: 'Toggle Theme',
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
-            onPressed: () {
-              _handleManualRefresh();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Dashboard Refreshed'), duration: Duration(seconds: 1)),
-              );
+            onPressed: () async {
+              await _handleManualRefresh();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Dashboard Refreshed'), duration: Duration(seconds: 1)),
+                );
+              }
             },
             tooltip: 'Live Dashboard',
           ),
           StreamBuilder<List<Map<String, dynamic>>>(
-            stream: StreamResilience.resilientStream(
-              () => _supabase.from('notifications')
-                .stream(primaryKey: ['id'])
-                .eq('user_id', userId ?? ''),
-              debugLabel: 'AdminDashNotifications',
-            ),
+            stream: _notificationsStream,
             builder: (context, snapshot) {
               final unreadCount = snapshot.hasData 
                   ? snapshot.data!.where((n) => n['is_read'] == false).length 
@@ -332,61 +358,79 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
         ],
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topCenter,
-            radius: 1.5,
-            colors: [Color(0xFF2A120D), Color(0xFF1A0F0B)],
+      body: _selectedTab == 0 ? _buildDashboardBody() : const AdminSettingsScreen(),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedTab,
+        onTap: (i) => setState(() => _selectedTab = i),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard),
+            label: 'Dashboard',
           ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'Admin Settings',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDashboardBody() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment.topCenter,
+          radius: 1.5,
+          colors: [Color(0xFF2A120D), Color(0xFF1A0F0B)],
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
-                  ),
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(32),
-                    bottomRight: Radius.circular(32),
-                  ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
                 ),
-                child: _AdminHeaderSection(
-                  quote: _dailyQuote,
-                  role: _role, 
-                  userProfile: _userProfile,
-                  onEditProfile: _showEditMyProfileDialog,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
                 ),
               ),
-              const SizedBox(height: 32),
-              _buildStatCards(),
-              const SizedBox(height: 48),
-              UpcomingEventsWidget(
-                key: ValueKey('events_$_refreshKey'),
-                userRole: _role,
+              child: _AdminHeaderSection(
+                quote: _dailyQuote,
+                role: _role,
+                userProfile: _userProfile,
+                onEditProfile: _showEditMyProfileDialog,
               ),
-              const SizedBox(height: 48),
-              _AdminDashboardModules(role: _role),
-            ],
-          ),
+            ),
+            const SizedBox(height: 32),
+            _buildStatCards(),
+            const SizedBox(height: 48),
+            UpcomingEventsWidget(
+              key: ValueKey('events_$_refreshKey'),
+              userRole: _role,
+            ),
+            const SizedBox(height: 48),
+            _AdminDashboardModules(role: _role),
+          ],
         ),
       ),
     );
   }
 
+
+
   Widget _buildStatCards() {
     final now = DateTime.now();
     final monthStart = DateTime(now.year, now.month, 1);
-    final monthStartStr = monthStart.toIso8601String();
-    final monthStartDayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
 
     return Column(
       children: [
@@ -517,18 +561,14 @@ class _AdminHeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String roleDisplay = role.toUpperCase();
     String subtitle = 'Institutional Operations Manager';
     if (role == 'admin') {
-      roleDisplay = 'ADMIN';
+      // subtitle stays as default
     } else if (role == 'accountant') {
-      roleDisplay = 'ACCOUNTANT';
       subtitle = 'Financial & Accounts Manager';
     } else if (role == 'office_staff') {
-      roleDisplay = 'OFFICE STAFF';
       subtitle = 'Administrative Coordinator';
     } else if (role == 'inventory_manager') {
-      roleDisplay = 'INVENTORY MGR';
       subtitle = 'Logistics & Supply Manager';
     }
 
@@ -551,7 +591,7 @@ class _AdminHeaderSection extends StatelessWidget {
                 backgroundColor: Colors.white24,
                 backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
                 child: avatarUrl == null 
-                  ? Icon(Icons.person_rounded, color: Colors.white.withOpacity(0.8), size: 32)
+                  ? Icon(Icons.person_rounded, color: Colors.white.withValues(alpha: 0.8), size: 32)
                   : null,
               ),
             ),
@@ -594,7 +634,7 @@ class _AdminHeaderSection extends StatelessWidget {
               Text(
                 subtitle,
                 style: GoogleFonts.outfit(
-                  color: Colors.white.withOpacity(0.6),
+                  color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.5,
@@ -650,7 +690,10 @@ class _AdminDashboardModules extends StatelessWidget {
                   ),
                 if (access.hasPermission(role, UserPermission.manageStaff))
                   StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: Supabase.instance.client.from('leave_requests').stream(primaryKey: ['id']).eq('status', 'pending'),
+                    stream: StreamResilience.resilientStream(
+                      () => Supabase.instance.client.from('leave_requests').stream(primaryKey: ['id']).eq('status', 'pending'),
+                      debugLabel: 'AdminDashLeaveRequests',
+                    ),
                     builder: (context, snapshot) {
                       final pendingCount = snapshot.hasData ? snapshot.data!.where((l) => l['status'] == 'pending').length : 0;
                       return _HoverMenuCard(
@@ -725,6 +768,7 @@ class _AdminDashboardModules extends StatelessWidget {
         _buildSectionHeader('Utilities'),
         _buildGrid(context, [
           _GridItemData('Calendar', Icons.event_note_rounded, () => const CalendarScreen()),
+          _GridItemData('Export Data', Icons.file_download_rounded, () => const DataExportScreen()),
         ]),
       ],
     );
@@ -742,11 +786,11 @@ class _AdminDashboardModules extends StatelessWidget {
               fontSize: 12,
               letterSpacing: 1,
               fontWeight: FontWeight.bold,
-              color: Colors.white.withOpacity(0.4),
+              color: Colors.white.withValues(alpha: 0.4),
             ),
           ),
           const SizedBox(height: 8),
-          Divider(color: Colors.white.withOpacity(0.05), height: 1),
+          Divider(color: Colors.white.withValues(alpha: 0.05), height: 1),
         ],
       ),
     );
@@ -809,9 +853,9 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: c.withOpacity(0.05),
+        color: c.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.withOpacity(0.2)),
+        border: Border.all(color: c.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -821,7 +865,7 @@ class _StatCard extends StatelessWidget {
           Text(value, style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
           Text(title, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12)),
           const SizedBox(height: 8),
-          Text(trend, style: GoogleFonts.outfit(color: Colors.white.withOpacity(0.5), fontSize: 10)),
+          Text(trend, style: GoogleFonts.outfit(color: Colors.white.withValues(alpha: 0.5), fontSize: 10)),
         ],
       ),
     );
@@ -920,14 +964,14 @@ class _HoverMenuCardState extends State<_HoverMenuCard> with SingleTickerProvide
               boxShadow: [
                 // standard ambient shadow
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
+                  color: Colors.black.withValues(alpha: 0.4),
                   blurRadius: _isHovering ? 25 : 20,
                   offset: Offset(0, _isHovering ? 12 : 8),
                 ),
                 // primary glow layer
                 if (widget.isPrimary)
                   BoxShadow(
-                    color: const Color(0xFFFFAA00).withOpacity(_isHovering ? 0.35 : 0.25),
+                    color: const Color(0xFFFFAA00).withValues(alpha: _isHovering ? 0.35 : 0.25),
                     blurRadius: 25,
                     spreadRadius: 1,
                   ),
@@ -977,7 +1021,7 @@ class _HoverMenuCardState extends State<_HoverMenuCard> with SingleTickerProvide
                               widget.description!,
                               style: GoogleFonts.outfit(
                                 fontSize: 11,
-                                color: Colors.white.withOpacity(0.6),
+                                color: Colors.white.withValues(alpha: 0.6),
                                 height: 1.2,
                               ),
                               maxLines: MediaQuery.of(context).size.width < 600 ? 2 : 1,
@@ -1000,7 +1044,7 @@ class _HoverMenuCardState extends State<_HoverMenuCard> with SingleTickerProvide
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: widget.badgeColor.withOpacity(0.4),
+                            color: widget.badgeColor.withValues(alpha: 0.4),
                             blurRadius: 4,
                             spreadRadius: 1,
                           )
@@ -1015,39 +1059,6 @@ class _HoverMenuCardState extends State<_HoverMenuCard> with SingleTickerProvide
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DialogAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _DialogAction({required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.1)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
-            const SizedBox(width: 12),
-            Text(label, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-            const Spacer(),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white24),
-          ],
         ),
       ),
     );

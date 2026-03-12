@@ -14,7 +14,6 @@ import '../salary/salary_advances_screen.dart';
 import '../salary/teacher_salary_slips_screen.dart';
 import '../calendar/calendar_screen.dart';
 import '../admin/admin_attendance_correction_review_screen.dart';
-import '../admin/penalty_appeals_screen.dart';
 import '../salary/penalty_appeals_staff_screen.dart';
 import '../admin/staff_finances_master_screen.dart';
 
@@ -314,21 +313,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
     'fee_reminder'   => Colors.redAccent,
     'broadcast'      => const Color(0xFFE38FA2),
     _                => Colors.white54,
-  };
-
-  IconData _getIcon(String type) => switch (type) {
-    'salary_alert'   => Icons.payments_rounded,
-    'salary'         => Icons.payments_rounded,
-    'fee'            => Icons.receipt_long_rounded,
-    'fee_reminder'   => Icons.notification_important_rounded,
-    'attendance_alert' => Icons.fact_check_rounded,
-    'attendance'     => Icons.fact_check_rounded,
-    'academic'       => Icons.school_rounded,
-    'leave'          => Icons.event_busy_rounded,
-    'advance_status' => Icons.currency_rupee_rounded,
-    'advance_request'=> Icons.request_page_rounded,
-    'broadcast'      => Icons.campaign_rounded,
-    _                => Icons.notifications_active_rounded,
   };
 
   Widget _buildAttachmentView(Map<String, dynamic> b, BuildContext context) {
