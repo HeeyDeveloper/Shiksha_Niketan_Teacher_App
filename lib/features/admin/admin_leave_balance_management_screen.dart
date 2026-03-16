@@ -38,7 +38,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
     _teachersStream = _supabase
         .from('profiles')
         .stream(primaryKey: ['id'])
-        .eq('role', 'teacher')
+        .neq('role', 'admin')
         .order('full_name');
   }
 
@@ -238,14 +238,14 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: 'Search staff name...',
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
-              prefixIcon: Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
+              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+              prefixIcon: Icon(Icons.search, color: Colors.white.withValues(alpha: 0.5)),
               contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withOpacity(0.3))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
               filled: true,
-              fillColor: Colors.black.withOpacity(0.2),
+              fillColor: Colors.black.withValues(alpha: 0.2),
             ),
             onChanged: (val) {
               setState(() => _searchQuery = val);
@@ -261,12 +261,12 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withOpacity(0.3))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
                     labelText: 'Dept',
-                    labelStyle: TextStyle(color: const Color(0xFFFFAA00).withOpacity(0.8)),
+                    labelStyle: TextStyle(color: const Color(0xFFFFAA00).withValues(alpha: 0.8)),
                     filled: true,
-                    fillColor: Colors.black.withOpacity(0.2),
+                    fillColor: Colors.black.withValues(alpha: 0.2),
                   ),
                   style: const TextStyle(color: Colors.white),
                   items: _departments.map((d) => DropdownMenuItem(value: d, child: Text(d, style: const TextStyle(fontSize: 12)))).toList(),
@@ -283,12 +283,12 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withOpacity(0.3))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFFAA00))),
                     labelText: 'Type',
-                    labelStyle: TextStyle(color: const Color(0xFFFFAA00).withOpacity(0.8)),
+                    labelStyle: TextStyle(color: const Color(0xFFFFAA00).withValues(alpha: 0.8)),
                     filled: true,
-                    fillColor: Colors.black.withOpacity(0.2),
+                    fillColor: Colors.black.withValues(alpha: 0.2),
                   ),
                   style: const TextStyle(color: Colors.white),
                   items: _leaveTypes.map((t) => DropdownMenuItem(value: t, child: Text(t.toUpperCase(), style: const TextStyle(fontSize: 12)))).toList(),
@@ -323,13 +323,13 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
           elevation: 4,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           color: const Color(0xFF2B140F),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: const Color(0xFFFFAA00).withOpacity(0.3))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
           child: ListTile(
             title: Text(teacher['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Dept: ${teacher['department'] ?? "N/A"}', style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.7))),
+                Text('Dept: ${teacher['department'] ?? "N/A"}', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.7))),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -398,7 +398,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
   Widget _buildBalanceBadge(String label, double value, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
       child: Text('$label: ${value.toStringAsFixed(1)}', style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }
@@ -450,7 +450,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
                             child: Row(
                               children: [
                                 Icon(isCredit ? Icons.add_circle_outline : Icons.remove_circle_outline, color: isCredit ? Colors.green : Colors.red),
@@ -460,7 +460,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(log['reason'] ?? 'Manual Adjustment', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white)),
-                                      Text(DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.parse(log['created_at'])), style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11)),
+                                      Text(DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.parse(log['created_at'])), style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11)),
                                     ],
                                   ),
                                 ),

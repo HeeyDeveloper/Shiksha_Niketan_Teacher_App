@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../data/services/auth_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,9 +9,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import '../../data/services/access_control_service.dart';
-import '../../data/services/auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 
-class StaffRegistrationScreen extends StatefulWidget {
+class StaffRegistrationScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   final String? initialName;
   final String? initialEmail;
@@ -24,10 +26,10 @@ class StaffRegistrationScreen extends StatefulWidget {
   });
 
   @override
-  State<StaffRegistrationScreen> createState() => _StaffRegistrationScreenState();
+  ConsumerState<StaffRegistrationScreen> createState() => _StaffRegistrationScreenState();
 }
 
-class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
+class _StaffRegistrationScreenState extends ConsumerState<StaffRegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -41,6 +43,7 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
   String? _holidayWorkingShiftId;
   String? _shiftEffectiveFrom;
   DateTime? _joiningDate;
+  String _selectedDepartment = 'Academic';
   bool _isLoading = false;
   bool _obscurePassword = true;
   File? _imageFile;
@@ -145,6 +148,7 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
           'holiday_working_shift_id': _holidayWorkingShiftId,
           'shift_effective_from': _shiftEffectiveFrom,
           'date_of_joining': _joiningDate?.toIso8601String().split('T')[0],
+          'department': _selectedDepartment,
           'avatar_url': avatarUrl,
         },
         headers: {
@@ -158,16 +162,16 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
         throw Exception(data['error'] ?? 'Staff creation failed.');
       }
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Staff account created for ${_emailController.text.trim()}!', style: GoogleFonts.outfit()),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        Navigator.pop(context);
-      }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Staff account created for ${_emailController.text.trim()}!', style: GoogleFonts.outfit()),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          ref.read(appNavigationProvider.notifier).goBack();
+        }
     } on FunctionException catch (e) {
       if (mounted) {
         String msg = e.details != null ? e.details.toString() : e.reasonPhrase ?? e.toString();
@@ -304,6 +308,8 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
                     const SizedBox(height: 16),
                     _buildDropdown('Gender', _selectedGender, ['not_set', 'male', 'female', 'other'], (v) => setState(() => _selectedGender = v!)),
                     const SizedBox(height: 16),
+                    _buildDropdown('Department', _selectedDepartment, ['Academic', 'Administrative', 'Accounts', 'IT & Support', 'Security & Maintenance', 'Sports & PE'], (v) => setState(() => _selectedDepartment = v!)),
+                    const SizedBox(height: 16),
                     StreamBuilder<List<Map<String, dynamic>>>(
                       stream: Supabase.instance.client.from('shifts').stream(primaryKey: ['id']),
                       builder: (context, snapshot) {
@@ -407,32 +413,49 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
       ),
     );
 
-    if (!widget.showAppBar) return body;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF2A0C03),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF5A1C0B),
-        title: Text('Official Registration', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.25, 0.55, 0.80, 1.0],
-            colors: [
-              Color(0xFF9C3F16),
-              Color(0xFF7B2D0C),
-              Color(0xFF5A1C0B),
-              Color(0xFF3B0F05),
-              Color(0xFF2A0C03),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Staff Registration', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ],
           ),
         ),
-        child: body,
-      ),
+        Expanded(
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.0, 0.25, 0.55, 0.80, 1.0],
+                colors: [
+                  Color(0xFF9C3F16),
+                  Color(0xFF7B2D0C),
+                  Color(0xFF5A1C0B),
+                  Color(0xFF3B0F05),
+                  Color(0xFF2A0C03),
+                ],
+              ),
+            ),
+            child: body,
+          ),
+        ),
+      ],
     );
   }
 
@@ -442,10 +465,10 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF1A0A07),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF5A1C0B).withOpacity(0.4)),
+        border: Border.all(color: const Color(0xFF5A1C0B).withValues(alpha: 0.4)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           )
@@ -478,7 +501,7 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
         filled: true,
         fillColor: const Color(0xFF260E08),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5A1C0B))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withOpacity(0.4))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withValues(alpha: 0.4))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF9C3F16), width: 1.5)),
       ),
       validator: (v) => v!.isEmpty ? 'Information required' : null,
@@ -498,7 +521,7 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
         filled: true,
         fillColor: const Color(0xFF260E08),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5A1C0B))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withOpacity(0.4))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: const Color(0xFF5A1C0B).withValues(alpha: 0.4))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF9C3F16), width: 1.5)),
       ),
     );
@@ -537,9 +560,9 @@ class _StaffRegistrationScreenState extends State<StaffRegistrationScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isEligible ? Colors.green.withOpacity(0.1) : Colors.orange.withOpacity(0.1),
+              color: isEligible ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: isEligible ? Colors.green.withOpacity(0.3) : Colors.orange.withOpacity(0.3)),
+              border: Border.all(color: isEligible ? Colors.green.withValues(alpha: 0.3) : Colors.orange.withValues(alpha: 0.3)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../core/utils/stream_resilience.dart';
+import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/navigation/view_registry.dart';
+import '../../data/repositories/audit_log_repository.dart';
 import 'fee_payment_history_screen.dart';
 import '../admin/parent_management_screen.dart';
 
-class StudentProfileScreen extends StatefulWidget {
+class StudentProfileScreen extends ConsumerStatefulWidget {
   final String studentId;
   final String studentName;
 
@@ -17,10 +21,10 @@ class StudentProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<StudentProfileScreen> createState() => _StudentProfileScreenState();
+  ConsumerState<StudentProfileScreen> createState() => _StudentProfileScreenState();
 }
 
-class _StudentProfileScreenState extends State<StudentProfileScreen> with SingleTickerProviderStateMixin {
+class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _supabase = Supabase.instance.client;
 
@@ -40,71 +44,102 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.studentName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _showEditProfileDialog(),
-            tooltip: 'Edit Profile',
+    return Column(
+      children: [
+        // Integrated Custom AppBar Replacement
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-            onPressed: () => _confirmDelete(),
-            tooltip: 'Delete Student',
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-          unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.normal),
-          tabs: const [
-            Tab(text: 'Overview', icon: Icon(Icons.person_outline_rounded)),
-            Tab(text: 'Parent Info', icon: Icon(Icons.family_restroom_rounded)),
-            Tab(text: 'Academic', icon: Icon(Icons.school_outlined)),
-            Tab(text: 'Billing & Ledger', icon: Icon(Icons.account_balance_wallet_outlined)),
-          ],
-        ),
-      ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _fetchFullStudentData(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            return Center(child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
-                const SizedBox(height: 16),
-                Text('Error loading profile: ${snapshot.error}', style: GoogleFonts.outfit(color: Colors.white70)),
-              ],
-            ));
-          }
-
-          final data = snapshot.data!;
-          final student = data['student'] as Map<String, dynamic>;
-          final parent = data['parent'] as Map<String, dynamic>?;
-          final List<dynamic> academicRecords = data['academic'] as List<dynamic>;
-
-          return TabBarView(
-            controller: _tabController,
+          child: Row(
             children: [
-              _buildOverviewTab(student, primaryColor),
-              _buildParentTab(parent, primaryColor),
-              _buildAcademicTab(academicRecords, primaryColor),
-              FeePaymentHistoryScreen(
-                studentId: widget.studentId,
-                studentName: widget.studentName,
-                showAppBar: false,
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.studentName, 
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _showEditProfileDialog(),
+                tooltip: 'Edit Profile',
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                onPressed: () => _confirmDelete(),
+                tooltip: 'Delete Student',
               ),
             ],
-          );
-        },
-      ),
+          ),
+        ),
+        // TabBar integrated into the Column
+        Container(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14),
+            unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.normal, fontSize: 14),
+            labelColor: primaryColor,
+            unselectedLabelColor: Colors.white38,
+            indicatorColor: primaryColor,
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(text: 'Overview', icon: Icon(Icons.person_outline_rounded, size: 20)),
+              Tab(text: 'Parent Info', icon: Icon(Icons.family_restroom_rounded, size: 20)),
+              Tab(text: 'Academic', icon: Icon(Icons.school_outlined, size: 20)),
+              Tab(text: 'Billing & Ledger', icon: Icon(Icons.account_balance_wallet_outlined, size: 20)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _fetchFullStudentData(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return Center(child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+                    const SizedBox(height: 16),
+                    Text('Error loading profile: ${snapshot.error}', style: GoogleFonts.outfit(color: Colors.white70)),
+                  ],
+                ));
+              }
+
+              final data = snapshot.data!;
+              final student = data['student'] as Map<String, dynamic>;
+              final parent = data['parent'] as Map<String, dynamic>?;
+              final List<dynamic> academicRecords = data['academic'] as List<dynamic>;
+
+              return TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildOverviewTab(student, primaryColor),
+                  _buildParentTab(parent, primaryColor),
+                  _buildAcademicTab(academicRecords, primaryColor),
+                  FeePaymentHistoryScreen(
+                    studentId: widget.studentId,
+                    studentName: widget.studentName,
+                    showAppBar: false,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -187,20 +222,15 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
           const SizedBox(height: 32),
           ElevatedButton.icon(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ParentManagementScreen(
-                    showAppBar: true,
-                    initialSearchQuery: parent['phone_number']?.toString(),
-                  ),
-                ),
+              ref.read(appNavigationProvider.notifier).navigateTo(
+                ViewId.staffIntel, // Navigating to Staff/Parent Master as a proxy for Parent Profile
+                arguments: {'initialSearchQuery': parent['phone_number']?.toString()},
               );
             },
             icon: const Icon(Icons.manage_accounts_rounded),
             label: const Text('View Linked Parent Profile'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor.withOpacity(0.1),
+              backgroundColor: primaryColor.withValues(alpha: 0.1),
               foregroundColor: primaryColor,
               minimumSize: const Size(double.infinity, 56),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -224,9 +254,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
           margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: isCurrent ? primaryColor.withOpacity(0.05) : const Color(0xFF160D0B),
+            color: isCurrent ? primaryColor.withValues(alpha: 0.05) : const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isCurrent ? primaryColor.withOpacity(0.2) : Colors.white.withOpacity(0.05)),
+            border: Border.all(color: isCurrent ? primaryColor.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05)),
           ),
           child: Row(
             children: [
@@ -248,7 +278,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
               if (isCurrent)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: primaryColor.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: primaryColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
                   child: Text('CURRENT', style: GoogleFonts.outfit(color: primaryColor, fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
             ],
@@ -269,7 +299,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Column(children: children),
         ),
@@ -417,18 +447,29 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
                 final parentId = studentRes['parent_id'];
                 
                 // 1. Update Student Table
-                await _supabase.from('students').update({
-                  'full_name': nameController.text,
-                  'father_name': fatherController.text,
-                  'mother_name': motherController.text,
-                  'contact_no': phoneController.text,
-                  'dob': dobController.text.isEmpty ? null : dobController.text,
-                  'gender': selectedGender,
-                  'address': addressController.text.isEmpty ? null : addressController.text,
-                  'is_transport_applicable': isTransportApplicable,
-                  'transport_location_id': selectedTransportId,
-                  'transport_fee_override': transportOverrideController.text.isEmpty ? null : double.tryParse(transportOverrideController.text),
-                }).eq('id', widget.studentId);
+                  final studentUpdates = {
+                    'full_name': nameController.text,
+                    'father_name': fatherController.text,
+                    'mother_name': motherController.text,
+                    'contact_no': phoneController.text,
+                    'dob': dobController.text.isEmpty ? null : dobController.text,
+                    'gender': selectedGender,
+                    'address': addressController.text.isEmpty ? null : addressController.text,
+                    'is_transport_applicable': isTransportApplicable,
+                    'transport_location_id': selectedTransportId,
+                    'transport_fee_override': transportOverrideController.text.isEmpty ? null : double.tryParse(transportOverrideController.text),
+                  };
+                  await _supabase.from('students').update(studentUpdates).eq('id', widget.studentId);
+                  
+                  // Log the update
+                  await AuditLogRepository().logAction(
+                    actionType: 'UPDATE_STUDENT',
+                    moduleName: 'STUDENT_PROFILE',
+                    recordId: widget.studentId,
+                    oldValue: studentRes,
+                    newValue: studentUpdates,
+                    reason: 'Admin updated student profile details',
+                  );
                 
                 // 2. Update Parent Table if linked
                 if (parentId != null) {
@@ -490,6 +531,15 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
                 
                 // 3. Finally delete the student
                 await _supabase.from('students').delete().eq('id', widget.studentId);
+
+                // Log the deletion
+                await AuditLogRepository().logAction(
+                  actionType: 'DELETE_STUDENT',
+                  moduleName: 'STUDENT_PROFILE',
+                  recordId: widget.studentId,
+                  oldValue: studentData,
+                  reason: 'Admin deleted student record',
+                );
                 
                 // 4. Cleanup Parent if no other children exist
                 if (parentId != null) {
@@ -506,7 +556,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> with Single
                 
                 if (mounted) {
                   Navigator.pop(context); // Close dialog
-                  Navigator.pop(context); // Go back to student list
+                  ref.read(appNavigationProvider.notifier).goBack(); // Go back to student list
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${widget.studentName} and all related records deleted.'), backgroundColor: Colors.red),
                   );

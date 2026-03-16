@@ -9,6 +9,192 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 class PdfService {
+  Future<File> generateOfficialLetter({
+    required SchoolSettingsModel school,
+    required String title,
+    required String recipientName,
+    required String subject,
+    required String body,
+    required Map<String, String> detailRows,
+    String? footerNote,
+    String filePrefix = 'official_letter',
+  }) async {
+    final fontData = await rootBundle.load('assets/Roboto-Regular.ttf');
+    final fontBoldData = await rootBundle.load('assets/Roboto-Bold.ttf');
+    final ttf = pw.Font.ttf(fontData);
+    final ttfBold = pw.Font.ttf(fontBoldData);
+
+    final pdf = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: ttf,
+        bold: ttfBold,
+      ),
+    );
+
+    pw.MemoryImage? logoImage;
+    if (school.logoUrl != null && school.logoUrl!.isNotEmpty) {
+      try {
+        final request = await HttpClient().getUrl(Uri.parse(school.logoUrl!));
+        final response = await request.close();
+        final bytes = await response
+            .map((event) => event)
+            .expand((chunk) => chunk)
+            .toList();
+        logoImage = pw.MemoryImage(Uint8List.fromList(bytes));
+      } catch (e) {
+        debugPrint('Official letter logo fetch failed: $e');
+      }
+    }
+
+    if (logoImage == null) {
+      try {
+        final bytes = await rootBundle.load('assets/logo.png');
+        logoImage = pw.MemoryImage(bytes.buffer.asUint8List());
+      } catch (e) {
+        debugPrint('Official letter asset logo load failed: $e');
+      }
+    }
+
+    final schoolName =
+        school.schoolName.isNotEmpty ? school.schoolName : 'Shiksha Niketan';
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (context) => [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              if (logoImage != null)
+                pw.Container(
+                  width: 72,
+                  height: 72,
+                  margin: const pw.EdgeInsets.only(right: 16),
+                  child: pw.Image(logoImage, fit: pw.BoxFit.contain),
+                ),
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      schoolName,
+                      style: pw.TextStyle(
+                        font: ttfBold,
+                        fontSize: 22,
+                        color: PdfColor.fromHex('#4A2C2A'),
+                      ),
+                    ),
+                    if ((school.address ?? '').trim().isNotEmpty)
+                      pw.Text(
+                        school.address!.trim(),
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    pw.Text(
+                      [
+                        if ((school.email ?? '').trim().isNotEmpty)
+                          'Email: ${school.email!.trim()}',
+                        if ((school.phone ?? '').trim().isNotEmpty)
+                          'Phone: ${school.phone!.trim()}',
+                        if ((school.website ?? '').trim().isNotEmpty)
+                          school.website!.trim(),
+                      ].join(' | '),
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 18),
+          pw.Divider(color: PdfColors.grey400),
+          pw.SizedBox(height: 12),
+          pw.Center(
+            child: pw.Text(
+              title,
+              style: pw.TextStyle(
+                font: ttfBold,
+                fontSize: 18,
+                decoration: pw.TextDecoration.underline,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 16),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(12),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.grey100,
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Recipient: $recipientName',
+                  style: pw.TextStyle(font: ttfBold, fontSize: 11),
+                ),
+                pw.SizedBox(height: 8),
+                ...detailRows.entries.map(
+                  (entry) => pw.Padding(
+                    padding: const pw.EdgeInsets.only(bottom: 4),
+                    child: pw.Row(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.SizedBox(
+                          width: 120,
+                          child: pw.Text(
+                            '${entry.key}:',
+                            style: const pw.TextStyle(
+                              fontSize: 10,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        ),
+                        pw.Expanded(
+                          child: pw.Text(
+                            entry.value,
+                            style: pw.TextStyle(font: ttfBold, fontSize: 10),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 18),
+          pw.Text(
+            subject,
+            style: pw.TextStyle(font: ttfBold, fontSize: 13),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            body,
+            style: const pw.TextStyle(fontSize: 11, lineSpacing: 4),
+          ),
+          pw.SizedBox(height: 24),
+          pw.Text(
+            footerNote ?? schoolName,
+            style: pw.TextStyle(font: ttfBold, fontSize: 11),
+          ),
+          pw.SizedBox(height: 10),
+          pw.Text(
+            'This is a system-generated official document.',
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          ),
+        ],
+      ),
+    );
+
+    final output = await getTemporaryDirectory();
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final safePrefix = filePrefix.replaceAll(RegExp(r'[^A-Za-z0-9_]+'), '_');
+    final file = File('${output.path}/${safePrefix}_$timestamp.pdf');
+    await file.writeAsBytes(await pdf.save());
+    return file;
+  }
+
   Future<File> generateFeeReceipt({
     required String schoolName,
     required String studentName,

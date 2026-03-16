@@ -29,6 +29,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
       final sandwichRes = await _supabase.from('system_settings').select().eq('id', 'sandwich_rule_config').maybeSingle();
       final freezeRes = await _supabase.from('system_settings').select().eq('id', 'attendance_freeze_config').maybeSingle();
 
+      if (!mounted) return;
       setState(() {
         if (sandwichRes != null) {
           _sandwichRule = sandwichRes['value']['enabled'] ?? true;
@@ -41,7 +42,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
       });
     } catch (e) {
       debugPrint('Error loading settings: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -51,6 +52,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
       'value': {'enabled': enabled},
       'updated_at': DateTime.now().toIso8601String(),
     });
+    if (!mounted) return;
     setState(() => _sandwichRule = enabled);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Sandwich Rule ${enabled ? 'Enabled' : 'Disabled'} Globally')),
@@ -63,6 +65,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
       'value': {'frozen_until': date?.toIso8601String()},
       'updated_at': DateTime.now().toIso8601String(),
     });
+    if (!mounted) return;
     setState(() {
       _frozenUntil = date;
       _dataFreeze = date != null;
@@ -89,7 +92,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
           await _saveFreezeDate(picked);
         } else {
           // User cancelled date selection, so don't enable freeze UI
-          setState(() => _dataFreeze = false);
+          if (mounted) setState(() => _dataFreeze = false);
         }
       } else {
         // If disabling freeze, clear the date
@@ -100,9 +103,9 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
 
-    final body = SingleChildScrollView(
+    return SingleChildScrollView(
       child: Column(
         children: [
           Container(
@@ -171,15 +174,6 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
         ],
       ),
     );
-
-    if (!widget.showAppBar) return body;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Emergency Governance', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: body,
-    );
   }
 
   Widget _buildOverrideCard({
@@ -194,15 +188,15 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
       decoration: BoxDecoration(
         color: const Color(0xFF1C1311),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         leading: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, color: Colors.blueAccent),
         ),
         title: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),

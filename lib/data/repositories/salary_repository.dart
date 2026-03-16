@@ -62,8 +62,41 @@ class SalaryRepository {
 
     // 1. Fetch Teacher Profile
     final profile = await _supabase.from('profiles').select().eq('id', userId).single();
-    final double baseSalary = (profile['basic_salary'] as num?)?.toDouble() ?? 0.0;
+    
+    // Check for approved resignation
+    final resignationRes = await _supabase
+        .from('resignations')
+        .select('last_working_day')
+        .eq('user_id', userId)
+        .eq('status', 'approved')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+
+    DateTime? lwd;
+    if (resignationRes != null) {
+      lwd = DateTime.parse(resignationRes['last_working_day']);
+    }
+
+    double baseSalary = (profile['basic_salary'] as num?)?.toDouble() ?? 0.0;
     final String salaryType = profile['salary_type'] ?? 'fixed';
+    
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    int payableDaysInMonth = daysInMonth;
+
+    // Prorate if resigned mid-month OR if calculation month is after LWD
+    if (lwd != null) {
+      if (lwd.isBefore(startOfMonth)) {
+        payableDaysInMonth = 0;
+      } else if (lwd.isBefore(endOfMonth)) {
+        payableDaysInMonth = lwd.day;
+      }
+      
+      if (payableDaysInMonth < daysInMonth && salaryType == 'fixed') {
+        baseSalary = (baseSalary / daysInMonth) * payableDaysInMonth;
+      }
+    }
+
     final double latePenalty = (profile['late_penalty_amount'] as num?)?.toDouble() ?? 50.0;
     final activeYear = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
 
@@ -178,13 +211,13 @@ class SalaryRepository {
     double calculatedBase = 0;
     double absentDeductions = 0;
     
-    final daysInMonth = DateTime(year, month + 1, 0).day;
-    final double perDayRate = baseSalary / daysInMonth;
+    // perDayRate uses the daysInMonth declared at the beginning of the function
+    final double perDayRate = ((profile['basic_salary'] as num?)?.toDouble() ?? 0.0) / daysInMonth;
 
     if (salaryType == 'fixed') {
-      calculatedBase = baseSalary;
-      // Rule: 3 Lates = 1 Absent Day. Only remaining lates incur standard latePenalty (if any).
-      absentDeductions = (absentDays + (halfDays * 0.5) + (lateDays ~/ 3)) * perDayRate;
+      calculatedBase = baseSalary; // Already prorated at step 1 if LWD exists
+      // Rule: 3 Lates = 1 Absent Day.
+      absentDeductions = (absentDays + (halfDays * 0.5) + (lateDays ~/ 3)) * (baseSalary / (payableDaysInMonth > 0 ? payableDaysInMonth : 1));
     } else if (salaryType == 'per_day') {
       calculatedBase = baseSalary * (presentDays + lateDays + (halfDays * 0.5));
     } else if (salaryType == 'per_hour') {

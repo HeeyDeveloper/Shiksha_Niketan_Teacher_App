@@ -1,18 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../calendar/calendar_screen.dart';
 
-class UpcomingEventsWidget extends StatefulWidget {
+class UpcomingEventsWidget extends ConsumerStatefulWidget {
   final String userRole;
   const UpcomingEventsWidget({super.key, required this.userRole});
 
   @override
-  State<UpcomingEventsWidget> createState() => _UpcomingEventsWidgetState();
+  ConsumerState<UpcomingEventsWidget> createState() => _UpcomingEventsWidgetState();
 }
 
-class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
+class _UpcomingEventsWidgetState extends ConsumerState<UpcomingEventsWidget> {
   final _eventRepo = EventRepository();
   List<Map<String, dynamic>> _eventTypes = [];
   Stream<List<Map<String, dynamic>>>? _eventStream;
@@ -82,9 +84,9 @@ class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.05),
+              color: Colors.red.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.red.withOpacity(0.2)),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
@@ -149,7 +151,7 @@ class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
           return Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.03),
+              color: Colors.white.withValues(alpha: 0.03),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.white10),
             ),
@@ -173,14 +175,14 @@ class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
                 children: [
                   Text('UPCOMING EVENTS', style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 13)),
                   TextButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen(initialIndex: 2))),
+                    onPressed: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.calendar),
                     child: Text('View All', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12)),
                   ),
                 ],
               ),
             ),
             ...filtered.map((e) => GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen(initialIndex: 2))),
+              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.calendar),
               child: _buildEventCard(e),
             )),
           ],
@@ -201,9 +203,9 @@ class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: typeColor.withOpacity(0.2)),
+        border: Border.all(color: typeColor.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -211,7 +213,7 @@ class _UpcomingEventsWidgetState extends State<UpcomingEventsWidget> {
             width: 50,
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: typeColor.withOpacity(0.1),
+              color: typeColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(

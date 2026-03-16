@@ -18,6 +18,7 @@ class ProfileModel {
   final DateTime? dateOfJoining;
   final String gender;
   final double basicSalary;
+  final String? department;
 
   ProfileModel({
     required this.id,
@@ -36,6 +37,7 @@ class ProfileModel {
     this.dateOfJoining,
     this.gender = 'not_set',
     this.basicSalary = 0,
+    this.department,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
@@ -56,6 +58,7 @@ class ProfileModel {
       dateOfJoining: json['date_of_joining'] != null ? DateTime.parse(json['date_of_joining']) : null,
       gender: json['gender'] ?? 'not_set',
       basicSalary: (json['basic_salary'] as num?)?.toDouble() ?? 0,
+      department: json['department'],
     );
   }
 }
@@ -85,6 +88,7 @@ class ProfileRepository {
       'holiday_working_shift_id': profile.holidayWorkingShiftId,
       'shift_effective_from': profile.shiftEffectiveFrom,
       'shift_effective_to': profile.shiftEffectiveTo,
+      'department': profile.department,
     }).eq('id', profile.id);
   }
 }

@@ -1,48 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/material_transaction_model.dart';
 
-class InventoryTransactionsScreen extends StatefulWidget {
+class InventoryTransactionsScreen extends ConsumerStatefulWidget {
   const InventoryTransactionsScreen({super.key});
 
   @override
-  State<InventoryTransactionsScreen> createState() => _InventoryTransactionsScreenState();
+  ConsumerState<InventoryTransactionsScreen> createState() => _InventoryTransactionsScreenState();
 }
 
-class _InventoryTransactionsScreenState extends State<InventoryTransactionsScreen> {
+class _InventoryTransactionsScreenState extends ConsumerState<InventoryTransactionsScreen> {
   final _repo = InventoryRepository();
 
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFFF2C94C);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1210),
-      appBar: AppBar(
-        title: Text('Inventory Ledger & Audit Log', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
-            tooltip: 'Delete All Logs',
-            onPressed: () => _showDeleteConfirmation(context),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: StreamBuilder<List<MaterialTransaction>>(
-        stream: _repo.getTransactionsStream(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: primaryColor));
-          }
-          final transactions = snapshot.data ?? [];
-          return _buildTransactionsTable(transactions);
-        },
-      ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Inventory Ledger & Audit Log', 
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
+                tooltip: 'Delete All Logs',
+                onPressed: () => _showDeleteConfirmation(context),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<List<MaterialTransaction>>(
+            stream: _repo.getTransactionsStream(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator(color: primaryColor));
+              }
+              final transactions = snapshot.data ?? [];
+              return _buildTransactionsTable(transactions);
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -98,7 +118,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
       decoration: BoxDecoration(
         color: const Color(0xFF231612),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: SingleChildScrollView(
         child: SingleChildScrollView(

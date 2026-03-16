@@ -1,0 +1,326 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 85.0.0 (97.0.0 available)
+  analyzer 7.6.0 (11.0.0 available)
+  analyzer_plugin 0.13.4 (0.14.5 available)
+  app_links 6.4.1 (7.0.0 available)
+  archive 3.6.1 (4.0.9 available)
+  build 2.5.4 (4.0.4 available)
+  build_config 1.1.2 (1.3.0 available)
+  build_resolvers 2.5.4 (3.0.4 available)
+  build_runner 2.5.4 (2.12.2 available)
+  build_runner_core 9.1.2 (9.3.2 available)
+  csv 5.1.1 (7.2.0 available)
+  custom_lint_core 0.7.5 (0.8.2 available)
+  custom_lint_visitor 1.0.0+7.7.0 (1.0.0+9.0.0 available)
+  dart_style 3.1.1 (3.1.7 available)
+  fl_chart 0.66.2 (1.2.0 available)
+  flutter_launcher_icons 0.13.1 (0.14.4 available)
+  flutter_lints 3.0.2 (6.0.0 available)
+  flutter_local_notifications 20.1.0 (21.0.0 available)
+  flutter_local_notifications_linux 7.0.0 (8.0.0 available)
+  flutter_local_notifications_platform_interface 10.0.0 (11.0.0 available)
+  flutter_local_notifications_windows 2.0.1 (3.0.0 available)
+  flutter_native_splash 2.4.4 (2.4.7 available)
+  flutter_riverpod 2.6.1 (3.3.1 available)
+  flutter_secure_storage 9.2.4 (10.0.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.0 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.0.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.0 available)
+  flutter_secure_storage_windows 3.1.2 (4.1.0 available)
+  flutter_svg 2.2.3 (2.2.4 available)
+  geolocator 11.1.0 (14.0.2 available)
+  geolocator_android 4.6.2 (5.0.2 available)
+  geolocator_web 3.0.0 (4.1.3 available)
+  google_fonts 6.3.3 (8.0.2 available)
+  hooks 1.0.1 (1.0.2 available)
+  image 4.3.0 (4.8.0 available)
+  intl 0.19.0 (0.20.2 available)
+  js 0.6.7 (0.7.2 available)
+  lints 3.0.0 (6.1.0 available)
+  local_auth 2.3.0 (3.0.1 available)
+  local_auth_android 1.0.56 (2.0.5 available)
+  local_auth_darwin 1.6.1 (2.0.3 available)
+  local_auth_windows 1.0.11 (2.0.1 available)
+  meta 1.17.0 (1.18.1 available)
+  mime 1.0.6 (2.0.0 available)
+  native_toolchain_c 0.17.4 (0.17.5 available)
+  network_info_plus 6.1.4 (7.0.0 available)
+  riverpod 2.6.1 (3.2.1 available)
+  riverpod_annotation 2.6.1 (4.0.2 available)
+  riverpod_generator 2.6.5 (4.0.3 available)
+  share_plus 7.2.2 (12.0.1 available)
+  share_plus_platform_interface 3.4.0 (6.1.0 available)
+  source_gen 2.0.0 (4.2.1 available)
+  timezone 0.10.1 (0.11.0 available)
+  vector_graphics 1.1.19 (1.1.20 available)
+  win32 5.15.0 (6.0.0 available)
+Got dependencies!
+56 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing School_Teacher_App...                                 
+
+warning - Unused import: 'package:flutter/material.dart' - lib\core\navigation\app_navigation_provider.dart:2:8 - unused_import
+warning - Unused import: '../../features/student/student_list_screen.dart' - lib\core\navigation\view_registry.dart:31:8 - unused_import
+warning - Unused import: '../../features/admin/admin_attendance_reports_screen.dart' - lib\core\navigation\view_registry.dart:35:8 - unused_import
+warning - Unused import: '../../features/admin/financial_report_screen.dart' - lib\core\navigation\view_registry.dart:36:8 - unused_import
+warning - Unused import: '../../features/admin/admin_emergency_override_screen.dart' - lib\core\navigation\view_registry.dart:37:8 - unused_import
+warning - Unused import: '../../features/dashboard/teacher_dashboard.dart' - lib\core\navigation\view_registry.dart:53:8 - unused_import
+   info - The constant name 'unpaid_emergency' isn't a lowerCamelCase identifier - lib\data\models\leave_model.dart:4:65 - constant_identifier_names
+   info - Missing a deprecation message - lib\data\services\auth_service.dart:150:3 - provide_deprecation_message
+   info - Missing a deprecation message - lib\data\services\auth_service.dart:168:3 - provide_deprecation_message
+   info - Unnecessary use of 'toList' in a spread - lib\data\services\pdf_service.dart:1062:16 - unnecessary_to_list_in_spreads
+   info - Unnecessary braces in a string interpolation - lib\data\services\whatsapp_service.dart:296:47 - unnecessary_brace_in_string_interps
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\academic_year_screen.dart:53:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\academic_year_screen.dart:55:28 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\academic_year_screen.dart:125:5 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\academic_year_screen.dart:241:41 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:95:30 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:102:30 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\admin_attendance_correction_review_screen.dart:363:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_correction_review_screen.dart:380:21 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_correction_review_screen.dart:402:21 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:472:37 - use_build_context_synchronously
+warning - The value of the field '_isExporting' isn't used - lib\features\admin\admin_attendance_reports_screen.dart:24:8 - unused_field
+   info - Use interpolation to compose strings and values - lib\features\admin\admin_attendance_reports_screen.dart:204:18 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - lib\features\admin\admin_attendance_reports_screen.dart:207:18 - prefer_interpolation_to_compose_strings
+warning - The declaration '_exportData' isn't referenced - lib\features\admin\admin_attendance_reports_screen.dart:430:8 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\admin_attendance_reports_screen.dart:528:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_reports_screen.dart:574:21 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_reports_screen.dart:646:37 - use_build_context_synchronously
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\admin_emergency_override_screen.dart:207:11 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_leave_management_screen.dart:528:37 - use_build_context_synchronously
+warning - Unused import: 'hr_management_screen.dart' - lib\features\admin\admin_settings_screen.dart:6:8 - unused_import
+warning - Unused import: 'hr_settings_screen.dart' - lib\features\admin\admin_settings_screen.dart:7:8 - unused_import
+warning - Unused import: 'role_permissions_screen.dart' - lib\features\admin\admin_settings_screen.dart:8:8 - unused_import
+warning - Unused import: 'whatsapp_message_logs_screen.dart' - lib\features\admin\admin_settings_screen.dart:9:8 - unused_import
+warning - Unused import: 'hr_compensation_settings_screen.dart' - lib\features\admin\admin_settings_screen.dart:10:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_settings_screen.dart:193:38 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\attendance_performance_report_screen.dart:361:23 - unawaited_futures
+   info - The variable name '_DetailItem' isn't a lowerCamelCase identifier - lib\features\admin\attendance_performance_report_screen.dart:486:10 - non_constant_identifier_names
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\billing_settings_screen.dart:354:9 - deprecated_member_use
+warning - Unused import: '../../core/navigation/app_navigation_provider.dart' - lib\features\admin\broadcast_screen.dart:3:8 - unused_import
+warning - Unused import: 'billing_settings_screen.dart' - lib\features\admin\broadcast_screen.dart:10:8 - unused_import
+warning - The value of the field '_headerGradient' isn't used - lib\features\admin\broadcast_screen.dart:29:16 - unused_field
+warning - A value for optional parameter 'key' isn't ever given - lib\features\admin\broadcast_screen.dart:587:28 - unused_element_parameter
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:101:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:108:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:134:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:180:31 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:516:15 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:517:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:609:15 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:610:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:688:19 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:690:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:691:42 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:698:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:699:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:763:17 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1018:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1020:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1024:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1025:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1072:44 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1116:44 - use_build_context_synchronously
+warning - The value of the field '_isLoading' isn't used - lib\features\admin\hr_compensation_settings_screen.dart:16:8 - unused_field
+warning - The value of the local variable 'isIncrement' isn't used - lib\features\admin\hr_compensation_settings_screen.dart:75:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\hr_compensation_settings_screen.dart:290:44 - use_build_context_synchronously
+warning - Unused import: 'whatsapp_message_logs_screen.dart' - lib\features\admin\hr_settings_screen.dart:7:8 - unused_import
+warning - Unused import: 'materials_list_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:9:8 - unused_import
+warning - Unused import: 'pending_distribution_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:10:8 - unused_import
+warning - Unused import: 'inventory_transactions_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:11:8 - unused_import
+warning - The value of the local variable 'bgColor' isn't used - lib\features\admin\inventory\inventory_dashboard_screen.dart:53:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\inventory\inventory_transactions_screen.dart:97:32 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\inventory\inventory_transactions_screen.dart:103:32 - use_build_context_synchronously
+warning - Unused import: '../../../core/navigation/view_registry.dart' - lib\features\admin\inventory\materials_list_screen.dart:5:8 - unused_import
+warning - Unused import: 'add_edit_material_screen.dart' - lib\features\admin\inventory\materials_list_screen.dart:12:8 - unused_import
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:328:19 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:329:19 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:336:19 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:337:19 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\leave_policy_configuration_screen.dart:51:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\leave_policy_configuration_screen.dart:55:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:209:30 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:211:9 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:212:11 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:246:30 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:247:9 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:248:11 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:324:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:336:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:377:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:452:31 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:454:65 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\performance_review_screen.dart:75:7 - unawaited_futures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\performance_review_screen.dart:118:27 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\performance_review_screen.dart:119:32 - curly_braces_in_flow_control_structures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\performance_review_screen.dart:285:13 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\performance_review_screen.dart:297:13 - deprecated_member_use
+   info - The variable name '_StatItem' isn't a lowerCamelCase identifier - lib\features\admin\real_time_attendance_board.dart:130:10 - non_constant_identifier_names
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:281:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:282:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:291:40 - use_build_context_synchronously
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\staff_activity_history_screen.dart:89:23 - deprecated_member_use
+warning - Unused import: './admin_attendance_editor_screen.dart' - lib\features\admin\teacher_management_screen.dart:14:8 - unused_import
+warning - Unused import: './staff_registration_screen.dart' - lib\features\admin\teacher_management_screen.dart:15:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:682:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:683:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:684:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:688:41 - use_build_context_synchronously
+   info - The private field _selectedStaffIds could be 'final' - lib\features\admin\widgets\bulk_leave_apply_view.dart:25:15 - prefer_final_fields
+   info - Statements in an if should be enclosed in a block - lib\features\admin\widgets\bulk_leave_apply_view.dart:371:38 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\widgets\bulk_leave_apply_view.dart:372:26 - curly_braces_in_flow_control_structures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\widgets\bulk_leave_apply_view.dart:397:17 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\widgets\bulk_leave_apply_view.dart:451:13 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\attendance\leave_application_screen.dart:252:15 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\attendance\leave_application_screen.dart:343:15 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\features\attendance\teacher_attendance_history_screen.dart:376:29 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\auth\forgot_password_screen.dart:32:9 - unawaited_futures
+   info - 'scale' is deprecated and shouldn't be used. Use scaleByVector3, scaleByVector4, or scaleByDouble instead - lib\features\auth\splash_screen.dart:157:31 - deprecated_member_use
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:677:11 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:713:32 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:819:19 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\calendar\calendar_screen.dart:820:40 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:952:17 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1016:32 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1025:15 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1034:15 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1043:15 - unawaited_futures
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\event_management_dialog.dart:171:21 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\event_management_dialog.dart:219:7 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\event_management_dialog.dart:243:7 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\event_management_dialog.dart:341:15 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\features\calendar\event_management_dialog.dart:361:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\calendar\event_management_dialog.dart:362:26 - curly_braces_in_flow_control_structures
+   info - The private field _selectedStaffIds could be 'final' - lib\features\calendar\widgets\bulk_leave_dialog.dart:32:15 - prefer_final_fields
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\widgets\bulk_leave_dialog.dart:262:17 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\widgets\bulk_leave_dialog.dart:333:17 - deprecated_member_use
+warning - Unused import: 'package:intl/intl.dart' - lib\features\dashboard\admin_dashboard.dart:6:8 - unused_import
+warning - Unused import: '../../core/navigation/view_registry.dart' - lib\features\dashboard\admin_dashboard.dart:8:8 - unused_import
+warning - Unused import: '../admin/academic_year_screen.dart' - lib\features\dashboard\admin_dashboard.dart:13:8 - unused_import
+warning - Unused import: '../admin/hr_settings_screen.dart' - lib\features\dashboard\admin_dashboard.dart:14:8 - unused_import
+warning - Unused import: '../admin/broadcast_screen.dart' - lib\features\dashboard\admin_dashboard.dart:15:8 - unused_import
+warning - Unused import: '../notifications/notification_screen.dart' - lib\features\dashboard\admin_dashboard.dart:16:8 - unused_import
+warning - Unused import: '../calendar/calendar_screen.dart' - lib\features\dashboard\admin_dashboard.dart:17:8 - unused_import
+warning - Unused import: '../admin/performance_review_screen.dart' - lib\features\dashboard\admin_dashboard.dart:18:8 - unused_import
+warning - Unused import: '../admin/performance_analytics_screen.dart' - lib\features\dashboard\admin_dashboard.dart:19:8 - unused_import
+warning - Unused import: '../admin/staff_master_directory_screen.dart' - lib\features\dashboard\admin_dashboard.dart:20:8 - unused_import
+warning - Unused import: '../admin/staff_activity_history_screen.dart' - lib\features\dashboard\admin_dashboard.dart:21:8 - unused_import
+warning - Unused import: '../admin/student_master_dashboard_screen.dart' - lib\features\dashboard\admin_dashboard.dart:22:8 - unused_import
+warning - Unused import: '../admin/staff_finances_master_screen.dart' - lib\features\dashboard\admin_dashboard.dart:23:8 - unused_import
+warning - Unused import: '../admin/attendance_intelligence_center_screen.dart' - lib\features\dashboard\admin_dashboard.dart:24:8 - unused_import
+warning - Unused import: '../admin/finance_insights_center_master_screen.dart' - lib\features\dashboard\admin_dashboard.dart:25:8 - unused_import
+warning - Unused import: '../admin/asset_charges_center_master_screen.dart' - lib\features\dashboard\admin_dashboard.dart:26:8 - unused_import
+warning - Unused import: '../../data/services/auth_service.dart' - lib\features\dashboard\admin_dashboard.dart:30:8 - unused_import
+warning - Unused import: '../admin/admin_settings_screen.dart' - lib\features\dashboard\admin_dashboard.dart:33:8 - unused_import
+warning - Unused import: '../admin/data_export_screen.dart' - lib\features\dashboard\admin_dashboard.dart:34:8 - unused_import
+warning - Unused import: './widgets/universal_search_delegate.dart' - lib\features\dashboard\admin_dashboard.dart:35:8 - unused_import
+warning - Unused import: '../../data/services/offline_cache_service.dart' - lib\features\dashboard\admin_dashboard.dart:36:8 - unused_import
+warning - Unused import: '../../main.dart' - lib\features\dashboard\admin_dashboard.dart:37:8 - unused_import
+warning - The value of the field '_isCleaning' isn't used - lib\features\dashboard\admin_dashboard.dart:53:8 - unused_field
+warning - The value of the field '_notificationsStream' isn't used - lib\features\dashboard\admin_dashboard.dart:61:39 - unused_field
+   info - The private field _selectedTab could be 'final' - lib\features\dashboard\admin_dashboard.dart:63:7 - prefer_final_fields
+warning - The value of the field '_selectedTab' isn't used - lib\features\dashboard\admin_dashboard.dart:63:7 - unused_field
+warning - The declaration '_handleManualRefresh' isn't referenced - lib\features\dashboard\admin_dashboard.dart:82:16 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\dashboard\admin_dashboard.dart:95:5 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\dashboard\admin_dashboard.dart:250:21 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:251:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:252:42 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:258:42 - use_build_context_synchronously
+   info - 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead - lib\features\dashboard\admin_dashboard.dart:872:44 - deprecated_member_use
+warning - A value for optional parameter 'description' isn't ever given - lib\features\dashboard\teacher_dashboard.dart:495:10 - unused_element_parameter
+warning - A value for optional parameter 'isPrimary' isn't ever given - lib\features\dashboard\teacher_dashboard.dart:497:10 - unused_element_parameter
+   info - 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead - lib\features\dashboard\teacher_dashboard.dart:560:44 - deprecated_member_use
+warning - Unused import: '../../calendar/calendar_screen.dart' - lib\features\dashboard\widgets\upcoming_events_widget.dart:7:8 - unused_import
+warning - Unused import: '../admin/charges_panel_screen.dart' - lib\features\fee\fee_management_screen.dart:8:8 - unused_import
+warning - Unused import: '../admin/billing_settings_screen.dart' - lib\features\fee\fee_management_screen.dart:13:8 - unused_import
+warning - Duplicate import - lib\features\fee\fee_management_screen.dart:15:8 - duplicate_import
+warning - The declaration '_sendBulkReminders' isn't referenced - lib\features\fee\fee_management_screen.dart:76:16 - unused_element
+   info - Statements in an if should be enclosed in a block - lib\features\fee\fee_management_screen.dart:490:61 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\fee\fee_management_screen.dart:491:32 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of 'toList' in a spread - lib\features\fee\fee_management_screen.dart:559:40 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of string interpolation - lib\features\fee\fee_management_screen.dart:663:19 - unnecessary_string_interpolations
+   info - The private field _isLoading could be 'final' - lib\features\profile\my_performance_screen.dart:15:8 - prefer_final_fields
+warning - The value of the field '_isLoading' isn't used - lib\features\profile\my_performance_screen.dart:15:8 - unused_field
+   info - Unnecessary use of 'toList' in a spread - lib\features\profile\teacher_profile_screen.dart:223:14 - unnecessary_to_list_in_spreads
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\salary\penalty_appeals_staff_screen.dart:70:9 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\penalty_appeals_staff_screen.dart:135:23 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\features\salary\salary_cost_dashboard.dart:113:74 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\salary\salary_slip_form_screen.dart:368:115 - curly_braces_in_flow_control_structures
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\salary\salary_slip_form_screen.dart:996:23 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\salary\salary_slip_form_screen.dart:998:23 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1283:23 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1297:23 - deprecated_member_use
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\salary\salary_slip_form_screen.dart:1457:12 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1531:11 - deprecated_member_use
+warning - The value of the field '_isLoading' isn't used - lib\features\student\fee_payment_history_screen.dart:86:8 - unused_field
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\fee_payment_history_screen.dart:412:5 - unawaited_futures
+   info - The local variable '_updateTotal' starts with an underscore - lib\features\student\fee_payment_history_screen.dart:418:16 - no_leading_underscores_for_local_identifiers
+   info - Unnecessary use of 'toList' in a spread - lib\features\student\fee_payment_history_screen.dart:477:26 - unnecessary_to_list_in_spreads
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\fee_payment_history_screen.dart:493:23 - deprecated_member_use
+   info - Statements in a for should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:1279:35 - curly_braces_in_flow_control_structures
+warning - The value of the local variable 'amount' isn't used - lib\features\student\fee_payment_history_screen.dart:1417:13 - unused_local_variable
+warning - The value of the local variable 'className' isn't used - lib\features\student\fee_payment_history_screen.dart:1640:20 - unused_local_variable
+warning - The value of the local variable 'receiptNo' isn't used - lib\features\student\fee_payment_history_screen.dart:1643:20 - unused_local_variable
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2129:36 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2130:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2131:32 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2132:37 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2133:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2134:38 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2135:34 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2136:40 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2149:28 - curly_braces_in_flow_control_structures
+warning - Unused import: 'fee_payment_history_screen.dart' - lib\features\student\student_list_screen.dart:11:8 - unused_import
+warning - Unused import: 'student_profile_screen.dart' - lib\features\student\student_list_screen.dart:12:8 - unused_import
+   info - The private field _studentDetailsCache could be 'final' - lib\features\student\student_list_screen.dart:36:37 - prefer_final_fields
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:114:15 - unawaited_futures
+warning - The value of the local variable 'primaryColor' isn't used - lib\features\student\student_list_screen.dart:323:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps - lib\features\student\student_list_screen.dart:323:35 - use_build_context_synchronously
+warning - The declaration 'chargeChip' isn't referenced - lib\features\student\student_list_screen.dart:368:12 - unused_element
+   info - Use 'const' for final variables initialized to a constant value - lib\features\student\student_list_screen.dart:382:5 - prefer_const_declarations
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:386:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:551:19 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:562:19 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:624:31 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:625:31 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:634:31 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:635:31 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:666:21 - deprecated_member_use
+   info - The local variable '_buildSummaryRow' starts with an underscore - lib\features\student\student_list_screen.dart:762:18 - no_leading_underscores_for_local_identifiers
+   info - Statements in a for should be enclosed in a block - lib\features\student\student_list_screen.dart:784:42 - curly_braces_in_flow_control_structures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:944:61 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\student\student_list_screen.dart:1178:29 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:1227:29 - unawaited_futures
+warning - A value of type 'void' can't be returned by the 'onError' handler because it must be assignable to 'FutureOr<bool>' - lib\features\student\student_list_screen.dart:1227:47 - invalid_return_type_for_catch_error
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:1238:52 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:1241:60 - use_build_context_synchronously
+warning - The declaration '_showEditDialog' isn't referenced - lib\features\student\student_list_screen.dart:1607:16 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:1632:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:1667:21 - deprecated_member_use
+warning - The declaration '_showAddCustomChargeDialog' isn't referenced - lib\features\student\student_list_screen.dart:1866:8 - unused_element
+warning - The declaration '_chargeChip' isn't referenced - lib\features\student\student_list_screen.dart:1898:10 - unused_element
+warning - Unused import: '../../core/navigation/view_registry.dart' - lib\features\student\student_profile_screen.dart:8:8 - unused_import
+warning - Unused import: '../admin/parent_management_screen.dart' - lib\features\student\student_profile_screen.dart:11:8 - unused_import
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_profile_screen.dart:356:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_profile_screen.dart:394:21 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:484:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:486:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:489:51 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:558:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:560:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_profile_screen.dart:567:40 - use_build_context_synchronously
+   info - The private field _selectedYearlyCharge could be 'final' - lib\features\student\student_promotion_screen.dart:27:10 - prefer_final_fields
+   info - The private field _dynamicClasses could be 'final' - lib\features\student\student_promotion_screen.dart:28:16 - prefer_final_fields
+warning - Unused import: 'features/dashboard/admin_dashboard.dart' - lib\main.dart:6:8 - unused_import
+warning - Unused import: 'features/dashboard/teacher_dashboard.dart' - lib\main.dart:7:8 - unused_import
+warning - Unused import: 'features/auth/forgot_password_screen.dart' - lib\main.dart:10:8 - unused_import
+warning - Unused import: 'core/navigation/view_registry.dart' - lib\main.dart:13:8 - unused_import
+warning - Unused import: 'core/navigation/view_arguments_provider.dart' - lib\main.dart:14:8 - unused_import
+warning - Unused import: 'features/salary/salary_preview_screen.dart' - lib\main.dart:25:8 - unused_import
+   info - Invalid use of a private type in a public API - lib\main.dart:105:10 - library_private_types_in_public_api
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\main.dart:746:54 - use_build_context_synchronously
+warning - The value of the field '_viewStack' isn't used - lib\widgets\app_shell\app_shell.dart:20:22 - unused_field
+

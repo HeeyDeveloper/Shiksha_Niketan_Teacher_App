@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/leave_model.dart';
 import '../../data/repositories/leave_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class AdminLeaveManagementScreen extends StatefulWidget {
+class AdminLeaveManagementScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const AdminLeaveManagementScreen({super.key, this.showAppBar = true});
 
   @override
-  State<AdminLeaveManagementScreen> createState() => _AdminLeaveManagementScreenState();
+  ConsumerState<AdminLeaveManagementScreen> createState() => _AdminLeaveManagementScreenState();
 }
 
-class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen> {
+class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagementScreen> {
   final _leaveRepo = LeaveRepository();
   final _supabase = Supabase.instance.client;
   final Set<String> _selectedLeaveIds = {};
@@ -42,7 +44,7 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
               decoration: InputDecoration(
                 hintText: 'Add remarks (optional)',
                 hintStyle: const TextStyle(color: Colors.white38),
-                fillColor: Colors.white.withOpacity(0.05),
+                fillColor: Colors.white.withValues(alpha: 0.05),
                 filled: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
@@ -132,7 +134,7 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
               decoration: InputDecoration(
                 hintText: 'Add bulk remarks (optional)',
                 hintStyle: const TextStyle(color: Colors.white38),
-                fillColor: Colors.white.withOpacity(0.05),
+                fillColor: Colors.white.withValues(alpha: 0.05),
                 filled: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
@@ -198,58 +200,82 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
   Widget build(BuildContext context) {
     if (!widget.showAppBar) return _buildBody(context);
     
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isSelectionMode ? '${_selectedLeaveIds.length} Selected' : 'Leave Management', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        elevation: 0,
-        actions: [
-          if (_isSelectionMode)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => setState(() {
-                _isSelectionMode = false;
-                _selectedLeaveIds.clear();
-              }),
-            ),
-        ],
-      ),
-      bottomNavigationBar: _selectedLeaveIds.isEmpty ? null : SafeArea(
-        child: Container(
-          padding: const EdgeInsets.all(16),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A1210),
-            boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 10)],
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
           ),
           child: Row(
             children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _handleBulkAction(LeaveStatus.rejected),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red,
-                    side: const BorderSide(color: Colors.red),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text('Bulk Reject', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                child: Text(
+                  _isSelectionMode ? '${_selectedLeaveIds.length} Selected' : 'Leave Management', 
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _handleBulkAction(LeaveStatus.approved),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text('Bulk Approve', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+              if (_isSelectionMode)
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() {
+                    _isSelectionMode = false;
+                    _selectedLeaveIds.clear();
+                  }),
                 ),
-              ),
             ],
           ),
         ),
-      ),
-      body: _buildBody(context),
+        Expanded(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            bottomNavigationBar: _selectedLeaveIds.isEmpty ? null : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1210),
+                  boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 10)],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _handleBulkAction(LeaveStatus.rejected),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          side: const BorderSide(color: Colors.red),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text('Bulk Reject', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => _handleBulkAction(LeaveStatus.approved),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text('Bulk Approve', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            body: _buildBody(context),
+          ),
+        ),
+      ],
     );
   }
 
@@ -375,9 +401,9 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: Colors.blue.withOpacity(0.1),
+                                  color: Colors.blue.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                                  border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -467,7 +493,7 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
       child: Text(status.toUpperCase(), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }
@@ -480,7 +506,7 @@ class _AdminLeaveManagementScreenState extends State<AdminLeaveManagementScreen>
         builder: (ctx, setDialogState) {
           return AlertDialog(
             backgroundColor: const Color(0xFF160D0B),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
             title: Text('Delete Leave Record?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
             content: Text('Are you sure you want to completely delete this leave record for $teacherName? If this was previously approved, any deducted balances will be restored and auto-generated attendance records will be removed. This cannot be undone.', 
               style: GoogleFonts.outfit(color: Colors.white70)),

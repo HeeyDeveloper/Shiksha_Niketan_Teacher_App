@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:intl/intl.dart';
 import '../../data/repositories/leave_repository.dart';
 import '../../data/models/leave_balance_model.dart';
-import 'package:intl/intl.dart';
-import 'leave_application_screen.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 
-class LeavePortalScreen extends StatefulWidget {
-  const LeavePortalScreen({super.key});
+class LeavePortalScreen extends ConsumerStatefulWidget {
+  final bool showAppBar;
+  const LeavePortalScreen({super.key, this.showAppBar = true});
 
   @override
-  State<LeavePortalScreen> createState() => _LeavePortalScreenState();
+  ConsumerState<LeavePortalScreen> createState() => _LeavePortalScreenState();
 }
 
-class _LeavePortalScreenState extends State<LeavePortalScreen> {
+class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
   final _leaveRepo = LeaveRepository();
   final _supabase = Supabase.instance.client;
   bool _isLoading = true;
@@ -73,49 +75,67 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0F0B),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text('My Leave Portal', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadAllBalances,
-        color: Colors.orangeAccent,
-        backgroundColor: const Color(0xFF2A120D),
-        child: _isLoading 
-          ? const Center(child: CircularProgressIndicator(color: Colors.orangeAccent))
-          : _balances.isEmpty 
-              ? _buildEmptyState()
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Your Entitlements', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                      const SizedBox(height: 16),
-                      _buildBalanceGrid(),
-                      const SizedBox(height: 32),
-                      if (_selectedTypeId != null) ...[
-                        Text('Transaction History', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                        const SizedBox(height: 16),
-                        _buildTransactionHistory(),
-                      ],
-                    ],
-                  ),
-                ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const LeaveApplicationScreen()),
-        ).then((_) => _loadAllBalances()),
-        backgroundColor: Colors.orangeAccent,
-        icon: const Icon(Icons.add_task_rounded, color: Colors.black),
-        label: Text('Apply for Leave', style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
-      ),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'My Leave Portal', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Scaffold(
+            backgroundColor: const Color(0xFF1A0F0B),
+            body: RefreshIndicator(
+              onRefresh: _loadAllBalances,
+              color: Colors.orangeAccent,
+              backgroundColor: const Color(0xFF2A120D),
+              child: _isLoading 
+                ? const Center(child: CircularProgressIndicator(color: Colors.orangeAccent))
+                : _balances.isEmpty 
+                    ? _buildEmptyState()
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Your Entitlements', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                            const SizedBox(height: 16),
+                            _buildBalanceGrid(),
+                            const SizedBox(height: 32),
+                            if (_selectedTypeId != null) ...[
+                              Text('Transaction History', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                              const SizedBox(height: 16),
+                              _buildTransactionHistory(),
+                            ],
+                          ],
+                        ),
+                      ),
+            ),
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.leaveApplication),
+              backgroundColor: Colors.orangeAccent,
+              icon: const Icon(Icons.add_task_rounded, color: Colors.black),
+              label: Text('Apply for Leave', style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -161,15 +181,15 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
                   Color(0xFF4B230D),
                 ],
               ) : null,
-              color: isSelected ? color.withOpacity(0.15) : null,
+              color: isSelected ? color.withValues(alpha: 0.15) : null,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isSelected ? color : Colors.white.withOpacity(0.05), 
+                color: isSelected ? color : Colors.white.withValues(alpha: 0.05), 
                 width: 2
               ),
               boxShadow: isSelected ? null : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
+                  color: Colors.black.withValues(alpha: 0.2),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -202,7 +222,7 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
                       'Usable Days', 
                       style: GoogleFonts.outfit(
                         fontSize: 10, 
-                        color: isSelected ? color.withOpacity(0.8) : Colors.white38
+                        color: isSelected ? color.withValues(alpha: 0.8) : Colors.white38
                       )
                     ),
                   ],
@@ -268,7 +288,7 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -279,7 +299,7 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: (isCredit ? Colors.green : Colors.red).withOpacity(0.1),
+                        color: (isCredit ? Colors.green : Colors.red).withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -318,9 +338,9 @@ class _LeavePortalScreenState extends State<LeavePortalScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: (isRestricted ? Colors.orange : Colors.green).withOpacity(0.1),
+        color: (isRestricted ? Colors.orange : Colors.green).withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: (isRestricted ? Colors.orange : Colors.green).withOpacity(0.3)),
+        border: Border.all(color: (isRestricted ? Colors.orange : Colors.green).withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [

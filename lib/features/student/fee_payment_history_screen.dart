@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -63,9 +65,7 @@ String _cleanPaymentDescription(dynamic rawDesc) {
   return d;
 }
 
-class FeePaymentHistoryScreen extends StatefulWidget {
-
-
+class FeePaymentHistoryScreen extends ConsumerStatefulWidget {
   final String studentId;
   final String studentName;
   final bool showAppBar;
@@ -78,10 +78,10 @@ class FeePaymentHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<FeePaymentHistoryScreen> createState() => _FeePaymentHistoryScreenState();
+  ConsumerState<FeePaymentHistoryScreen> createState() => _FeePaymentHistoryScreenState();
 }
 
-class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
+class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScreen> {
   final _supabase = Supabase.instance.client;
   bool _isLoading = false;
   bool _isSyncing = false;
@@ -126,40 +126,34 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
       stream: _getCombinedStream(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Scaffold(
-            appBar: widget.showAppBar ? AppBar(title: Text(widget.studentName)) : null,
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
-                    const SizedBox(height: 16),
-                    Text('Connection Issue', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Failed to sync fee records: ${snapshot.error}. Please check your internet or try refreshing.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => setState(() {}),
-                      child: const Text('Retry Connection'),
-                    ),
-                  ],
-                ),
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+                  const SizedBox(height: 16),
+                  Text('Connection Issue', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Failed to sync fee records: ${snapshot.error}. Please check your internet or try refreshing.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () => setState(() {}),
+                    child: const Text('Retry Connection'),
+                  ),
+                ],
               ),
             ),
           );
         }
 
         if (!snapshot.hasData) {
-          return Scaffold(
-            appBar: widget.showAppBar ? AppBar(title: Text(widget.studentName)) : null,
-            body: const Center(child: CircularProgressIndicator()),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         final invoices = snapshot.data!['invoices'] ?? [];
@@ -203,9 +197,9 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withOpacity(0.1),
+                          color: Colors.orange.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.orange.withOpacity(0.2)),
+                          border: Border.all(color: Colors.orange.withValues(alpha: 0.2)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -230,25 +224,45 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
           ],
         );
 
-        if (!widget.showAppBar) return Scaffold(body: body);
+        if (!widget.showAppBar) return body;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(widget.studentName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.sync_rounded),
-                tooltip: 'Refresh Balance',
-                onPressed: () => _refreshBalance(primaryColor),
+        return Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
               ),
-              IconButton(
-                icon: const Icon(Icons.campaign_rounded),
-                tooltip: 'Send Due Balance Reminder',
-                onPressed: () => _sendDueReminder(primaryColor),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.studentName, 
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.sync_rounded),
+                    tooltip: 'Refresh Balance',
+                    onPressed: () => _refreshBalance(primaryColor),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.campaign_rounded),
+                    tooltip: 'Send Due Balance Reminder',
+                    onPressed: () => _sendDueReminder(primaryColor),
+                  ),
+                ],
               ),
-            ],
-          ),
-          body: body,
+            ),
+            Expanded(child: body),
+          ],
         );
       },
     );
@@ -258,9 +272,9 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: TextField(
         controller: _searchController,
@@ -331,7 +345,7 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: Colors.white24, width: 1.5),
                 ),
@@ -826,9 +840,9 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.04),
+          color: Colors.white.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.05)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
         ),
         child: Column(
           children: [
@@ -890,7 +904,7 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -952,14 +966,14 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(icon, size: 12, color: color.withOpacity(0.5)),
+                                    Icon(icon, size: 12, color: color.withValues(alpha: 0.5)),
                                     const SizedBox(width: 8),
-                                    Text(title.toUpperCase(), style: GoogleFonts.outfit(color: color.withOpacity(0.5), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                                    Text(title.toUpperCase(), style: GoogleFonts.outfit(color: color.withValues(alpha: 0.5), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
                                   ],
                                 ),
                                 Text(
                                   '₹${sectionTotal.toStringAsFixed(0)}',
-                                  style: GoogleFonts.outfit(color: color.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.w900),
+                                  style: GoogleFonts.outfit(color: color.withValues(alpha: 0.8), fontSize: 10, fontWeight: FontWeight.w900),
                                 ),
                               ],
                             ),
@@ -1013,7 +1027,7 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -1081,9 +1095,9 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
           child: Center(
             child: Text(
@@ -1124,9 +1138,9 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
               ],
             ),
             const SizedBox(width: 12),
-            _buildHeaderAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withOpacity(0.8), onPdf),
+            _buildHeaderAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withValues(alpha: 0.8), onPdf),
             const SizedBox(width: 6),
-            _buildHeaderAction(Icons.send_rounded, Colors.greenAccent.withOpacity(0.8), onWhatsApp),
+            _buildHeaderAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.8), onWhatsApp),
           ],
         ),
       ],
@@ -1139,7 +1153,7 @@ class _FeePaymentHistoryScreenState extends State<FeePaymentHistoryScreen> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, size: 20, color: color),
@@ -2168,7 +2182,7 @@ class _InvoiceCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
+                    color: color.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(status.toUpperCase(), style: GoogleFonts.outfit(color: color, fontSize: 7, fontWeight: FontWeight.bold)),
@@ -2190,11 +2204,11 @@ class _InvoiceCard extends StatelessWidget {
               ),
             ),
           const SizedBox(width: 6),
-          _buildMiniAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withOpacity(0.7), onPdf),
+          _buildMiniAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withValues(alpha: 0.7), onPdf),
           const SizedBox(width: 3),
-          _buildMiniAction(Icons.send_rounded, Colors.greenAccent.withOpacity(0.7), onWhatsApp),
+          _buildMiniAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.7), onWhatsApp),
           const SizedBox(width: 3),
-          _buildMiniAction(Icons.delete_outline_rounded, Colors.redAccent.withOpacity(0.5), onDelete),
+          _buildMiniAction(Icons.delete_outline_rounded, Colors.redAccent.withValues(alpha: 0.5), onDelete),
         ],
       ),
     );
@@ -2206,7 +2220,7 @@ class _InvoiceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, size: 16, color: color),
@@ -2242,7 +2256,7 @@ class _PaymentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF160D0B),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Column(
         children: [
@@ -2264,7 +2278,7 @@ class _PaymentCard extends StatelessWidget {
                     margin: const EdgeInsets.only(top: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
+                      color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Row(
@@ -2286,9 +2300,9 @@ class _PaymentCard extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.03),
+                color: Colors.white.withValues(alpha: 0.03),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
               ),
               child: Text(
                 // Clean up legacy description prefixes for better display
@@ -2322,7 +2336,7 @@ class _PaymentCard extends StatelessWidget {
                     onPressed: onWhatsApp,
                   ),
                   IconButton(
-                    icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent.withOpacity(0.5), size: 20),
+                    icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent.withValues(alpha: 0.5), size: 20),
                     tooltip: 'Delete Payment',
                     onPressed: onDelete,
                   ),

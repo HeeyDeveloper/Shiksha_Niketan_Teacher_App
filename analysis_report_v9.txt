@@ -1,0 +1,640 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 85.0.0 (97.0.0 available)
+  analyzer 7.6.0 (11.0.0 available)
+  analyzer_plugin 0.13.4 (0.14.5 available)
+  app_links 6.4.1 (7.0.0 available)
+  archive 3.6.1 (4.0.9 available)
+  build 2.5.4 (4.0.4 available)
+  build_config 1.1.2 (1.3.0 available)
+  build_resolvers 2.5.4 (3.0.4 available)
+  build_runner 2.5.4 (2.12.2 available)
+  build_runner_core 9.1.2 (9.3.2 available)
+  csv 5.1.1 (7.2.0 available)
+  custom_lint_core 0.7.5 (0.8.2 available)
+  custom_lint_visitor 1.0.0+7.7.0 (1.0.0+9.0.0 available)
+  dart_style 3.1.1 (3.1.7 available)
+  fl_chart 0.66.2 (1.2.0 available)
+  flutter_launcher_icons 0.13.1 (0.14.4 available)
+  flutter_lints 3.0.2 (6.0.0 available)
+  flutter_local_notifications 20.1.0 (21.0.0 available)
+  flutter_local_notifications_linux 7.0.0 (8.0.0 available)
+  flutter_local_notifications_platform_interface 10.0.0 (11.0.0 available)
+  flutter_local_notifications_windows 2.0.1 (3.0.0 available)
+  flutter_native_splash 2.4.4 (2.4.7 available)
+  flutter_riverpod 2.6.1 (3.3.1 available)
+  flutter_secure_storage 9.2.4 (10.0.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.0 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.0.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.0 available)
+  flutter_secure_storage_windows 3.1.2 (4.1.0 available)
+  flutter_svg 2.2.3 (2.2.4 available)
+  geolocator 11.1.0 (14.0.2 available)
+  geolocator_android 4.6.2 (5.0.2 available)
+  geolocator_web 3.0.0 (4.1.3 available)
+  google_fonts 6.3.3 (8.0.2 available)
+  hooks 1.0.1 (1.0.2 available)
+  image 4.3.0 (4.8.0 available)
+  intl 0.19.0 (0.20.2 available)
+  js 0.6.7 (0.7.2 available)
+  lints 3.0.0 (6.1.0 available)
+  local_auth 2.3.0 (3.0.1 available)
+  local_auth_android 1.0.56 (2.0.5 available)
+  local_auth_darwin 1.6.1 (2.0.3 available)
+  local_auth_windows 1.0.11 (2.0.1 available)
+  meta 1.17.0 (1.18.1 available)
+  mime 1.0.6 (2.0.0 available)
+  native_toolchain_c 0.17.4 (0.17.5 available)
+  network_info_plus 6.1.4 (7.0.0 available)
+  riverpod 2.6.1 (3.2.1 available)
+  riverpod_annotation 2.6.1 (4.0.2 available)
+  riverpod_generator 2.6.5 (4.0.3 available)
+  share_plus 7.2.2 (12.0.1 available)
+  share_plus_platform_interface 3.4.0 (6.1.0 available)
+  source_gen 2.0.0 (4.2.1 available)
+  timezone 0.10.1 (0.11.0 available)
+  vector_graphics 1.1.19 (1.1.20 available)
+  win32 5.15.0 (6.0.0 available)
+Got dependencies!
+56 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing School_Teacher_App...                                 
+
+warning - Unused import: 'package:flutter/material.dart' - lib\core\navigation\app_navigation_provider.dart:2:8 - unused_import
+warning - Unused import: '../../features/student/student_list_screen.dart' - lib\core\navigation\view_registry.dart:36:8 - unused_import
+warning - Unused import: '../../features/admin/admin_attendance_reports_screen.dart' - lib\core\navigation\view_registry.dart:41:8 - unused_import
+warning - Unused import: '../../features/admin/financial_report_screen.dart' - lib\core\navigation\view_registry.dart:42:8 - unused_import
+warning - Unused import: '../../features/admin/admin_emergency_override_screen.dart' - lib\core\navigation\view_registry.dart:43:8 - unused_import
+warning - Unused import: '../../features/dashboard/teacher_dashboard.dart' - lib\core\navigation\view_registry.dart:46:8 - unused_import
+   info - The constant name 'unpaid_emergency' isn't a lowerCamelCase identifier - lib\data\models\leave_model.dart:4:65 - constant_identifier_names
+   info - Missing a deprecation message - lib\data\services\auth_service.dart:150:3 - provide_deprecation_message
+   info - Missing a deprecation message - lib\data\services\auth_service.dart:168:3 - provide_deprecation_message
+   info - Unnecessary use of 'toList' in a spread - lib\data\services\pdf_service.dart:1062:16 - unnecessary_to_list_in_spreads
+   info - Unnecessary braces in a string interpolation - lib\data\services\whatsapp_service.dart:296:47 - unnecessary_brace_in_string_interps
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\academic_year_screen.dart:53:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\academic_year_screen.dart:55:28 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\academic_year_screen.dart:125:5 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\academic_year_screen.dart:241:41 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:95:30 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:102:30 - use_build_context_synchronously
+  error - Expected to find ';' - lib\features\admin\admin_attendance_correction_review_screen.dart:324:16 - expected_token
+  error - Expected to find ')' - lib\features\admin\admin_attendance_correction_review_screen.dart:325:11 - expected_token
+  error - Expected to find ')' - lib\features\admin\admin_attendance_correction_review_screen.dart:333:6 - expected_token
+  error - Expected to find ']' - lib\features\admin\admin_attendance_correction_review_screen.dart:333:6 - expected_token
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\admin_attendance_correction_review_screen.dart:359:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_correction_review_screen.dart:376:21 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_correction_review_screen.dart:398:21 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_correction_review_screen.dart:468:37 - use_build_context_synchronously
+warning - The value of the field '_isExporting' isn't used - lib\features\admin\admin_attendance_reports_screen.dart:24:8 - unused_field
+   info - Use interpolation to compose strings and values - lib\features\admin\admin_attendance_reports_screen.dart:204:18 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - lib\features\admin\admin_attendance_reports_screen.dart:207:18 - prefer_interpolation_to_compose_strings
+warning - The declaration '_exportData' isn't referenced - lib\features\admin\admin_attendance_reports_screen.dart:430:8 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\admin_attendance_reports_screen.dart:528:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\admin_attendance_reports_screen.dart:574:21 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_attendance_reports_screen.dart:646:37 - use_build_context_synchronously
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\admin_emergency_override_screen.dart:207:11 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_leave_management_screen.dart:528:37 - use_build_context_synchronously
+warning - Unused import: 'hr_management_screen.dart' - lib\features\admin\admin_settings_screen.dart:6:8 - unused_import
+warning - Unused import: 'hr_settings_screen.dart' - lib\features\admin\admin_settings_screen.dart:7:8 - unused_import
+warning - Unused import: 'role_permissions_screen.dart' - lib\features\admin\admin_settings_screen.dart:8:8 - unused_import
+warning - Unused import: 'whatsapp_message_logs_screen.dart' - lib\features\admin\admin_settings_screen.dart:9:8 - unused_import
+warning - Unused import: 'hr_compensation_settings_screen.dart' - lib\features\admin\admin_settings_screen.dart:10:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\admin_settings_screen.dart:193:38 - use_build_context_synchronously
+  error - Expected to find ';' - lib\features\admin\admin_settings_screen.dart:203:7 - expected_token
+warning - Dead code - lib\features\admin\admin_settings_screen.dart:203:8 - dead_code
+  error - Expected an identifier - lib\features\admin\admin_settings_screen.dart:203:8 - missing_identifier
+  error - Expected to find ';' - lib\features\admin\admin_settings_screen.dart:203:8 - expected_token
+  error - Unexpected text ';' - lib\features\admin\admin_settings_screen.dart:203:8 - unexpected_token
+  error - Expected an identifier - lib\features\admin\admin_settings_screen.dart:204:5 - missing_identifier
+  error - Unexpected text ';' - lib\features\admin\admin_settings_screen.dart:204:5 - unexpected_token
+   info - Unnecessary empty statement - lib\features\admin\admin_settings_screen.dart:204:6 - empty_statements
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\attendance_performance_report_screen.dart:361:23 - unawaited_futures
+   info - The variable name '_DetailItem' isn't a lowerCamelCase identifier - lib\features\admin\attendance_performance_report_screen.dart:486:10 - non_constant_identifier_names
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\billing_settings_screen.dart:354:9 - deprecated_member_use
+warning - Unused import: '../../core/navigation/app_navigation_provider.dart' - lib\features\admin\broadcast_screen.dart:3:8 - unused_import
+warning - Unused import: 'billing_settings_screen.dart' - lib\features\admin\broadcast_screen.dart:10:8 - unused_import
+warning - The value of the field '_headerGradient' isn't used - lib\features\admin\broadcast_screen.dart:29:16 - unused_field
+warning - A value for optional parameter 'key' isn't ever given - lib\features\admin\broadcast_screen.dart:587:28 - unused_element_parameter
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:101:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:108:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:134:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:180:31 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:516:15 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:517:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:609:15 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:610:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:688:19 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:690:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:691:42 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:698:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:699:42 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\charges_panel_screen.dart:763:17 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1018:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1020:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1024:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1025:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1072:44 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\charges_panel_screen.dart:1116:44 - use_build_context_synchronously
+warning - The value of the field '_isLoading' isn't used - lib\features\admin\hr_compensation_settings_screen.dart:16:8 - unused_field
+warning - The value of the local variable 'isIncrement' isn't used - lib\features\admin\hr_compensation_settings_screen.dart:75:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\hr_compensation_settings_screen.dart:290:44 - use_build_context_synchronously
+warning - Unused import: 'whatsapp_message_logs_screen.dart' - lib\features\admin\hr_settings_screen.dart:7:8 - unused_import
+warning - Unused import: 'materials_list_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:9:8 - unused_import
+warning - Unused import: 'pending_distribution_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:10:8 - unused_import
+warning - Unused import: 'inventory_transactions_screen.dart' - lib\features\admin\inventory\inventory_dashboard_screen.dart:11:8 - unused_import
+warning - The value of the local variable 'bgColor' isn't used - lib\features\admin\inventory\inventory_dashboard_screen.dart:53:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\inventory\inventory_transactions_screen.dart:97:32 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\inventory\inventory_transactions_screen.dart:103:32 - use_build_context_synchronously
+warning - Unused import: '../../../core/navigation/view_registry.dart' - lib\features\admin\inventory\materials_list_screen.dart:5:8 - unused_import
+warning - Unused import: 'add_edit_material_screen.dart' - lib\features\admin\inventory\materials_list_screen.dart:12:8 - unused_import
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:328:19 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:329:19 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:336:19 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\admin\inventory\materials_list_screen.dart:337:19 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\leave_policy_configuration_screen.dart:51:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\admin\leave_policy_configuration_screen.dart:55:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:209:30 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:211:9 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:212:11 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:246:30 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:247:9 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:248:11 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:324:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:336:9 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:377:7 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\parent_management_screen.dart:452:31 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\parent_management_screen.dart:454:65 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\admin\performance_review_screen.dart:75:7 - unawaited_futures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\performance_review_screen.dart:118:27 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\performance_review_screen.dart:119:32 - curly_braces_in_flow_control_structures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\performance_review_screen.dart:285:13 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\performance_review_screen.dart:297:13 - deprecated_member_use
+   info - The variable name '_StatItem' isn't a lowerCamelCase identifier - lib\features\admin\real_time_attendance_board.dart:130:10 - non_constant_identifier_names
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:281:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:282:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\shift_management_screen.dart:291:40 - use_build_context_synchronously
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\staff_activity_history_screen.dart:89:23 - deprecated_member_use
+warning - Unused import: './admin_attendance_editor_screen.dart' - lib\features\admin\teacher_management_screen.dart:14:8 - unused_import
+warning - Unused import: './staff_registration_screen.dart' - lib\features\admin\teacher_management_screen.dart:15:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:682:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:683:33 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:684:40 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\admin\teacher_management_screen.dart:688:41 - use_build_context_synchronously
+   info - The private field _selectedStaffIds could be 'final' - lib\features\admin\widgets\bulk_leave_apply_view.dart:25:15 - prefer_final_fields
+   info - Statements in an if should be enclosed in a block - lib\features\admin\widgets\bulk_leave_apply_view.dart:371:38 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\admin\widgets\bulk_leave_apply_view.dart:372:26 - curly_braces_in_flow_control_structures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\admin\widgets\bulk_leave_apply_view.dart:397:17 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\admin\widgets\bulk_leave_apply_view.dart:451:13 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\attendance\leave_application_screen.dart:252:15 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\attendance\leave_application_screen.dart:343:15 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\features\attendance\teacher_attendance_history_screen.dart:376:29 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\auth\forgot_password_screen.dart:32:9 - unawaited_futures
+   info - 'scale' is deprecated and shouldn't be used. Use scaleByVector3, scaleByVector4, or scaleByDouble instead - lib\features\auth\splash_screen.dart:157:31 - deprecated_member_use
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:677:11 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:713:32 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:819:19 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\calendar\calendar_screen.dart:820:40 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:952:17 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1016:32 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1025:15 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1034:15 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\calendar\calendar_screen.dart:1043:15 - unawaited_futures
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\event_management_dialog.dart:171:21 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\event_management_dialog.dart:219:7 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\event_management_dialog.dart:243:7 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\event_management_dialog.dart:341:15 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\features\calendar\event_management_dialog.dart:361:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\calendar\event_management_dialog.dart:362:26 - curly_braces_in_flow_control_structures
+   info - The private field _selectedStaffIds could be 'final' - lib\features\calendar\widgets\bulk_leave_dialog.dart:32:15 - prefer_final_fields
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\features\calendar\widgets\bulk_leave_dialog.dart:262:17 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\calendar\widgets\bulk_leave_dialog.dart:333:17 - deprecated_member_use
+warning - The value of the field '_isCleaning' isn't used - lib\features\dashboard\admin_dashboard.dart:51:8 - unused_field
+warning - The value of the field '_notificationsStream' isn't used - lib\features\dashboard\admin_dashboard.dart:59:39 - unused_field
+   info - The private field _selectedTab could be 'final' - lib\features\dashboard\admin_dashboard.dart:61:7 - prefer_final_fields
+warning - The value of the field '_selectedTab' isn't used - lib\features\dashboard\admin_dashboard.dart:61:7 - unused_field
+warning - The declaration '_handleManualRefresh' isn't referenced - lib\features\dashboard\admin_dashboard.dart:80:16 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\dashboard\admin_dashboard.dart:93:5 - unawaited_futures
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\dashboard\admin_dashboard.dart:248:21 - unawaited_futures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:249:35 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:250:42 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\dashboard\admin_dashboard.dart:256:42 - use_build_context_synchronously
+  error - Undefined name 'ref' - lib\features\dashboard\admin_dashboard.dart:735:30 - undefined_identifier
+   info - 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead - lib\features\dashboard\admin_dashboard.dart:870:44 - deprecated_member_use
+warning - Unused import: '../../data/services/auth_service.dart' - lib\features\dashboard\teacher_dashboard.dart:9:8 - unused_import
+warning - Unused import: '../attendance/attendance_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:10:8 - unused_import
+warning - Unused import: '../salary/salary_preview_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:11:8 - unused_import
+warning - Unused import: '../salary/teacher_salary_slips_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:12:8 - unused_import
+warning - Unused import: '../salary/salary_advances_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:13:8 - unused_import
+warning - Unused import: '../salary/penalty_appeals_staff_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:14:8 - unused_import
+warning - Unused import: '../notifications/notification_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:15:8 - unused_import
+warning - Unused import: '../attendance/teacher_attendance_history_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:16:8 - unused_import
+warning - Unused import: '../profile/my_performance_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:20:8 - unused_import
+warning - Unused import: '../salary/my_salary_history_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:21:8 - unused_import
+warning - Unused import: '../profile/teacher_profile_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:22:8 - unused_import
+warning - Unused import: '../calendar/calendar_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:23:8 - unused_import
+warning - Unused import: '../attendance/leave_status_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:25:8 - unused_import
+warning - Unused import: '../attendance/leave_portal_screen.dart' - lib\features\dashboard\teacher_dashboard.dart:26:8 - unused_import
+  error - Expected to find ';' - lib\features\dashboard\teacher_dashboard.dart:306:7 - expected_token
+warning - Dead code - lib\features\dashboard\teacher_dashboard.dart:306:8 - dead_code
+  error - Expected an identifier - lib\features\dashboard\teacher_dashboard.dart:306:8 - missing_identifier
+  error - Expected to find ';' - lib\features\dashboard\teacher_dashboard.dart:306:8 - expected_token
+  error - Unexpected text ';' - lib\features\dashboard\teacher_dashboard.dart:306:8 - unexpected_token
+  error - Expected an identifier - lib\features\dashboard\teacher_dashboard.dart:307:5 - missing_identifier
+  error - Unexpected text ';' - lib\features\dashboard\teacher_dashboard.dart:307:5 - unexpected_token
+   info - Unnecessary empty statement - lib\features\dashboard\teacher_dashboard.dart:307:6 - empty_statements
+warning - A value for optional parameter 'description' isn't ever given - lib\features\dashboard\teacher_dashboard.dart:509:10 - unused_element_parameter
+warning - A value for optional parameter 'isPrimary' isn't ever given - lib\features\dashboard\teacher_dashboard.dart:511:10 - unused_element_parameter
+   info - 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead - lib\features\dashboard\teacher_dashboard.dart:574:44 - deprecated_member_use
+warning - Unused import: '../../calendar/calendar_screen.dart' - lib\features\dashboard\widgets\upcoming_events_widget.dart:7:8 - unused_import
+warning - Unused import: '../admin/charges_panel_screen.dart' - lib\features\fee\fee_management_screen.dart:8:8 - unused_import
+warning - Unused import: '../admin/billing_settings_screen.dart' - lib\features\fee\fee_management_screen.dart:13:8 - unused_import
+warning - Duplicate import - lib\features\fee\fee_management_screen.dart:15:8 - duplicate_import
+warning - The declaration '_sendBulkReminders' isn't referenced - lib\features\fee\fee_management_screen.dart:76:16 - unused_element
+   info - Statements in an if should be enclosed in a block - lib\features\fee\fee_management_screen.dart:490:61 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\fee\fee_management_screen.dart:491:32 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of 'toList' in a spread - lib\features\fee\fee_management_screen.dart:559:40 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of string interpolation - lib\features\fee\fee_management_screen.dart:663:19 - unnecessary_string_interpolations
+  error - The method 'DateFormat' isn't defined for the type '_NotificationScreenState' - lib\features\notifications\notification_screen.dart:207:11 - undefined_method
+  error - The method 'setArguments' isn't defined for the type 'ViewArgumentsNotifier' - lib\features\notifications\notification_screen.dart:294:60 - undefined_method
+  error - The method 'setArguments' isn't defined for the type 'ViewArgumentsNotifier' - lib\features\notifications\notification_screen.dart:304:58 - undefined_method
+  error - The method 'setArguments' isn't defined for the type 'ViewArgumentsNotifier' - lib\features\notifications\notification_screen.dart:308:60 - undefined_method
+  error - The method 'canLaunchUrl' isn't defined for the type '_NotificationScreenState' - lib\features\notifications\notification_screen.dart:347:19 - undefined_method
+  error - The method 'launchUrl' isn't defined for the type '_NotificationScreenState' - lib\features\notifications\notification_screen.dart:348:17 - undefined_method
+   info - The private field _isLoading could be 'final' - lib\features\profile\my_performance_screen.dart:15:8 - prefer_final_fields
+warning - The value of the field '_isLoading' isn't used - lib\features\profile\my_performance_screen.dart:15:8 - unused_field
+   info - Unnecessary use of 'toList' in a spread - lib\features\profile\teacher_profile_screen.dart:223:14 - unnecessary_to_list_in_spreads
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\salary\penalty_appeals_staff_screen.dart:70:9 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\penalty_appeals_staff_screen.dart:135:23 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\features\salary\salary_cost_dashboard.dart:113:74 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\salary\salary_slip_form_screen.dart:368:115 - curly_braces_in_flow_control_structures
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\salary\salary_slip_form_screen.dart:996:23 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\salary\salary_slip_form_screen.dart:998:23 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1283:23 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1297:23 - deprecated_member_use
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\salary\salary_slip_form_screen.dart:1457:12 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\salary\salary_slip_form_screen.dart:1531:11 - deprecated_member_use
+warning - The value of the field '_isLoading' isn't used - lib\features\student\fee_payment_history_screen.dart:86:8 - unused_field
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\fee_payment_history_screen.dart:412:5 - unawaited_futures
+   info - The local variable '_updateTotal' starts with an underscore - lib\features\student\fee_payment_history_screen.dart:418:16 - no_leading_underscores_for_local_identifiers
+   info - Unnecessary use of 'toList' in a spread - lib\features\student\fee_payment_history_screen.dart:477:26 - unnecessary_to_list_in_spreads
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\fee_payment_history_screen.dart:493:23 - deprecated_member_use
+   info - Statements in a for should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:1279:35 - curly_braces_in_flow_control_structures
+warning - The value of the local variable 'amount' isn't used - lib\features\student\fee_payment_history_screen.dart:1417:13 - unused_local_variable
+warning - The value of the local variable 'className' isn't used - lib\features\student\fee_payment_history_screen.dart:1640:20 - unused_local_variable
+warning - The value of the local variable 'receiptNo' isn't used - lib\features\student\fee_payment_history_screen.dart:1643:20 - unused_local_variable
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2129:36 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2130:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2131:32 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2132:37 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2133:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2134:38 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2135:34 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2136:40 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\features\student\fee_payment_history_screen.dart:2149:28 - curly_braces_in_flow_control_structures
+warning - Unused import: 'fee_payment_history_screen.dart' - lib\features\student\student_list_screen.dart:11:8 - unused_import
+warning - Unused import: 'student_profile_screen.dart' - lib\features\student\student_list_screen.dart:12:8 - unused_import
+   info - The private field _studentDetailsCache could be 'final' - lib\features\student\student_list_screen.dart:36:37 - prefer_final_fields
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:114:15 - unawaited_futures
+warning - The value of the local variable 'primaryColor' isn't used - lib\features\student\student_list_screen.dart:323:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps - lib\features\student\student_list_screen.dart:323:35 - use_build_context_synchronously
+warning - The declaration 'chargeChip' isn't referenced - lib\features\student\student_list_screen.dart:368:12 - unused_element
+   info - Use 'const' for final variables initialized to a constant value - lib\features\student\student_list_screen.dart:382:5 - prefer_const_declarations
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:386:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:551:19 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:562:19 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:624:31 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:625:31 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:634:31 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\features\student\student_list_screen.dart:635:31 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:666:21 - deprecated_member_use
+   info - The local variable '_buildSummaryRow' starts with an underscore - lib\features\student\student_list_screen.dart:762:18 - no_leading_underscores_for_local_identifiers
+   info - Statements in a for should be enclosed in a block - lib\features\student\student_list_screen.dart:784:42 - curly_braces_in_flow_control_structures
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:944:61 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\student\student_list_screen.dart:1178:29 - use_build_context_synchronously
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:1227:29 - unawaited_futures
+warning - A value of type 'void' can't be returned by the 'onError' handler because it must be assignable to 'FutureOr<bool>' - lib\features\student\student_list_screen.dart:1227:47 - invalid_return_type_for_catch_error
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:1238:52 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\features\student\student_list_screen.dart:1241:60 - use_build_context_synchronously
+  error - Too many positional arguments: 0 expected, but 2 found - lib\features\student\student_list_screen.dart:1352:19 - extra_positional_arguments_could_be_named
+  error - Expected to find ')' - lib\features\student\student_list_screen.dart:1384:17 - expected_token
+  error - The named parameter 'arguments' isn't defined - lib\features\student\student_list_screen.dart:1597:17 - undefined_named_parameter
+warning - The declaration '_showEditDialog' isn't referenced - lib\features\student\student_list_screen.dart:1606:16 - unused_element
+   info - Missing an 'await' for the 'Future' computed by this expression - lib\features\student\student_list_screen.dart:1631:5 - unawaited_futures
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\student\student_list_screen.dart:1666:21 - deprecated_member_use
+warning - The declaration '_showAddCustomChargeDialog' isn't referenced - lib\features\student\student_list_screen.dart:1865:8 - unused_element
+warning - The declaration '_chargeChip' isn't referenced - lib\features\student\student_list_screen.dart:1897:10 - unused_element
+  error - Classes can only mix in mixins and classes - lib\features\student\student_profile_screen.dart:25:83 - mixin_of_non_class
+  error - Undefined class 'TabController' - lib\features\student\student_profile_screen.dart:26:8 - undefined_class
+  error - The method 'TabController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:32:22 - undefined_method
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:42:3 - undefined_class
+  error - Undefined class 'BuildContext' - lib\features\student\student_profile_screen.dart:42:16 - undefined_class
+  error - Undefined name 'Theme' - lib\features\student\student_profile_screen.dart:43:26 - undefined_identifier
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:45:12 - undefined_method
+  error - The method 'Container' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:48:9 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:49:26 - undefined_identifier
+  error - The method 'BoxDecoration' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:50:23 - undefined_method
+  error - Undefined name 'Theme' - lib\features\student\student_profile_screen.dart:51:20 - undefined_identifier
+  error - The method 'Border' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:52:21 - undefined_method
+  error - The method 'BorderSide' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:52:36 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:52:54 - undefined_identifier
+  error - The method 'Row' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:54:18 - undefined_method
+  error - The method 'IconButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:56:15 - undefined_method
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:57:29 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:57:34 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:60:21 - creation_with_non_type
+  error - The method 'Expanded' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:61:15 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:62:24 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:64:57 - undefined_identifier
+  error - Undefined name 'TextOverflow' - lib\features\student\student_profile_screen.dart:65:29 - undefined_identifier
+  error - The method 'IconButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:68:15 - undefined_method
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:69:29 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:69:34 - undefined_identifier
+  error - The method 'IconButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:73:15 - undefined_method
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:74:29 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:74:34 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:74:71 - undefined_identifier
+  error - The method 'Container' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:82:9 - undefined_method
+  error - Undefined name 'Theme' - lib\features\student\student_profile_screen.dart:83:18 - undefined_identifier
+  error - The method 'TabBar' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:84:18 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:87:56 - undefined_identifier
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:88:66 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:90:35 - undefined_identifier
+  error - The method 'Tab' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:94:15 - undefined_method
+  error - The values in a const list literal must be constants - lib\features\student\student_profile_screen.dart:94:15 - non_constant_list_element
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:94:43 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:94:48 - undefined_identifier
+  error - The method 'Tab' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:95:15 - undefined_method
+  error - The values in a const list literal must be constants - lib\features\student\student_profile_screen.dart:95:15 - non_constant_list_element
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:95:46 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:95:51 - undefined_identifier
+  error - The method 'Tab' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:96:15 - undefined_method
+  error - The values in a const list literal must be constants - lib\features\student\student_profile_screen.dart:96:15 - non_constant_list_element
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:96:43 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:96:48 - undefined_identifier
+  error - The method 'Tab' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:97:15 - undefined_method
+  error - The values in a const list literal must be constants - lib\features\student\student_profile_screen.dart:97:15 - non_constant_list_element
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:97:51 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:97:56 - undefined_identifier
+  error - The method 'Expanded' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:101:9 - undefined_method
+  error - The method 'FutureBuilder' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:102:18 - undefined_method
+  error - Undefined name 'ConnectionState' - lib\features\student\student_profile_screen.dart:105:47 - undefined_identifier
+  error - The name 'Center' isn't a class - lib\features\student\student_profile_screen.dart:106:30 - creation_with_non_type
+  error - The method 'CircularProgressIndicator' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:106:44 - undefined_method
+  error - The method 'Center' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:109:24 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:109:38 - undefined_method
+  error - Undefined name 'MainAxisAlignment' - lib\features\student\student_profile_screen.dart:110:38 - undefined_identifier
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:112:27 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:112:32 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:112:68 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:113:27 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:114:21 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:114:103 - undefined_identifier
+  error - The method 'TabBarView' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:124:22 - undefined_method
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:167:3 - undefined_class
+  error - Undefined class 'Color' - lib\features\student\student_profile_screen.dart:167:58 - undefined_class
+  error - The method 'SingleChildScrollView' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:168:12 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:169:22 - undefined_identifier
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:170:14 - undefined_method
+  error - Undefined name 'CrossAxisAlignment' - lib\features\student\student_profile_screen.dart:171:29 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:174:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:175:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:176:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:177:23 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:179:17 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:182:15 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:186:21 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:186:140 - undefined_identifier
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:195:3 - undefined_class
+  error - Undefined class 'Color' - lib\features\student\student_profile_screen.dart:195:56 - undefined_class
+  error - The method 'Center' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:197:14 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:198:16 - undefined_method
+  error - Undefined name 'MainAxisAlignment' - lib\features\student\student_profile_screen.dart:199:30 - undefined_identifier
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:201:19 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:201:24 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:201:72 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:202:19 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:203:13 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:203:87 - undefined_identifier
+  error - The method 'SingleChildScrollView' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:209:12 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:210:22 - undefined_identifier
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:211:14 - undefined_method
+  error - Undefined name 'CrossAxisAlignment' - lib\features\student\student_profile_screen.dart:212:29 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:215:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:216:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:217:23 - undefined_identifier
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:218:23 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:220:17 - creation_with_non_type
+  error - Undefined name 'ElevatedButton' - lib\features\student\student_profile_screen.dart:221:11 - undefined_identifier
+  error - The named parameter 'arguments' isn't defined - lib\features\student\student_profile_screen.dart:225:17 - undefined_named_parameter
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:228:25 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:228:30 - undefined_identifier
+  error - The name 'Text' isn't a class - lib\features\student\student_profile_screen.dart:229:26 - creation_with_non_type
+  error - Undefined name 'ElevatedButton' - lib\features\student\student_profile_screen.dart:230:20 - undefined_identifier
+  error - The name 'Size' isn't a class - lib\features\student\student_profile_screen.dart:233:34 - creation_with_non_type
+  error - The method 'RoundedRectangleBorder' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:234:22 - undefined_method
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:234:59 - undefined_identifier
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:242:3 - undefined_class
+  error - Undefined class 'Color' - lib\features\student\student_profile_screen.dart:242:51 - undefined_class
+  error - The name 'Center' isn't a class - lib\features\student\student_profile_screen.dart:243:39 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:243:53 - undefined_method
+  error - Undefined name 'ListView' - lib\features\student\student_profile_screen.dart:245:12 - undefined_identifier
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:246:22 - undefined_identifier
+  error - The method 'Container' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:251:16 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:252:25 - undefined_identifier
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:253:26 - undefined_identifier
+  error - The method 'BoxDecoration' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:254:23 - undefined_method
+  error - The name 'Color' isn't a class - lib\features\student\student_profile_screen.dart:255:77 - creation_with_non_type
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:256:27 - undefined_identifier
+  error - Undefined name 'Border' - lib\features\student\student_profile_screen.dart:257:21 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:257:89 - undefined_identifier
+  error - The method 'Row' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:259:18 - undefined_method
+  error - The name 'Icon' isn't a class - lib\features\student\student_profile_screen.dart:261:21 - creation_with_non_type
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:261:26 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:261:57 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:262:21 - creation_with_non_type
+  error - The method 'Expanded' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:263:15 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:264:24 - undefined_method
+  error - Undefined name 'CrossAxisAlignment' - lib\features\student\student_profile_screen.dart:265:39 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:267:21 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:269:61 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:269:126 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:271:27 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:272:21 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:272:126 - undefined_identifier
+  error - The method 'Container' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:277:17 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:278:34 - undefined_identifier
+  error - The method 'BoxDecoration' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:279:31 - undefined_method
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:279:103 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:280:26 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:280:115 - undefined_identifier
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:289:3 - undefined_class
+  error - The name 'Widget' isn't a type, so it can't be used as a type argument - lib\features\student\student_profile_screen.dart:289:47 - non_type_as_type_argument
+  error - Undefined class 'Color' - lib\features\student\student_profile_screen.dart:289:65 - undefined_class
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:290:12 - undefined_method
+  error - Undefined name 'CrossAxisAlignment' - lib\features\student\student_profile_screen.dart:291:27 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:293:9 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:293:73 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:294:15 - creation_with_non_type
+  error - The method 'Container' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:295:9 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:296:26 - undefined_identifier
+  error - The method 'BoxDecoration' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:297:23 - undefined_method
+  error - The name 'Color' isn't a class - lib\features\student\student_profile_screen.dart:298:26 - creation_with_non_type
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:299:27 - undefined_identifier
+  error - Undefined name 'Border' - lib\features\student\student_profile_screen.dart:300:21 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:300:39 - undefined_identifier
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:302:18 - undefined_method
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:308:3 - undefined_class
+  error - Undefined class 'IconData' - lib\features\student\student_profile_screen.dart:308:20 - undefined_class
+  error - Undefined class 'Widget' - lib\features\student\student_profile_screen.dart:308:64 - undefined_class
+  error - The method 'Padding' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:309:12 - undefined_method
+  error - Undefined name 'EdgeInsets' - lib\features\student\student_profile_screen.dart:310:22 - undefined_identifier
+  error - The method 'Row' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:311:14 - undefined_method
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:313:11 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:313:39 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:314:17 - creation_with_non_type
+  error - The method 'Expanded' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:315:11 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:316:20 - undefined_method
+  error - Undefined name 'CrossAxisAlignment' - lib\features\student\student_profile_screen.dart:317:35 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:319:17 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:319:62 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:320:17 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:320:62 - undefined_identifier
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:320:102 - undefined_identifier
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:333:28 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:334:30 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:335:30 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:336:29 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:337:41 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:338:27 - undefined_method
+  error - The method 'TextEditingController' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:339:31 - undefined_method
+  error - The method 'showDialog' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:354:5 - undefined_method
+  error - The method 'AlertDialog' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:356:29 - undefined_method
+  error - The method 'RoundedRectangleBorder' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:357:16 - undefined_method
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:357:53 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:358:16 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:358:75 - undefined_identifier
+  error - The method 'SingleChildScrollView' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:359:18 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:360:18 - undefined_method
+  error - Undefined name 'MainAxisSize' - lib\features\student\student_profile_screen.dart:361:27 - undefined_identifier
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:363:15 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:363:71 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:363:123 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:363:128 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:364:21 - creation_with_non_type
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:365:15 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:365:73 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:365:130 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:365:135 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:366:21 - creation_with_non_type
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:367:15 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:367:73 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:367:130 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:367:135 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:368:21 - creation_with_non_type
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:369:15 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:369:72 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:369:125 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:369:130 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:370:21 - creation_with_non_type
+  error - The method 'StatefulBuilder' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:372:15 - undefined_method
+  error - The method 'Column' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:372:69 - undefined_method
+  error - The method 'InkWell' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:374:19 - undefined_method
+  error - The method 'showDatePicker' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:376:44 - undefined_method
+  error - The method 'IgnorePointer' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:386:28 - undefined_method
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:387:30 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:387:85 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:387:141 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:387:146 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:390:25 - creation_with_non_type
+  error - The method 'DropdownButtonFormField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:391:19 - undefined_method
+  error - The method 'DropdownMenuItem' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:393:67 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:393:101 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:395:39 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:395:88 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:395:93 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:397:25 - creation_with_non_type
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:398:19 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:398:78 - creation_with_non_type
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:398:128 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:398:133 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:400:25 - creation_with_non_type
+  error - The name 'Divider' isn't a class - lib\features\student\student_profile_screen.dart:401:25 - creation_with_non_type
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:402:25 - creation_with_non_type
+  error - The method 'Row' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:403:19 - undefined_method
+  error - The method 'Icon' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:405:23 - undefined_method
+  error - Undefined name 'Icons' - lib\features\student\student_profile_screen.dart:405:28 - undefined_identifier
+  error - Undefined name 'Theme' - lib\features\student\student_profile_screen.dart:405:76 - undefined_identifier
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:406:29 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:407:23 - undefined_method
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:407:84 - undefined_identifier
+  error - The name 'Spacer' isn't a class - lib\features\student\student_profile_screen.dart:408:29 - creation_with_non_type
+  error - The method 'Switch' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:409:23 - undefined_method
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:416:27 - creation_with_non_type
+  error - The method 'DropdownButtonFormField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:417:21 - undefined_method
+  error - The method 'DropdownMenuItem' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:419:60 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:419:111 - undefined_method
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:421:41 - creation_with_non_type
+  error - The name 'SizedBox' isn't a class - lib\features\student\student_profile_screen.dart:423:27 - creation_with_non_type
+  error - The method 'TextField' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:424:21 - undefined_method
+  error - Undefined name 'TextInputType' - lib\features\student\student_profile_screen.dart:426:37 - undefined_identifier
+  error - The name 'InputDecoration' isn't a class - lib\features\student\student_profile_screen.dart:427:41 - creation_with_non_type
+  error - The method 'TextButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:436:11 - undefined_method
+  error - Undefined name 'Navigator' - lib\features\student\student_profile_screen.dart:436:39 - undefined_identifier
+  error - The name 'Text' isn't a class - lib\features\student\student_profile_screen.dart:436:76 - creation_with_non_type
+  error - The method 'ElevatedButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:437:11 - undefined_method
+  error - Undefined name 'ElevatedButton' - lib\features\student\student_profile_screen.dart:438:20 - undefined_identifier
+  error - Undefined name 'Theme' - lib\features\student\student_profile_screen.dart:439:32 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:440:32 - undefined_identifier
+  error - The method 'RoundedRectangleBorder' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:441:22 - undefined_method
+  error - Undefined name 'BorderRadius' - lib\features\student\student_profile_screen.dart:441:59 - undefined_identifier
+  error - Undefined name 'Navigator' - lib\features\student\student_profile_screen.dart:482:19 - undefined_identifier
+  error - Undefined name 'ScaffoldMessenger' - lib\features\student\student_profile_screen.dart:484:19 - undefined_identifier
+  error - The name 'SnackBar' isn't a class - lib\features\student\student_profile_screen.dart:484:68 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:484:86 - undefined_method
+  error - Undefined name 'ScaffoldMessenger' - lib\features\student\student_profile_screen.dart:487:30 - undefined_identifier
+  error - The method 'SnackBar' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:487:73 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:487:91 - undefined_method
+  error - The name 'Text' isn't a class - lib\features\student\student_profile_screen.dart:490:26 - creation_with_non_type
+  error - The method 'showDialog' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:498:5 - undefined_method
+  error - The method 'AlertDialog' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:500:29 - undefined_method
+  error - The name 'Color' isn't a class - lib\features\student\student_profile_screen.dart:501:32 - creation_with_non_type
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:502:16 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:502:72 - undefined_identifier
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:502:102 - undefined_identifier
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:503:18 - undefined_method
+  error - The name 'TextStyle' isn't a class - lib\features\student\student_profile_screen.dart:505:24 - creation_with_non_type
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:505:41 - undefined_identifier
+  error - The method 'TextButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:508:11 - undefined_method
+  error - Undefined name 'Navigator' - lib\features\student\student_profile_screen.dart:509:30 - undefined_identifier
+  error - The name 'Text' isn't a class - lib\features\student\student_profile_screen.dart:510:26 - creation_with_non_type
+  error - The method 'TextStyle' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:510:48 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:510:65 - undefined_identifier
+  error - The method 'ElevatedButton' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:512:11 - undefined_method
+  error - Undefined name 'ElevatedButton' - lib\features\student\student_profile_screen.dart:513:20 - undefined_identifier
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:513:62 - undefined_identifier
+  error - Undefined name 'Navigator' - lib\features\student\student_profile_screen.dart:556:19 - undefined_identifier
+  error - Undefined name 'ScaffoldMessenger' - lib\features\student\student_profile_screen.dart:558:19 - undefined_identifier
+  error - The method 'SnackBar' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:559:21 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:559:39 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:559:120 - undefined_identifier
+  error - The method 'debugPrint' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:563:17 - undefined_method
+  error - Undefined name 'ScaffoldMessenger' - lib\features\student\student_profile_screen.dart:565:19 - undefined_identifier
+  error - The method 'SnackBar' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:566:21 - undefined_method
+  error - The method 'Text' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:566:39 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:566:83 - undefined_identifier
+  error - The name 'Text' isn't a class - lib\features\student\student_profile_screen.dart:571:26 - creation_with_non_type
+  error - The method 'TextStyle' isn't defined for the type '_StudentProfileScreenState' - lib\features\student\student_profile_screen.dart:571:56 - undefined_method
+  error - Undefined name 'Colors' - lib\features\student\student_profile_screen.dart:571:73 - undefined_identifier
+  error - Undefined name 'FontWeight' - lib\features\student\student_profile_screen.dart:571:99 - undefined_identifier
+   info - The private field _selectedYearlyCharge could be 'final' - lib\features\student\student_promotion_screen.dart:27:10 - prefer_final_fields
+   info - The private field _dynamicClasses could be 'final' - lib\features\student\student_promotion_screen.dart:28:16 - prefer_final_fields
+   info - Invalid use of a private type in a public API - lib\main.dart:102:10 - library_private_types_in_public_api
+  error - Undefined name 'appNavigationProvider' - lib\main.dart:283:18 - undefined_identifier
+  error - Undefined name 'ViewId' - lib\main.dart:283:61 - undefined_identifier
+  error - Undefined name 'appNavigationProvider' - lib\main.dart:676:41 - undefined_identifier
+  error - Undefined name 'ViewId' - lib\main.dart:676:84 - undefined_identifier
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\main.dart:743:54 - use_build_context_synchronously
+warning - The value of the field '_viewStack' isn't used - lib\widgets\app_shell\app_shell.dart:20:22 - unused_field
+  error - The type 'ViewId' isn't exhaustively matched by the switch cases since it doesn't match the pattern 'ViewId.materialsList' - lib\widgets\app_shell\app_shell.dart:33:5 - non_exhaustive_switch_statement
+

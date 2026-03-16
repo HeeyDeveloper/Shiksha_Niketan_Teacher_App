@@ -8,6 +8,7 @@ class Material {
   final int quantityAvailable;
   final int reorderLevel;
   final String status;
+  final bool isActive;
 
   Material({
     required this.id,
@@ -19,6 +20,7 @@ class Material {
     required this.quantityAvailable,
     required this.reorderLevel,
     required this.status,
+    this.isActive = true,
   });
 
   factory Material.fromJson(Map<String, dynamic> json) {
@@ -32,6 +34,7 @@ class Material {
       quantityAvailable: json['quantity_available'] as int,
       reorderLevel: json['reorder_level'] as int,
       status: json['status'] as String,
+      isActive: json['is_active'] as bool? ?? true,
     );
   }
 
@@ -44,6 +47,7 @@ class Material {
       'unit_price': unitPrice,
       'quantity_available': quantityAvailable,
       'reorder_level': reorderLevel,
+      'is_active': isActive,
     };
   }
 }

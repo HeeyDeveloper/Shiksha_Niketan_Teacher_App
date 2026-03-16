@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'inventory/inventory_dashboard_screen.dart';
 import 'charges_panel_screen.dart';
+import 'inventory/admin_purchase_management_screen.dart';
 
 class AssetChargesCenterMasterScreen extends StatefulWidget {
   const AssetChargesCenterMasterScreen({super.key});
@@ -16,7 +17,7 @@ class _AssetChargesCenterMasterScreenState extends State<AssetChargesCenterMaste
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -39,11 +40,13 @@ class _AssetChargesCenterMasterScreenState extends State<AssetChargesCenterMaste
           indicatorColor: const Color(0xFFF2C94C),
           labelColor: const Color(0xFFF2C94C),
           unselectedLabelColor: Colors.white38,
+          isScrollable: true,
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
           unselectedLabelStyle: GoogleFonts.outfit(fontSize: 13),
           tabs: const [
             Tab(text: 'CHARGES & FEES'),
             Tab(text: 'ACCESSORIES & ESSENTIALS'),
+            Tab(text: 'PURCHASE REQUESTS'),
           ],
         ),
       ),
@@ -52,6 +55,7 @@ class _AssetChargesCenterMasterScreenState extends State<AssetChargesCenterMaste
         children: const [
           ChargesPanelScreen(showAppBar: false),
           InventoryDashboardScreen(showAppBar: false),
+          AdminPurchaseManagementScreen(showAppBar: false),
         ],
       ),
     );

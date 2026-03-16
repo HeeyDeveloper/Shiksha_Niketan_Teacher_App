@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app_links/app_links.dart';
+import 'dart:async';
 import 'data/services/notification_service.dart';
-import 'features/dashboard/admin_dashboard.dart';
-import 'features/dashboard/teacher_dashboard.dart';
-import 'data/repositories/profile_repository.dart';
-import 'features/auth/forgot_password_screen.dart';
 import 'features/calendar/calendar_screen.dart';
+import 'data/repositories/profile_repository.dart';
+import 'data/services/auth_service.dart';
+import 'data/services/access_control_service.dart';
+import 'widgets/app_shell/app_shell.dart';
+import 'core/navigation/app_navigation_provider.dart';
+
+// Cleaned up unused imports listed in report v21
 
 
 
@@ -65,10 +70,11 @@ void main() {
     }
 
     try {
+      await AccessControlService().initializePermissions();
       await NotificationService().initialize(navigatorKey);
-      debugPrint('F21: Notifications initialized');
+      debugPrint('F21: Services initialized');
     } catch (e) {
-      debugPrint('F21 Error: Notification Service init failed: $e');
+      debugPrint('F21 Error: Service init failed: $e');
     }
 
     runApp(
@@ -207,14 +213,14 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
-class AuthWrapper extends StatefulWidget {
+class AuthWrapper extends ConsumerStatefulWidget {
   const AuthWrapper({super.key});
 
   @override
-  State<AuthWrapper> createState() => _AuthWrapperState();
+  ConsumerState<AuthWrapper> createState() => _AuthWrapperState();
 }
 
-class _AuthWrapperState extends State<AuthWrapper> {
+class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   String? _role;
   bool _loading = true;
   String? _error;
@@ -279,9 +285,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     if (uri.scheme == 'shikshaniketan' && uri.host == 'salary' && uri.path == '/preview') {
       // Check if user is logged in before navigating
       if (Supabase.instance.client.auth.currentSession != null) {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => const SalaryPreviewScreen()),
-        );
+        ref.read(appNavigationProvider.notifier).navigateTo(ViewId.salaryPreview);
       }
     }
   }
@@ -309,7 +313,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
           if (mounted) setState(() => _loading = false);
           return;
         }
-        debugPrint('AuthWrapper: Silent recovery succeeded. Continuing...');
+        debugPrint('AuthWrapper: Silent recovery succeeded. Initializing permissions...');
+        await AccessControlService().initializePermissions();
       }
       // ─────────────────────────────────────────────────────────────────────────
 
@@ -360,20 +365,20 @@ class _AuthWrapperState extends State<AuthWrapper> {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) return const LoginPage();
 
-    if (_role == 'teacher') return const TeacherDashboard();
-    return const AdminDashboard();
+    if (_role == 'teacher') return const AppShell(role: 'teacher');
+    return const AppShell(role: 'admin');
   }
 }
 
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
@@ -426,6 +431,8 @@ class _LoginPageState extends State<LoginPage> {
           _emailController.text.trim(),
           _passwordController.text.trim(),
         );
+        await _authService.recordPasswordLoginEvent();
+        await AccessControlService().initializePermissions();
         
         // Clear manual logout flag since we just logged in successfully
         await _authService.clearManualLogoutFlag();
@@ -587,7 +594,7 @@ class _LoginPageState extends State<LoginPage> {
                           offset: const Offset(0, 20),
                         ),
                         BoxShadow(
-                          color: primaryColor.withOpacity(0.03),
+                          color: primaryColor.withValues(alpha: 0.03),
                           blurRadius: 20,
                         ),
                       ],
@@ -620,7 +627,7 @@ class _LoginPageState extends State<LoginPage> {
                             labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
                             prefixIcon: Icon(Icons.alternate_email_rounded, color: primaryColor.withValues(alpha: 0.7)),
                             filled: true,
-                            fillColor: Colors.black.withOpacity(0.2),
+                            fillColor: Colors.black.withValues(alpha: 0.2),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide.none,
@@ -653,7 +660,7 @@ class _LoginPageState extends State<LoginPage> {
                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                ),
                                filled: true,
-                               fillColor: Colors.black.withOpacity(0.2),
+                               fillColor: Colors.black.withValues(alpha: 0.2),
                                border: OutlineInputBorder(
                                  borderRadius: BorderRadius.circular(16),
                                  borderSide: BorderSide.none,
@@ -673,7 +680,7 @@ class _LoginPageState extends State<LoginPage> {
                            alignment: Alignment.centerRight,
                            child: TextButton(
                              onPressed: () {
-                               Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()));
+                               ref.read(appNavigationProvider.notifier).navigateTo(ViewId.forgotPassword);
                              },
                              child: Text(
                                'Forgot Security Key?',
@@ -699,7 +706,7 @@ class _LoginPageState extends State<LoginPage> {
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     elevation: 8,
-                                    shadowColor: primaryColor.withOpacity(0.4),
+                                    shadowColor: primaryColor.withValues(alpha: 0.4),
                                   ),
                                   child: _loading
                                       ? const SizedBox(

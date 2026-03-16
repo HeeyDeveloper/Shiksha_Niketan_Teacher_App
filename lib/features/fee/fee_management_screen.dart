@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/stream_resilience.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../data/repositories/audit_log_repository.dart';
 import '../admin/charges_panel_screen.dart';
 import '../../data/services/pdf_service.dart';
 import '../../data/services/export_service.dart';
@@ -10,16 +12,18 @@ import 'package:rxdart/rxdart.dart';
 import '../../data/services/whatsapp_service.dart';
 import '../admin/billing_settings_screen.dart';
 import '../../core/constants/app_constants.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 
-class FeeManagementScreen extends StatefulWidget {
+class FeeManagementScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const FeeManagementScreen({super.key, this.showAppBar = true});
 
   @override
-  State<FeeManagementScreen> createState() => _FeeManagementScreenState();
+  ConsumerState<FeeManagementScreen> createState() => _FeeManagementScreenState();
 }
 
-class _FeeManagementScreenState extends State<FeeManagementScreen> {
+class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
   final _supabase = Supabase.instance.client;
   final _pdfService = PdfService();
   final _whatsappService = WhatsAppService();
@@ -311,7 +315,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = Column(
+    return Column(
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -372,10 +376,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                   tooltip: 'Search Records',
                 ),
               IconButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const BillingSettingsScreen()),
-                ),
+                onPressed: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.billingSettings),
                 icon: const Icon(Icons.settings_suggest_rounded, color: Colors.white70),
                 tooltip: 'App Automation & Fine Settings',
               ),
@@ -426,7 +427,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.receipt_outlined, size: 64, color: primaryColor.withOpacity(0.1)),
+                      Icon(Icons.receipt_outlined, size: 64, color: primaryColor.withValues(alpha: 0.1)),
                       const SizedBox(height: 16),
                       Text('No transaction records found.', style: GoogleFonts.outfit(color: Colors.white24)),
                     ],
@@ -505,7 +506,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                           decoration: BoxDecoration(
                             color: const Color(0xFF160D0B),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withOpacity(0.05)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                           ),
                           child: ExpansionTile(
                             iconColor: primaryColor,
@@ -592,29 +593,6 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         ),
       ],
     );
-
-    if (!widget.showAppBar) return body;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Fee Management (Grouped View)', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            icon: _isProcessing
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.notification_add_rounded),
-            tooltip: 'Send Reminders to All Parents',
-            onPressed: _isProcessing ? null : _sendBulkReminders,
-          ),
-          IconButton(
-            icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Charges Panel',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargesPanelScreen())),
-          ),
-        ],
-      ),
-      body: body,
-    );
   }
 
   Widget buildHeader(String title) {
@@ -635,9 +613,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.05),
+          color: color.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.1)),
+          border: Border.all(color: color.withValues(alpha: 0.1)),
         ),
         child: Column(
           children: [
@@ -697,7 +675,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
           const SizedBox(width: 8),
           _buildMiniAction(
             icon: Icons.delete_outline_rounded,
-            color: Colors.redAccent.withOpacity(0.7),
+            color: Colors.redAccent.withValues(alpha: 0.7),
             onTap: () => _deleteInvoice(item),
           ),
         ],
@@ -818,6 +796,16 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       try {
         // current_balance will be automatically updated by DB triggers on fee_payments
         await _supabase.from('fee_invoices').delete().eq('id', item['id']);
+        
+        // Log the deletion
+        await AuditLogRepository().logAction(
+          actionType: 'DELETE_INVOICE',
+          moduleName: 'FEE_MANAGEMENT',
+          recordId: item['id'].toString(),
+          reason: 'Manual deletion by user',
+          oldValue: item,
+        );
+
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invoice deleted'), backgroundColor: Colors.green));
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e'), backgroundColor: Colors.red));

@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'whatsapp_service.dart';
 import 'package:intl/intl.dart';
+import '../repositories/audit_log_repository.dart';
 
 class FeeService {
   final _supabase = Supabase.instance.client;
@@ -53,5 +54,13 @@ class FeeService {
         // Log error but don't stop generation
       }
     }
+
+    // Log the bulk generation
+    await AuditLogRepository().logAction(
+      actionType: 'BULK_GENERATE_FEES',
+      moduleName: 'FEE_SERVICE',
+      recordId: academicYearId,
+      reason: 'Bulk monthly fee generation for ${DateFormat('MMMM yyyy').format(monthDate)}',
+    );
   }
 }

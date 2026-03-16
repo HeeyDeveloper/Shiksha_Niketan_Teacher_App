@@ -94,6 +94,32 @@ class WhatsAppService {
     });
   }
 
+  Future<bool> sendStaffOnboarding({
+    required String staffId,
+    required String staffName,
+    required String schoolName,
+    required String designation,
+    required String joiningDate,
+    required String pdfUrl,
+    required String templateName,
+    required String templateId,
+    required String provider,
+    int retryCount = 0,
+  }) async {
+    return _callUltraBypass('staff_onboarding_appointment', {
+      'staff_id': staffId,
+      'staff_name': staffName,
+      'school_name': schoolName,
+      'designation': designation,
+      'joining_date': joiningDate,
+      'pdf_url': pdfUrl,
+      'template_name': templateName,
+      'template_id': templateId,
+      'provider': provider,
+      'retry_count': retryCount,
+    });
+  }
+
   Future<bool> sendClosureAlert({
     required String closureDate,
     required String reason,

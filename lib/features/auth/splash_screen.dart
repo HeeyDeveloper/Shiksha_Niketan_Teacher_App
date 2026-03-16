@@ -89,7 +89,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                 left: -size.width * 0.2,
                 child: _AnimatedAura(
                   size: size.width * 0.8,
-                  color: const Color(0xFFF9A825).withOpacity(0.08),
+                  color: const Color(0xFFF9A825).withValues(alpha: 0.08),
                   duration: const Duration(seconds: 8),
                 ),
               ),
@@ -98,7 +98,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                 right: -size.width * 0.1,
                 child: _AnimatedAura(
                   size: size.width * 0.9,
-                  color: const Color(0xFF3E2723).withOpacity(0.12),
+                  color: const Color(0xFF3E2723).withValues(alpha: 0.12),
                   duration: const Duration(seconds: 12),
                 ),
               ),
@@ -112,7 +112,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        const Color(0xFFFFAA00).withOpacity(0.15),
+                        const Color(0xFFFFAA00).withValues(alpha: 0.15),
                         Colors.transparent,
                       ],
                     ),
@@ -127,7 +127,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                     center: Alignment.center,
                     radius: 1.2,
                     colors: [
-                      const Color(0xFFFFAA00).withOpacity(0.05),
+                      const Color(0xFFFFAA00).withValues(alpha: 0.05),
                       Colors.transparent,
                     ],
                   ),
@@ -211,7 +211,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                                               gradient: LinearGradient(
                                                 colors: [
                                                   Colors.transparent,
-                                                  Colors.white.withOpacity(0.6),
+                                                  Colors.white.withValues(alpha: 0.6),
                                                   Colors.transparent,
                                                 ],
                                               ),
@@ -239,7 +239,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                         fontSize: titleSize,
                         letterSpacing: 4,
                         fontWeight: FontWeight.w900,
-                        color: Colors.white.withOpacity(0.95),
+                        color: Colors.white.withValues(alpha: 0.95),
                       ),
                     ),
 
@@ -253,7 +253,7 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                         textAlign: TextAlign.center,
                         style: GoogleFonts.outfit(
                           fontSize: taglineSize,
-                          color: Colors.white.withOpacity(0.6),
+                          color: Colors.white.withValues(alpha: 0.6),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -366,11 +366,11 @@ class ParticlePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFFFAA00).withOpacity(0.18)
+      ..color = const Color(0xFFFFAA00).withValues(alpha: 0.18)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
 
     final glowPaint = Paint()
-      ..color = const Color(0xFFFFAA00).withOpacity(0.08)
+      ..color = const Color(0xFFFFAA00).withValues(alpha: 0.08)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
     for (var p in particles) {

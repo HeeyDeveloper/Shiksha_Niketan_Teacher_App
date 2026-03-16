@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../data/services/whatsapp_service.dart';
@@ -7,18 +8,19 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'billing_settings_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/utils/stream_resilience.dart';
 
 /// Admin Broadcast Composer Screen
 /// Create broadcasts with title, message, audience, priority, and optional schedule
-class BroadcastScreen extends StatefulWidget {
+class BroadcastScreen extends ConsumerStatefulWidget {
   const BroadcastScreen({super.key});
 
   @override
-  State<BroadcastScreen> createState() => _BroadcastScreenState();
+  ConsumerState<BroadcastScreen> createState() => _BroadcastScreenState();
 }
 
-class _BroadcastScreenState extends State<BroadcastScreen>
+class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
     with SingleTickerProviderStateMixin {
   final _supabase = Supabase.instance.client;
   late TabController _tabController;
@@ -66,37 +68,28 @@ class _BroadcastScreenState extends State<BroadcastScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0800),
-      appBar: AppBar(
-        flexibleSpace: Container(decoration: const BoxDecoration(gradient: _headerGradient)),
-        title: Text('Broadcast Center', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const BillingSettingsScreen()));
-              _composeKey.currentState?._loadExpiryConfig();
-            },
-            tooltip: 'Broadcast Policy',
+    return Column(
+      children: [
+        Container(
+          color: const Color(0xFF1A0800),
+          child: TabBar(
+            controller: _tabController,
+            indicatorColor: const Color(0xFFF2A23A),
+            labelColor: const Color(0xFFF2A23A),
+            unselectedLabelColor: Colors.white60,
+            tabs: const [Tab(text: 'Compose'), Tab(text: 'History')],
           ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white60,
-          tabs: const [Tab(text: 'Compose'), Tab(text: 'History')],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _ComposeTab(key: _composeKey, cardGradient: _cardGradient),
-          _HistoryTab(cardGradient: _cardGradient),
-        ],
-      ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _ComposeTab(key: _composeKey, cardGradient: _cardGradient),
+              _HistoryTab(cardGradient: _cardGradient),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -241,7 +234,7 @@ class _ComposeTabState extends State<_ComposeTab> {
       if (_targetType == 'staff') {
         final staffData = await _supabase.from('profiles')
             .select('id, phone, role')
-            .inFilter('role', ['teacher', 'accountant']);
+            .neq('role', 'admin');
             
         for (var s in staffData) {
           if (s['id'] == currentUserId) continue; // Skip self

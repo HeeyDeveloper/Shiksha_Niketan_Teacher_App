@@ -10,6 +10,51 @@ class AuthService {
   final _supabase = Supabase.instance.client;
   static bool _isRefreshing = false;
 
+  Future<void> _recordLoginEvent({
+    required String authMethod,
+    String? deviceLabelOverride,
+    String? platformOverride,
+  }) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    String platform = platformOverride ?? defaultTargetPlatform.toString().split('.').last;
+    String deviceLabel = deviceLabelOverride ?? 'Web/Desktop Browser';
+    
+    // Simple detection based on platform
+    if (platformOverride == null) {
+      if (kIsWeb) {
+        platform = 'web';
+      } else {
+        switch (defaultTargetPlatform) {
+          case TargetPlatform.android: platform = 'android'; break;
+          case TargetPlatform.iOS: platform = 'ios'; break;
+          case TargetPlatform.windows: platform = 'windows'; break;
+          case TargetPlatform.linux: platform = 'linux'; break;
+          case TargetPlatform.macOS: platform = 'macos'; break;
+          default: platform = 'unknown';
+        }
+      }
+    }
+
+    try {
+      final metadata = <String, dynamic>{
+        'auth_method': authMethod,
+      };
+
+      await _supabase.from('user_login_history').insert({
+        'user_id': user.id,
+        'auth_method': authMethod,
+        'device_label': deviceLabel,
+        'platform': platform,
+        'login_at': DateTime.now().toIso8601String(),
+        'metadata': metadata,
+      });
+    } catch (e) {
+      debugPrint('AuthService login history error: $e');
+    }
+  }
+
   Future<bool> canUseBiometrics() async {
     final bool canAuthenticateWithBiometrics = await _auth.canCheckBiometrics;
     final bool canAuthenticate = canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
@@ -20,6 +65,10 @@ class AuthService {
     await _storage.write(key: 'user_email', value: email);
     await _storage.write(key: 'user_password', value: password);
     await _storage.write(key: 'biometric_enabled', value: 'true');
+  }
+
+  Future<void> recordPasswordLoginEvent() async {
+    await _recordLoginEvent(authMethod: 'password');
   }
 
   Future<String?> getSavedEmail() async {
@@ -52,6 +101,7 @@ class AuthService {
           );
           if (loginResponse.session != null) {
             await _clearManualLogout();
+            await _recordLoginEvent(authMethod: 'biometric');
             return true;
           }
         }

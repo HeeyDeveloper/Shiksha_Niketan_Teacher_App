@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/notification_service.dart';
 import '../../data/repositories/attendance_repository.dart';
 import 'package:intl/intl.dart';
 
-class AdminAttendanceCorrectionReviewScreen extends StatefulWidget {
+class AdminAttendanceCorrectionReviewScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const AdminAttendanceCorrectionReviewScreen({super.key, this.showAppBar = true});
 
   @override
-  State<AdminAttendanceCorrectionReviewScreen> createState() => _AdminAttendanceCorrectionReviewScreenState();
+  ConsumerState<AdminAttendanceCorrectionReviewScreen> createState() => _AdminAttendanceCorrectionReviewScreenState();
 }
 
-class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceCorrectionReviewScreen> {
+class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAttendanceCorrectionReviewScreen> {
   final _supabase = Supabase.instance.client;
   final _attendanceRepo = AttendanceRepository();
   late Stream<List<Map<String, dynamic>>> _correctionsStream;
@@ -180,7 +182,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
                       hintText: 'Admin remarks...',
                       hintStyle: const TextStyle(color: Colors.white54),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.05),
+                      fillColor: Colors.white.withValues(alpha: 0.05),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     ),
                   ),
@@ -201,10 +203,10 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
                   Navigator.pop(context);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: approve ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+                  backgroundColor: approve ? Colors.green.withValues(alpha: 0.2) : Colors.red.withValues(alpha: 0.2),
                   foregroundColor: approve ? Colors.greenAccent : Colors.redAccent,
                   elevation: 0,
-                  side: BorderSide(color: approve ? Colors.green.withOpacity(0.5) : Colors.red.withOpacity(0.5)),
+                  side: BorderSide(color: approve ? Colors.green.withValues(alpha: 0.5) : Colors.red.withValues(alpha: 0.5)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: Text(approve ? 'Approve' : 'Reject'),
@@ -218,100 +220,120 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
 
   @override
   Widget build(BuildContext context) {
-    final body = StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _correctionsStream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        final requests = snapshot.data ?? [];
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Attendance Corrections', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Stack(
+            children: [
+              StreamBuilder<List<Map<String, dynamic>>>(
+                stream: _correctionsStream,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                  final requests = snapshot.data ?? [];
 
-        if (requests.isEmpty) {
-          return Center(child: Text('No correction requests found', style: GoogleFonts.outfit(color: Colors.grey)));
-        }
+                  if (requests.isEmpty) {
+                    return Center(child: Text('No correction requests found', style: GoogleFonts.outfit(color: Colors.grey)));
+                  }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: requests.length,
-          itemBuilder: (context, index) {
-            final req = requests[index];
-            final status = req['status']?.toString().toUpperCase() ?? 'PENDING';
-            
-            return StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase.from('profiles').stream(primaryKey: ['id']).eq('id', req['user_id']),
-              builder: (context, profSnapshot) {
-                final profile = profSnapshot.hasData && profSnapshot.data!.isNotEmpty ? profSnapshot.data!.first : null;
-                final name = profile?['full_name'] ?? 'Loading...';
-                
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
+                  return ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
-                            _buildStatusChip(status),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _DetailRow(label: 'Date', value: req['request_date']),
-                        _DetailRow(label: 'Reason', value: req['reason']),
-                        _DetailRow(label: 'Original', value: req['original_status'].toString().toUpperCase()),
-                        _DetailRow(label: 'Requested', value: req['requested_status'].toString().toUpperCase()),
-                        
-                        if (status == 'PENDING') ...[
-                          const Divider(height: 32),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => _showActionDialog(req, false),
-                                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
-                                  child: const Text('Reject'),
-                                ),
+                    itemCount: requests.length,
+                    itemBuilder: (context, index) {
+                      final req = requests[index];
+                      final status = req['status']?.toString().toUpperCase() ?? 'PENDING';
+                      
+                      return StreamBuilder<List<Map<String, dynamic>>>(
+                        stream: _supabase.from('profiles').stream(primaryKey: ['id']).eq('id', req['user_id']),
+                        builder: (context, profSnapshot) {
+                          final profile = profSnapshot.hasData && profSnapshot.data!.isNotEmpty ? profSnapshot.data!.first : null;
+                          final name = profile?['full_name'] ?? 'Loading...';
+                          
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                                      _buildStatusChip(status),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _DetailRow(label: 'Date', value: req['request_date']),
+                                  _DetailRow(label: 'Reason', value: req['reason']),
+                                  _DetailRow(label: 'Original', value: req['original_status'].toString().toUpperCase()),
+                                  _DetailRow(label: 'Requested', value: req['requested_status'].toString().toUpperCase()),
+                                  
+                                  if (status == 'PENDING') ...[
+                                    const Divider(height: 32),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () => _showActionDialog(req, false),
+                                            style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
+                                            child: const Text('Reject'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () => _showActionDialog(req, true),
+                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                                            child: const Text('Approve'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (req['admin_remarks'] != null) ...[
+                                    const Divider(height: 24),
+                                    Text('Remarks: ${req['admin_remarks']}', style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
+                                  ],
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () => _showActionDialog(req, true),
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                                  child: const Text('Approve'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else if (req['admin_remarks'] != null) ...[
-                          const Divider(height: 24),
-                          Text('Remarks: ${req['admin_remarks']}', style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-
-    if (!widget.showAppBar) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: body,
-        floatingActionButton: _buildManualEntryFab(),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Correction Requests', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: body,
-      floatingActionButton: _buildManualEntryFab(),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: _buildManualEntryFab(),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -347,7 +369,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
           
           return AlertDialog(
             backgroundColor: const Color(0xFF1A1210),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
             title: Text('Manual Attendance Entry', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
             content: SingleChildScrollView(
               child: Column(
@@ -474,9 +496,9 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
       labelStyle: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
       prefixIcon: Icon(icon, color: Colors.orangeAccent, size: 20),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.02),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
+      fillColor: Colors.white.withValues(alpha: 0.02),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.orangeAccent)),
     );
   }
@@ -485,9 +507,9 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.02),
+        color: Colors.white.withValues(alpha: 0.02),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: [
@@ -509,9 +531,9 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.02),
+        color: Colors.white.withValues(alpha: 0.02),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,7 +553,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends State<AdminAttendanceC
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
       child: Text(status, style: GoogleFonts.outfit(color: color, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }

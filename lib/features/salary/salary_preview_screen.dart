@@ -164,9 +164,9 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.02),
+              color: Colors.green.withValues(alpha: 0.02),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.green.withOpacity(0.1)),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.1)),
             ),
             child: Column(
               children: [
@@ -194,9 +194,9 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.02),
+              color: Colors.red.withValues(alpha: 0.02),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.red.withOpacity(0.1)),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.1)),
             ),
             child: Column(
               children: [
@@ -249,7 +249,7 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
+        boxShadow: [BoxShadow(color: primaryColor.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))],
       ),
       child: Column(
         children: [
@@ -279,14 +279,14 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFFF2A23A).withOpacity(0.8),
-            const Color(0xFFE38FA2).withOpacity(0.8),
+            const Color(0xFFF2A23A).withValues(alpha: 0.8),
+            const Color(0xFFE38FA2).withValues(alpha: 0.8),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: primaryColor.withOpacity(0.1),
+            color: primaryColor.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           )
@@ -312,7 +312,7 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
         children: [
           Icon(icon, size: 20, color: accentColor),
           const SizedBox(width: 12),
-          Text(label, style: GoogleFonts.outfit(fontSize: 14, color: labelColor.withOpacity(0.9))),
+          Text(label, style: GoogleFonts.outfit(fontSize: 14, color: labelColor.withValues(alpha: 0.9))),
           const Spacer(),
           Text(value, style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: accentColor)),
         ],
@@ -355,9 +355,9 @@ class _SalaryPreviewScreenState extends State<SalaryPreviewScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: primaryColor.withOpacity(0.05),
+        color: primaryColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: primaryColor.withOpacity(0.1)),
+        border: Border.all(color: primaryColor.withValues(alpha: 0.1)),
       ),
       child: Column(
         children: [

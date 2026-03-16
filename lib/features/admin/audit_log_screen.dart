@@ -181,7 +181,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFF160D0B),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.05)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -194,7 +194,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: actionColor.withOpacity(0.1),
+                                  color: actionColor.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -222,7 +222,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                           const SizedBox(height: 16),
                           Row(
                             children: [
-                              Icon(Icons.data_object_rounded, color: Colors.orangeAccent.withOpacity(0.4), size: 16),
+                              Icon(Icons.data_object_rounded, color: Colors.orangeAccent.withValues(alpha: 0.4), size: 16),
                               const SizedBox(width: 8),
                               Text(
                                 'Module: ${log['module_name']}',
@@ -236,7 +236,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.05),
+                                color: Colors.white.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -299,9 +299,9 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.white.withOpacity(0.1),
+          color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
         ),
         child: Text(
           label,
@@ -372,7 +372,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF160D0B),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
         title: Text('Delete Audit Entry?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
         content: Text('This action will permanently remove this entry from the security logs. It cannot be undone.', 
           style: GoogleFonts.outfit(color: Colors.white70)),

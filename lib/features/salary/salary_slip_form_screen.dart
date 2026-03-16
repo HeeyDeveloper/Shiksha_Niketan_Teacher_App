@@ -238,6 +238,24 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       final startStr = DateFormat('yyyy-MM-dd').format(_startDate);
       final endStr = DateFormat('yyyy-MM-dd').format(_endDate);
 
+      // --- Check for Approved Resignation (LWD) ---
+      DateTime? lwd;
+      try {
+        final res = await _supabase
+            .from('resignations')
+            .select('last_working_day')
+            .eq('user_id', teacherId)
+            .eq('status', 'approved')
+            .order('created_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        if (res != null) {
+          lwd = DateTime.parse(res['last_working_day']);
+        }
+      } catch (e) {
+        debugPrint('LWD fetch failed: $e');
+      }
+
       // 1. Get Profile Data (From the already fetched list)
       double profileBasic = (teacherProfile['basic_salary'] as num?)?.toDouble() ?? 
                             (teacherProfile['base_salary'] as num?)?.toDouble() ?? 
@@ -375,13 +393,30 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       }
 
 
-      // ── Determine Payable Working Days (Prorating for Mid-Month) ──
+      // ── Determine Payable Working Days (Prorating for Mid-Month/Resignation) ──
       _daysInMonth = DateTime(_startDate.year, _startDate.month + 1, 0).day;
       int payableDays = _daysInMonth;
       
       final now = DateTime.now();
       if (_startDate.year == now.year && _startDate.month == now.month) {
         payableDays = now.day;
+      }
+
+      // Respect Last Working Day if it falls within or before this month
+      if (lwd != null) {
+        if (lwd.isBefore(_startDate)) {
+          payableDays = 0;
+        } else if (lwd.isBefore(_endDate)) {
+          payableDays = lwd.day;
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Note: This staff has resigned. LWD: ${DateFormat('dd MMM').format(lwd)}. Pay capped at $payableDays days.'),
+                backgroundColor: Colors.blueAccent,
+              ),
+            );
+          }
+        }
       }
 
       // Auto-fill values (Totally automatic based on authoritative repo now)
@@ -958,9 +993,9 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
+                      color: Colors.red.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent.withOpacity(0.5)),
+                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1352,7 +1387,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white10),
       ),
@@ -1370,7 +1405,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                     child: Text('GENERATED', style: GoogleFonts.outfit(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(width: 8),

@@ -153,7 +153,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                   stops: [0.0, 0.25, 0.55, 0.80, 1.0],
                 ),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -209,7 +209,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
                   child: Column(
                     children: [
                       _datePreviewRow('Start Connection', startDate),
@@ -364,7 +364,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
+                            color: Colors.black.withValues(alpha: 0.2),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           )
@@ -373,7 +373,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                       child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         leading: CircleAvatar(
-                          backgroundColor: (isActive ? Colors.green : Colors.white).withOpacity(0.1),
+                          backgroundColor: (isActive ? Colors.green : Colors.white).withValues(alpha: 0.1),
                           child: Icon(
                             Icons.calendar_today_rounded,
                             color: isActive ? Colors.greenAccent : Colors.white60,
@@ -437,7 +437,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
       margin: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: Colors.white10),
       ),

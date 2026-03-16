@@ -23,7 +23,8 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
   DateTimeRange? _dateRange;
   
   List<Map<String, dynamic>> _teachers = [];
-  Map<String, double> _metrics = {'percentage': 0, 'late': 0, 'leave': 0, 'absent': 0};
+  Map<String, double> _metrics = {'percentage': 0, 'late': 0, 'leave': 0, 'absent': 0, 'approved_paid': 0};
+  Map<String, String> _paidLeaves = {}; // leave_type -> salary_deduction_rule
   List<FlSpot> _trendSpots = [];
   List<Map<String, dynamic>> _attendanceRecords = [];
   bool _isLoading = false;
@@ -31,11 +32,30 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
   @override
   void initState() {
     super.initState();
-    _loadTeachers();
+    _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    await _loadTeachers();
+    await _loadPolicies();
+  }
+
+  Future<void> _loadPolicies() async {
+    try {
+      final policies = await _supabase.from('leave_policy_configuration').select('leave_type, salary_deduction_rule');
+      setState(() {
+        _paidLeaves = {
+          for (var p in policies) 
+            p['leave_type'] as String: p['salary_deduction_rule'] as String
+        };
+      });
+    } catch (e) {
+      debugPrint('Error loading policies: $e');
+    }
   }
 
   Future<void> _loadTeachers() async {
-    final data = await _supabase.from('profiles').select('id, full_name, employee_id').eq('role', 'teacher').order('full_name');
+    final data = await _supabase.from('profiles').select('id, full_name, employee_id').neq('role', 'admin').order('full_name');
     setState(() => _teachers = List<Map<String, dynamic>>.from(data));
   }
 
@@ -59,14 +79,28 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
       double late = 0;
       double halfDay = 0;
       double absent = 0;
+      double approvedPaid = 0;
 
       for (var a in attendance) {
         final status = a['status'];
+        final lType = a['leave_type'];
+        final isPaid = lType != null && _paidLeaves[lType] == 'paid';
+
         if (status == 'present') {
           present++;
-        } else if (status == 'late') { present++; late++; }
-        else if (status == 'half_day') halfDay++;
-        else if (status == 'absent') absent++;
+        } else if (status == 'late') { 
+          present++; 
+          late++; 
+        } else if (status == 'half_day') {
+          halfDay++;
+        } else if (status == 'absent') {
+          if (isPaid) {
+            present++;
+            approvedPaid++;
+          } else {
+            absent++;
+          }
+        }
       }
 
       final totalPossible = attendance.length.toDouble();
@@ -87,6 +121,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
           'late': late,
           'leave': halfDay,
           'absent': absent,
+          'approved_paid': approvedPaid,
         };
         _trendSpots = spots;
         _attendanceRecords = List<Map<String, dynamic>>.from(attendance);
@@ -112,7 +147,8 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
       ['Attendance Rank (Percentage)', '${_metrics['percentage']!.toStringAsFixed(1)}%'],
       ['Late Entries', _metrics['late']!.toInt()],
       ['Half Days', _metrics['leave']!.toInt()],
-      ['Total Absences', _metrics['absent']!.toInt()],
+      ['Total Absences (Unpaid)', _metrics['absent']!.toInt()],
+      ['Approved Leaves (Paid)', _metrics['approved_paid']!.toInt()],
       ['Behavior Assessment', _metrics['percentage']! > 85 ? 'Excellent' : 'Average'],
       ['Absenteeism Trend (Last 6 Months)', _trendSpots.reversed.map((s) => s.y.toInt()).join(' -> ')],
       [],
@@ -265,7 +301,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = Column(
+    return Column(
       children: [
         _buildFilters(primaryColor),
         Expanded(
@@ -276,15 +312,6 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
               : _buildReport(primaryColor),
         ),
       ],
-    );
-
-    if (!widget.showAppBar) return body;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Performance Analytics', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: body,
     );
   }
 
@@ -317,7 +344,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
             },
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.black.withOpacity(0.3),
+              fillColor: Colors.black.withValues(alpha: 0.3),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
@@ -396,7 +423,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
           const Spacer(),
           Icon(
             _metrics['percentage']! > 90 ? Icons.stars_rounded : Icons.trending_up_rounded,
-            color: Colors.white.withOpacity(0.5),
+            color: Colors.white.withValues(alpha: 0.5),
             size: 48,
           )
         ],
@@ -425,7 +452,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
                   color: primaryColor,
                   barWidth: 4,
                   dotData: const FlDotData(show: true),
-                  belowBarData: BarAreaData(show: true, color: primaryColor.withOpacity(0.1)),
+                  belowBarData: BarAreaData(show: true, color: primaryColor.withValues(alpha: 0.1)),
                 )
               ],
             ),
@@ -449,6 +476,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
       children: [
         _DetailItem('Late Entries', '${_metrics['late']!.toInt()}', Colors.orange),
         _DetailItem('Half Days', '${_metrics['leave']!.toInt()}', Colors.blue),
+        _DetailItem('Approve CL/Paid', '${_metrics['approved_paid']!.toInt()}', Colors.teal),
         _DetailItem('Total Absences', '${_metrics['absent']!.toInt()}', Colors.red),
         _DetailItem('Behavior', _metrics['percentage']! > 85 ? 'Excellent' : 'Average', Colors.green),
       ],
@@ -459,9 +487,9 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
+        color: color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.1)),
+        border: Border.all(color: color.withValues(alpha: 0.1)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

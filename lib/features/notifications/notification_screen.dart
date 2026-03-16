@@ -1,30 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../attendance/leave_status_screen.dart';
-import '../admin/admin_leave_management_screen.dart';
-import '../admin/academic_year_screen.dart';
-import '../admin/admin_attendance_reports_screen.dart';
-import '../admin/financial_report_screen.dart';
-import '../attendance/teacher_attendance_history_screen.dart';
-import '../fee/fee_management_screen.dart';
-import '../salary/salary_advances_screen.dart';
-import '../salary/teacher_salary_slips_screen.dart';
-import '../calendar/calendar_screen.dart';
-import '../admin/admin_attendance_correction_review_screen.dart';
-import '../salary/penalty_appeals_staff_screen.dart';
-import '../admin/staff_finances_master_screen.dart';
+import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/navigation/view_arguments_provider.dart';
 
-class NotificationScreen extends StatefulWidget {
-  const NotificationScreen({super.key});
+class NotificationScreen extends ConsumerStatefulWidget {
+  final bool showAppBar;
+  const NotificationScreen({super.key, this.showAppBar = true});
 
   @override
-  State<NotificationScreen> createState() => _NotificationScreenState();
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
 }
 
-class _NotificationScreenState extends State<NotificationScreen> {
+class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   final _supabase = Supabase.instance.client;
 
   static const _headerGradient = LinearGradient(
@@ -105,73 +96,94 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Widget build(BuildContext context) {
     final userId = _supabase.auth.currentUser?.id;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0800),
-      appBar: AppBar(
-        flexibleSpace: Container(decoration: const BoxDecoration(gradient: _headerGradient)),
-        title: Text('Campus Alerts', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          TextButton(
-            onPressed: _deleteAllAlerts,
-            child: Text('Delete all', style: GoogleFonts.outfit(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: const BoxDecoration(
+            gradient: _headerGradient,
           ),
-          TextButton(
-            onPressed: () async {
-              if (userId != null) {
-                await _supabase.from('notifications').update({'is_read': true}).eq('user_id', userId);
-              }
-            },
-            child: Text('Mark all read', style: GoogleFonts.outfit(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-      body: userId == null
-          ? const Center(child: Text('Please login to see notifications', style: TextStyle(color: Colors.white38)))
-          : StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase
-                  .from('notifications')
-                  .stream(primaryKey: ['id'])
-                  .eq('user_id', userId),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                final notifications = (snapshot.data ?? [])
-                  ..sort((a, b) => (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
-
-                // Also load broadcast messages as notifications
-                return FutureBuilder<List>(
-                  future: _loadBroadcasts(userId),
-                  builder: (context, bcastSnap) {
-                    final broadcasts = bcastSnap.data ?? [];
-                    final allItems = [
-                      ...broadcasts.map((b) => <String, dynamic>{
-                        ...Map<String, dynamic>.from(b),
-                        '_is_broadcast': true,
-                        'title': '[Broadcast] ${b['broadcast_messages']?['title'] ?? 'Alert'}',
-                        'type': 'broadcast',
-                        'is_read': b['is_read'] == true,
-                      }),
-                      ...notifications,
-                    ]..sort((a, b) =>
-                        (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
-
-                    if (allItems.isEmpty) {
-                      return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.notifications_none_rounded, size: 64, color: Color(0xFFF2A23A)),
-                        const SizedBox(height: 16),
-                        Text('No alerts yet!', style: GoogleFonts.outfit(color: Colors.white38)),
-                      ]));
+          child: SafeArea(
+            bottom: false,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+                ),
+                Expanded(
+                  child: Text(
+                    'Campus Alerts', 
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _deleteAllAlerts,
+                  child: Text('Delete all', style: GoogleFonts.outfit(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final userId = _supabase.auth.currentUser?.id;
+                    if (userId != null) {
+                      await _supabase.from('notifications').update({'is_read': true}).eq('user_id', userId);
                     }
+                  },
+                  child: Text('Mark all read', style: GoogleFonts.outfit(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: userId == null
+              ? const Center(child: Text('Please login to see notifications', style: TextStyle(color: Colors.white38)))
+              : StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: _supabase
+                      .from('notifications')
+                      .stream(primaryKey: ['id'])
+                      .eq('user_id', userId),
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                    final notifications = (snapshot.data ?? [])
+                      ..sort((a, b) => (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(20),
-                      itemCount: allItems.length,
-                      itemBuilder: (context, index) => _buildNotificationTile(allItems[index], userId, context),
+                    // Also load broadcast messages as notifications
+                    return FutureBuilder<List>(
+                      future: _loadBroadcasts(userId),
+                      builder: (context, bcastSnap) {
+                        final broadcasts = bcastSnap.data ?? [];
+                        final allItems = [
+                          ...broadcasts.map((b) => <String, dynamic>{
+                            ...Map<String, dynamic>.from(b),
+                            '_is_broadcast': true,
+                            'title': '[Broadcast] ${b['broadcast_messages']?['title'] ?? 'Alert'}',
+                            'type': 'broadcast',
+                            'is_read': b['is_read'] == true,
+                          }),
+                          ...notifications,
+                        ]..sort((a, b) =>
+                            (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
+
+                        if (allItems.isEmpty) {
+                          return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.notifications_none_rounded, size: 64, color: Color(0xFFF2A23A)),
+                            const SizedBox(height: 16),
+                            Text('No alerts yet!', style: GoogleFonts.outfit(color: Colors.white38)),
+                          ]));
+                        }
+
+                        return ListView.builder(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: allItems.length,
+                          itemBuilder: (context, index) => _buildNotificationTile(allItems[index], userId, context),
+                        );
+                      },
                     );
                   },
-                );
-              },
-            ),
+                ),
+        ),
+      ],
     );
   }
 
@@ -269,31 +281,41 @@ class _NotificationScreenState extends State<NotificationScreen> {
               final role = profile['role'];
               if (!context.mounted) return;
 
-              Widget? target;
+              ViewId? targetView;
               
               if (type == 'leave' || title.contains('leave')) {
-                target = (role == 'admin') ? const AdminLeaveManagementScreen() : const LeaveStatusScreen();
+                targetView = (role == 'admin') ? ViewId.adminLeaveManagement : ViewId.leaveHistory;
               } else if (type == 'attendance_correction' || title.contains('correction')) {
-                target = (role == 'admin') ? AdminAttendanceCorrectionReviewScreen() : const TeacherAttendanceHistoryScreen();
+                targetView = (role == 'admin') ? ViewId.attendanceCorrectionReview : ViewId.myAttendance;
               } else if (type == 'salary_alert' || title.contains('salary')) {
-                target = (role == 'admin') ? const FinancialReportScreen() : const TeacherSalarySlipsScreen();
+                targetView = (role == 'admin') ? ViewId.financeInsights : ViewId.myDocuments;
               } else if (type == 'attendance_alert' || title.contains('attendance')) {
-                target = (role == 'admin') ? const AdminAttendanceReportsScreen() : const TeacherAttendanceHistoryScreen();
+                targetView = (role == 'admin') ? ViewId.attendanceIntelligence : ViewId.myAttendance;
               } else if (type == 'advance_status' || type == 'advance_request' || title.contains('advance')) {
-                target = (role == 'admin') ? const StaffFinancesMasterScreen(initialIndex: 1) : const SalaryAdvancesScreen();
+                if (role == 'admin') {
+                  ref.read(viewArgumentsProvider.notifier).setArguments('staffFinances', {'initialIndex': 1});
+                  targetView = ViewId.staffFinances;
+                } else {
+                  targetView = ViewId.advanceSalary;
+                }
               } else if (type == 'fee_reminder' || type == 'fee' || title.contains('fee')) {
-                if (role == 'admin') target = const FeeManagementScreen();
+                if (role == 'admin') targetView = ViewId.feeManagement;
               } else if (type == 'academic' || title.contains('session') || title.contains('academic')) {
-                target = (role == 'admin') ? const AcademicYearScreen() : null;
+                targetView = (role == 'admin') ? ViewId.academicYears : null;
               } else if (title.contains('calendar') || title.contains('holiday') || title.contains('event') || title.contains('reminder')) {
-                // Feature: Land on "Events" tab (index 2) for reminders/events
-                target = const CalendarScreen(initialIndex: 2);
+                ref.read(viewArgumentsProvider.notifier).setArguments('calendar', {'initialIndex': 2});
+                targetView = ViewId.calendar;
               } else if (type == 'penalty_appeal_submission' || type == 'penalty_appeal_update' || title.contains('penalty') || title.contains('appeal')) {
-                target = (role == 'admin') ? const StaffFinancesMasterScreen(initialIndex: 2) : const PenaltyAppealsStaffScreen();
+                if (role == 'admin') {
+                  ref.read(viewArgumentsProvider.notifier).setArguments('staffFinances', {'initialIndex': 2});
+                  targetView = ViewId.staffFinances;
+                } else {
+                  targetView = ViewId.deductionsAppeals;
+                }
               }
 
-              if (target != null && context.mounted) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => target!));
+              if (targetView != null) {
+                ref.read(appNavigationProvider.notifier).navigateTo(targetView);
               }
             } catch (e) {
               debugPrint('Navigation error: $e');

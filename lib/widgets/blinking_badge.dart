@@ -40,7 +40,7 @@ class _BlinkingBadgeState extends State<BlinkingBadge> with SingleTickerProvider
           borderRadius: BorderRadius.circular(4),
           boxShadow: [
             BoxShadow(
-              color: Colors.redAccent.withOpacity(0.5),
+              color: Colors.redAccent.withValues(alpha: 0.5),
               blurRadius: 4,
               spreadRadius: 1,
             ),

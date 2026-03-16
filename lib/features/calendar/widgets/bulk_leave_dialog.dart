@@ -206,7 +206,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
 
     return AlertDialog(
       backgroundColor: const Color(0xFF160D0B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,7 +233,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(color: Colors.amber.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber.withOpacity(0.3))),
+                  decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber.withValues(alpha: 0.3))),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -291,7 +291,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
               const SizedBox(height: 8),
               Container(
                 constraints: const BoxConstraints(maxHeight: 200),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
                 child: ListView.builder(
                   shrinkWrap: true,
                   itemCount: _allStaff.length,
@@ -305,7 +305,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                       enabled: !_applyToAll,
                       title: Text(s['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent : Colors.white, fontSize: 14)),
                       subtitle: _selectedLeaveType == LeaveType.casual 
-                          ? Text('CL Balance: ${balance.toInt()}', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent.withOpacity(0.6) : Colors.white38, fontSize: 11))
+                          ? Text('CL Balance: ${balance.toInt()}', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent.withValues(alpha: 0.6) : Colors.white38, fontSize: 11))
                           : null,
                       value: isSelected,
                       onChanged: _applyToAll ? null : (val) {
@@ -335,7 +335,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                 style: GoogleFonts.outfit(color: Colors.white),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
                 items: LeaveType.values.map((t) => DropdownMenuItem(
@@ -358,7 +358,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                   hintText: 'Admin applied bulk leave...',
                   hintStyle: GoogleFonts.outfit(color: Colors.white24),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),

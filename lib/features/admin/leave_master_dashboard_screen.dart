@@ -49,37 +49,9 @@ class _LeaveMasterDashboardScreenState extends State<LeaveMasterDashboardScreen>
         ),
       );
 
-    if (!widget.showAppBar) {
-      return Column(
-        children: [
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            indicatorColor: const Color(0xFFF2A23A),
-            labelColor: const Color(0xFFF2A23A),
-            unselectedLabelColor: Colors.white38,
-            indicatorWeight: 3,
-            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
-            tabs: const [
-              Tab(text: 'REQUESTS', icon: Icon(Icons.event_note_rounded, size: 20)),
-              Tab(text: 'BALANCES', icon: Icon(Icons.account_balance_wallet_rounded, size: 20)),
-              Tab(text: 'POLICIES', icon: Icon(Icons.admin_panel_settings_rounded, size: 20)),
-              Tab(text: 'BULK APPLY', icon: Icon(Icons.group_add_rounded, size: 20)),
-            ],
-          ),
-          Expanded(child: bodyContent),
-        ],
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0F0B),
-      appBar: AppBar(
-        title: Text(
-          'Leave Request, Policy & Configuration',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        bottom: TabBar(
+    return Column(
+      children: [
+        TabBar(
           controller: _tabController,
           isScrollable: true,
           indicatorColor: const Color(0xFFF2A23A),
@@ -94,8 +66,8 @@ class _LeaveMasterDashboardScreenState extends State<LeaveMasterDashboardScreen>
             Tab(text: 'BULK APPLY', icon: Icon(Icons.group_add_rounded, size: 20)),
           ],
         ),
-      ),
-      body: bodyContent,
+        Expanded(child: bodyContent),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/school_constants.dart';
+import '../../data/repositories/audit_log_repository.dart';
 import 'fee_structure_templates_screen.dart';
 
 class ChargesPanelScreen extends StatefulWidget {
@@ -55,15 +56,15 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
     super.dispose();
   }
 
-  Future<void> _logFeeChange(String module, String oldVal, String newVal) async {
+  Future<void> _logAction(String actionType, String module, String? recordId, String oldVal, String newVal) async {
     try {
-      final user = _supabase.auth.currentUser;
-      await _supabase.from('fee_change_logs').insert({
-        'module_name': module,
-        'changed_by': user?.id,
-        'old_value': oldVal,
-        'new_value': newVal,
-      });
+      await AuditLogRepository().logAction(
+        actionType: actionType,
+        moduleName: module,
+        recordId: recordId,
+        oldValue: oldVal,
+        newValue: newVal,
+      );
     } catch (_) {}
   }
 
@@ -97,14 +98,14 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
 
       if (existing != null) {
         await _supabase.from('class_fee_config').update(data).eq('id', existing['id']);
-        _logFeeChange('Class Fee: $_selectedClass', existing.toString(), data.toString());
+        _logAction('UPDATE_CLASS_FEE', 'CHARGES_PANEL', existing['id'].toString(), existing.toString(), data.toString());
       } else {
-        await _supabase.from('class_fee_config').insert({
+        final res = await _supabase.from('class_fee_config').insert({
           ...data,
           'academic_year_id': ayId,
           'class_name': _selectedClass,
-        });
-        _logFeeChange('Class Fee: $_selectedClass', 'NEW', data.toString());
+        }).select('id').single();
+        _logAction('CREATE_CLASS_FEE', 'CHARGES_PANEL', res['id'].toString(), 'NEW', data.toString());
       }
 
       if (mounted) {
@@ -126,11 +127,11 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   Future<void> _addTransportLocation() async {
     if (_locNameController.text.isEmpty) return;
     try {
-      await _supabase.from('transport_locations').insert({
+      final res = await _supabase.from('transport_locations').insert({
         'location_name': _locNameController.text,
         'monthly_fee': double.tryParse(_locFeeController.text) ?? 0,
-      });
-      _logFeeChange('Transport', 'NEW', '${_locNameController.text}: ${_locFeeController.text}');
+      }).select('id').single();
+      _logAction('CREATE_TRANSPORT_LOCATION', 'CHARGES_PANEL', res['id'].toString(), 'NEW', '${_locNameController.text}: ${_locFeeController.text}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location added!'), backgroundColor: Colors.green));
         setState(() {
@@ -176,7 +177,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
           await _supabase.from(table).delete().eq('id', id);
         }
         
-        if (logLabel != null) _logFeeChange(logLabel, 'DELETED/INACTIVE', id);
+        if (logLabel != null) _logAction('DELETE_RECORD', 'CHARGES_PANEL', id, 'SOFT_OR_HARD_DELETE', logLabel);
         if (mounted) {
           setState(() {}); // Force UI refresh after deletion
           ScaffoldMessenger.of(context).showSnackBar(
@@ -217,38 +218,15 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
         ),
       );
 
-    if (!widget.showAppBar) {
-      return Column(
-        children: [
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
-            indicatorColor: primaryColor,
-            labelColor: primaryColor,
-            unselectedLabelColor: Colors.white38,
-            tabs: const [
-              Tab(text: 'Class Fees'),
-              Tab(text: 'Transport'),
-              Tab(text: 'Global Items'),
-              Tab(text: 'Custom Categories'),
-              Tab(text: 'Templates'),
-            ],
-          ),
-          Expanded(child: bodyContent),
-        ],
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text('Charges & Fee Config', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        bottom: TabBar(
+    return Column(
+      children: [
+        TabBar(
           controller: _tabController,
           isScrollable: true,
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
+          indicatorColor: primaryColor,
+          labelColor: primaryColor,
+          unselectedLabelColor: Colors.white38,
           tabs: const [
             Tab(text: 'Class Fees'),
             Tab(text: 'Transport'),
@@ -257,8 +235,8 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
             Tab(text: 'Templates'),
           ],
         ),
-      ),
-      body: bodyContent,
+        Expanded(child: bodyContent),
+      ],
     );
   }
 
@@ -294,9 +272,9 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     child: Column(
                       children: [
@@ -535,7 +513,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
               await _supabase.from('transport_locations').update({
                 'location_name': nameCtrl.text, 'monthly_fee': newFee,
               }).eq('id', loc['id']);
-              _logFeeChange('Transport: ${loc['location_name']}', loc['monthly_fee'].toString(), newFee.toString());
+              _logAction('UPDATE_TRANSPORT_LOCATION', 'CHARGES_PANEL', loc['id'].toString(), loc.toString(), 'Fee: $newFee');
               if (mounted) Navigator.pop(context);
             },
             child: const Text('Update'),
@@ -628,7 +606,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
             onPressed: () async {
               final newPrice = double.tryParse(_itemPriceController.text) ?? 0;
               await _supabase.from('global_items').update({'price': newPrice}).eq('id', item['id']);
-              _logFeeChange('Global Item: ${item['item_name']}', item['price'].toString(), newPrice.toString());
+              _logAction('UPDATE_GLOBAL_ITEM', 'CHARGES_PANEL', item['id'].toString(), item.toString(), 'Price: $newPrice');
               if (mounted) Navigator.pop(context);
             },
             child: const Text('Update'),
@@ -707,7 +685,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                     });
                   }
                   
-                  _logFeeChange('Global Items', 'NEW', '$itemName: $price');
+                  _logAction('CREATE_OR_REVIVE_GLOBAL_ITEM', 'CHARGES_PANEL', (existing?['id'] ?? itemName).toString(), 'ITEM', '$itemName: $price');
                   if (context.mounted) {
                     Navigator.pop(context); // Close dialog using main context
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -776,13 +754,13 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
                 final amount = double.tryParse(amountCtrl.text) ?? 0;
-                await _supabase.from('class_fee_extras').insert({
+                final res = await _supabase.from('class_fee_extras').insert({
                   'class_name': _selectedClass,
                   'charge_name': nameCtrl.text.trim(),
                   'amount': amount,
                   'charge_type': chargeType,
-                });
-                _logFeeChange('Class Fee Extras: $_selectedClass', 'NEW', '${nameCtrl.text.trim()}: $amount');
+                }).select('id').single();
+                _logAction('CREATE_CLASS_FEE_EXTRA', 'CHARGES_PANEL', res['id'].toString(), 'NEW', '${nameCtrl.text.trim()}: $amount');
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -844,7 +822,18 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                   'amount': amount,
                   'charge_type': chargeType,
                 }).eq('id', extra['id']);
-                _logFeeChange('Class Fee Extras', extra['charge_name'], nameCtrl.text.trim());
+                await AuditLogRepository().logAction(
+                  actionType: 'UPDATE',
+                  moduleName: 'CLASS_FEE_EXTRAS',
+                  recordId: extra['id'].toString(),
+                  reason: 'Updated ${extra['charge_name']} to ${nameCtrl.text.trim()}',
+                  oldValue: extra,
+                  newValue: {
+                    'charge_name': nameCtrl.text.trim(),
+                    'amount': amount,
+                    'charge_type': chargeType,
+                  },
+                );
                 if (ctx.mounted) Navigator.pop(ctx);
               },
               child: const Text('Update'),
@@ -871,10 +860,10 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
               padding: const EdgeInsets.all(20),
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 16)],
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16)],
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,9 +893,9 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Column(
         children: [
@@ -952,7 +941,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.04),
+                        color: Colors.white.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ListTile(
@@ -1141,10 +1130,10 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 20)],
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 20)],
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: child,
     );
@@ -1161,10 +1150,10 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
         hintStyle: GoogleFonts.outfit(color: Colors.white24),
         prefixIcon: Icon(icon, color: Colors.white54, size: 20),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05),
+        fillColor: Colors.white.withValues(alpha: 0.05),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1196,9 +1185,9 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: ListTile(
         title: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),

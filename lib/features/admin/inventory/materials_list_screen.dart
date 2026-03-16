@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
+import '../../../core/navigation/view_arguments_provider.dart';
+import '../../../core/navigation/view_registry.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../data/repositories/inventory_repository.dart';
@@ -7,14 +11,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'add_edit_material_screen.dart';
 
-class MaterialsListScreen extends StatefulWidget {
+class MaterialsListScreen extends ConsumerStatefulWidget {
   const MaterialsListScreen({super.key});
 
   @override
-  State<MaterialsListScreen> createState() => _MaterialsListScreenState();
+  ConsumerState<MaterialsListScreen> createState() => _MaterialsListScreenState();
 }
 
-class _MaterialsListScreenState extends State<MaterialsListScreen> {
+class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
   final _inventoryRepo = InventoryRepository();
 
   String _searchQuery = '';
@@ -28,44 +32,44 @@ class _MaterialsListScreenState extends State<MaterialsListScreen> {
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFFF2C94C);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1210),
-      appBar: AppBar(
-        title: Text('All Materials', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _navigateToAddEdit(),
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.add, color: Colors.black87),
-        label: Text('Add Material', style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold)),
-      ),
-      body: Column(
-        children: [
-          _buildFilters(),
-          Expanded(
-            child: StreamBuilder<List<model.Material>>(
-              stream: _inventoryRepo.getMaterialsStream(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: primaryColor));
-                }
-                final allMaterials = snapshot.data ?? [];
-                
-                final filtered = allMaterials.where((m) {
-                  final matchesSearch = m.name.toLowerCase().contains(_searchQuery.toLowerCase());
-                  final matchesCat = _selectedCategory == 'All' || m.category == _selectedCategory;
-                  final matchesStatus = _selectedStatus == 'All' || m.status == _selectedStatus;
-                  return matchesSearch && matchesCat && matchesStatus;
-                }).toList();
+    return Stack(
+      children: [
+        Column(
+          children: [
+            _buildFilters(),
+            Expanded(
+              child: StreamBuilder<List<model.Material>>(
+                stream: _inventoryRepo.getMaterialsStream(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator(color: primaryColor));
+                  }
+                  final allMaterials = snapshot.data ?? [];
+                  
+                  final filtered = allMaterials.where((m) {
+                    final matchesSearch = m.name.toLowerCase().contains(_searchQuery.toLowerCase());
+                    final matchesCat = _selectedCategory == 'All' || m.category == _selectedCategory;
+                    final matchesStatus = _selectedStatus == 'All' || m.status == _selectedStatus;
+                    return matchesSearch && matchesCat && matchesStatus;
+                  }).toList();
 
-                return _buildMaterialsList(filtered);
-              },
+                  return _buildMaterialsList(filtered);
+                },
+              ),
             ),
+          ],
+        ),
+        Positioned(
+          bottom: 24,
+          right: 24,
+          child: FloatingActionButton.extended(
+            onPressed: () => _navigateToAddEdit(),
+            backgroundColor: primaryColor,
+            icon: const Icon(Icons.add, color: Colors.black87),
+            label: Text('Add Material', style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold)),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -149,10 +153,8 @@ class _MaterialsListScreenState extends State<MaterialsListScreen> {
   }
 
   Future<void> _navigateToAddEdit([model.Material? m]) async {
-    await Navigator.push(
-      context, 
-      MaterialPageRoute(builder: (_) => AddEditMaterialScreen(material: m))
-    );
+    ref.read(viewArgumentsProvider.notifier).setArguments('addEditMaterial', {'material': m});
+    ref.read(appNavigationProvider.notifier).navigateTo(ViewId.addEditMaterial);
   }
 
   void _showAdjustStockModal(model.Material m) {
@@ -177,8 +179,18 @@ class _MaterialsListScreenState extends State<MaterialsListScreen> {
               Navigator.pop(ctx);
               try {
                 await _inventoryRepo.deleteMaterial(m.id);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${m.name} deleted successfully.'), backgroundColor: Colors.green),
+                  );
+                }
               } catch (e) {
-                debugPrint('Delete error: \$e');
+                debugPrint('Delete error: $e');
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error deleting material: $e'), backgroundColor: Colors.redAccent),
+                  );
+                }
               }
             },
             child: const Text('Delete'),
@@ -212,7 +224,7 @@ class _MaterialCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF231612),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Row(
         children: [
@@ -227,7 +239,7 @@ class _MaterialCard extends StatelessWidget {
                         margin: const EdgeInsets.only(right: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.deepPurpleAccent.withOpacity(0.2),
+                          color: Colors.deepPurpleAccent.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(color: Colors.deepPurpleAccent),
                         ),
@@ -295,7 +307,7 @@ class _AdjustStockModalState extends State<AdjustStockModal> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      debugPrint('Err adjusting: \$e');
+      debugPrint('Err adjusting: $e');
     }
   }
 

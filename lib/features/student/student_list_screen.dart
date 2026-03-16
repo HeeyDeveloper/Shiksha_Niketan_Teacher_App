@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,18 +7,20 @@ import 'package:intl/intl.dart';
 import 'package:rxdart/rxdart.dart';
 import '../../data/services/whatsapp_service.dart';
 import '../../core/constants/school_constants.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'fee_payment_history_screen.dart';
 import 'student_profile_screen.dart';
+import '../../data/repositories/audit_log_repository.dart';
 
-class StudentListScreen extends StatefulWidget {
+class StudentListScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const StudentListScreen({super.key, this.showAppBar = true});
 
   @override
-  State<StudentListScreen> createState() => _StudentListScreenState();
+  ConsumerState<StudentListScreen> createState() => _StudentListScreenState();
 }
 
-class _StudentListScreenState extends State<StudentListScreen> {
+class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   final _supabase = Supabase.instance.client;
   // Session State
   String? _activeYearId;
@@ -414,7 +417,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: primaryColor.withOpacity(0.1),
+                            color: primaryColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text('Step $currentStep of $totalSteps', style: GoogleFonts.outfit(fontSize: 12, color: primaryColor, fontWeight: FontWeight.bold)),
@@ -433,7 +436,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: currentStep / totalSteps,
-                  backgroundColor: Colors.white.withOpacity(0.05),
+                  backgroundColor: Colors.white.withValues(alpha: 0.05),
                   color: primaryColor,
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -579,7 +582,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 ListTile(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Colors.white.withOpacity(0.12)),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
                   ),
                   leading: Icon(Icons.calendar_today_rounded, color: primaryColor),
                   title: Text('Enrollment Date', style: GoogleFonts.outfit(fontSize: 14, color: Colors.white70)),
@@ -603,9 +606,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.05),
+                    color: Colors.orange.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.orange.withOpacity(0.1)),
+                    border: Border.all(color: Colors.orange.withValues(alpha: 0.1)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,9 +812,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.03),
+                    color: Colors.white.withValues(alpha: 0.03),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.05)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                   ),
                   child: Column(
                     children: [
@@ -831,7 +834,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
+                          color: Colors.green.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -1222,6 +1225,14 @@ class _StudentListScreenState extends State<StudentListScreen> {
                             academicYear: "2026-27", // Simplified or dynamic
                             enrollmentDate: DateFormat('dd MMM yyyy').format(selectedEnrollmentDate),
                           ).catchError((e) => debugPrint('WhatsApp Notification Error: $e'));
+
+                          // 8. Audit Log
+                          await AuditLogRepository().logAction(
+                            actionType: 'STUDENT_ENROLLED',
+                            moduleName: 'STUDENT_LIST',
+                            recordId: studentId,
+                            reason: 'New admission: ${nameController.text} (ADM: ${admissionController.text})',
+                          );
                         }
 
                         if (mounted) Navigator.pop(context);
@@ -1261,7 +1272,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = Column(
+    return Column(
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
@@ -1295,7 +1306,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                       height: 48, // Fixed height to prevent squashing
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
+                        color: Colors.white.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.white10),
                       ),
@@ -1333,7 +1344,20 @@ class _StudentListScreenState extends State<StudentListScreen> {
                       icon: const Icon(Icons.notification_add_rounded, color: Colors.white, size: 20),
                       tooltip: 'Bulk Reminder',
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withOpacity(0.15),
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  // Add Student Button
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: IconButton(
+                      onPressed: _addStudent,
+                      icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 20),
+                      tooltip: 'Enroll New Student',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -1341,7 +1365,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: DropdownButtonHideUnderline(
@@ -1370,7 +1394,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   hintStyle: GoogleFonts.outfit(color: Colors.white60, fontSize: 14),
                   prefixIcon: const Icon(Icons.search_rounded, color: Colors.white, size: 20),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.1),
+                  fillColor: Colors.white.withValues(alpha: 0.1),
                   contentPadding: const EdgeInsets.symmetric(vertical: 0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -1461,30 +1485,17 @@ class _StudentListScreenState extends State<StudentListScreen> {
           ),
         ],
       );
-
-    return Scaffold(
-      appBar: widget.showAppBar 
-          ? AppBar(title: Text('Student Directory', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)))
-          : null,
-      body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addStudent,
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text('New Student', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
-    );
   }
 }
 
-class _StudentCard extends StatelessWidget {
+class _StudentCard extends ConsumerWidget {
   final Map<String, dynamic> rec;
   final Color primaryColor;
 
   const _StudentCard({required this.rec, required this.primaryColor});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final client = Supabase.instance.client;
     
     return StreamBuilder<Map<String, dynamic>>(
@@ -1509,13 +1520,13 @@ class _StudentCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             leading: CircleAvatar(
               radius: 24,
-              backgroundColor: primaryColor.withOpacity(0.1),
+              backgroundColor: primaryColor.withValues(alpha: 0.1),
               child: Text(
                 s['full_name']?[0] ?? 'S',
                 style: GoogleFonts.outfit(color: primaryColor, fontWeight: FontWeight.bold),
@@ -1571,7 +1582,7 @@ class _StudentCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 IconButton(
-                  icon: Icon(Icons.qr_code_2_rounded, color: primaryColor.withOpacity(0.6)),
+                  icon: Icon(Icons.qr_code_2_rounded, color: primaryColor.withValues(alpha: 0.6)),
                   onPressed: () => _showStudentID(context, s),
                 ),
                 IconButton(
@@ -1581,17 +1592,12 @@ class _StudentCard extends StatelessWidget {
                 const Icon(Icons.chevron_right_rounded, color: Colors.white12),
               ],
             ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => StudentProfileScreen(
-                    studentId: s['id'],
-                    studentName: s['full_name'],
-                  ),
-                ),
-              );
-            },
+                onTap: () {
+                  ref.read(appNavigationProvider.notifier).navigateTo(
+                    ViewId.studentProfile,
+                    arguments: {'studentId': s['id'], 'studentName': s['full_name']},
+                  );
+                },
           ),
         );
       },
@@ -1712,6 +1718,14 @@ class _StudentCard extends StatelessWidget {
                 'address': addressController.text.isEmpty ? null : addressController.text,
               }).eq('id', student['id']);
               
+              // Audit Log
+              await AuditLogRepository().logAction(
+                actionType: 'UPDATE',
+                moduleName: 'STUDENT_LIST',
+                recordId: student['id'],
+                reason: 'Updated student details for ${student['full_name']}',
+              );
+
               if (context.mounted) Navigator.pop(context);
             },
             child: Text('Update Details'),
@@ -1771,6 +1785,14 @@ class _StudentCard extends StatelessWidget {
                     await Supabase.instance.client.from('parents').delete().eq('id', parentId);
                   }
                 }
+
+                // Audit Log
+                await AuditLogRepository().logAction(
+                  actionType: 'DELETE',
+                  moduleName: 'STUDENT_LIST',
+                  recordId: studentId,
+                  reason: 'Deleted student: ${student['full_name']} and all associated records.',
+                );
                 
                 if (context.mounted) {
                   Navigator.pop(context);

@@ -35,170 +35,158 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = Column(
+    return Stack(
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
-            ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(24),
-              bottomRight: Radius.circular(24),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
+                ),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.timer_rounded, color: Colors.white70),
-                  const SizedBox(width: 12),
+                  Row(
+                    children: [
+                      const Icon(Icons.timer_rounded, color: Colors.white70),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Operational Chronometry',
+                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
                   Text(
-                    'Operational Chronometry',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                    'Shift Rulebook',
+                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Define and calibrate institutional attendance windows, grace periods, and operational shifts for staff precision.',
+                    style: GoogleFonts.outfit(color: Colors.white60, fontSize: 13, height: 1.6),
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
-              Text(
-                'Shift Rulebook',
-                style: GoogleFonts.outfit(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Define and calibrate institutional attendance windows, grace periods, and operational shifts for staff precision.',
-                style: GoogleFonts.outfit(color: Colors.white60, fontSize: 13, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: Supabase.instance.client.from('shifts').stream(primaryKey: ['id']),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final shifts = snapshot.data ?? [];
-              if (shifts.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.event_busy_rounded, size: 64, color: Colors.grey.shade300),
-                      const SizedBox(height: 16),
-                      Text('No shifts defined yet', style: GoogleFonts.outfit(color: Colors.grey)),
-                    ],
-                  ),
-                );
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.all(20),
-                itemCount: shifts.length,
-                itemBuilder: (context, index) {
-                  final shift = shifts[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFF9C3F16),
-                          Color(0xFF7B2D0C),
-                          Color(0xFF5A1C0B),
-                          Color(0xFF3B0F05),
-                          Color(0xFF2A0C03),
+            ),
+            Expanded(
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: Supabase.instance.client.from('shifts').stream(primaryKey: ['id']),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final shifts = snapshot.data ?? [];
+                  if (shifts.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.event_busy_rounded, size: 64, color: Colors.grey.shade300),
+                          const SizedBox(height: 16),
+                          Text('No shifts defined yet', style: GoogleFonts.outfit(color: Colors.grey)),
                         ],
-                        stops: [0.0, 0.25, 0.55, 0.8, 1.0],
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      title: Text(
-                        shift['name'],
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.schedule, size: 14, color: Colors.white70),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${shift['start_time']} - ${shift['end_time']}',
-                              style: GoogleFonts.outfit(fontSize: 13, color: Colors.white70),
-                            ),
-                            const SizedBox(width: 12),
-                            const Icon(Icons.hourglass_top, size: 14, color: Colors.orangeAccent),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Late Threshold: ${shift['late_after_time'] ?? 'N/A'}',
-                              style: GoogleFonts.outfit(fontSize: 13, color: Colors.white70),
+                    );
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: shifts.length,
+                    itemBuilder: (context, index) {
+                      final shift = shifts[index];
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFF9C3F16),
+                              Color(0xFF7B2D0C),
+                              Color(0xFF5A1C0B),
+                              Color(0xFF3B0F05),
+                              Color(0xFF2A0C03),
+                            ],
+                            stops: [0.0, 0.25, 0.55, 0.8, 1.0],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20, color: Colors.white60),
-                            onPressed: () => _showShiftDialog(shift: shift),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          title: Text(
+                            shift['name'],
+                            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
-                            onPressed: () => _confirmDeleteShift(shift),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 4.0),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.schedule, size: 14, color: Colors.white70),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${shift['start_time']} - ${shift['end_time']}',
+                                  style: GoogleFonts.outfit(fontSize: 13, color: Colors.white70),
+                                ),
+                                const SizedBox(width: 12),
+                                const Icon(Icons.hourglass_top, size: 14, color: Colors.orangeAccent),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Late Threshold: ${shift['late_after_time'] ?? 'N/A'}',
+                                  style: GoogleFonts.outfit(fontSize: 13, color: Colors.white70),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 20, color: Colors.white60),
+                                onPressed: () => _showShiftDialog(shift: shift),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
+                                onPressed: () => _confirmDeleteShift(shift),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
-              );
-            },
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          right: 20,
+          bottom: 20,
+          child: FloatingActionButton.extended(
+            onPressed: () => _showShiftDialog(),
+            backgroundColor: primaryColor,
+            icon: const Icon(Icons.add_task_rounded, color: Colors.white),
+            label: Text('Define New Shift', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ),
       ],
-    );
-
-    if (!widget.showAppBar) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: body,
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _showShiftDialog(),
-          backgroundColor: primaryColor,
-          icon: const Icon(Icons.add_task_rounded, color: Colors.white),
-          label: Text('Define New Shift', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-        ),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Shift Configuration', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showShiftDialog(),
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.add_task_rounded, color: Colors.white),
-        label: Text('Define New Shift', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
     );
   }
 

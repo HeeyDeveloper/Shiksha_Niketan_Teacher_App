@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/access_control_service.dart';
+import '../../core/navigation/view_arguments_provider.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -32,7 +34,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = Column(
+    final content = Column(
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -73,17 +75,17 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: 'Search by name, role, or ID...',
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-              prefixIcon: Icon(Icons.search_rounded, color: primaryColor.withOpacity(0.7)),
+              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+              prefixIcon: Icon(Icons.search_rounded, color: primaryColor.withValues(alpha: 0.7)),
               filled: true,
               fillColor: const Color(0xFF160D0B),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: primaryColor.withOpacity(0.1)),
+                borderSide: BorderSide(color: primaryColor.withValues(alpha: 0.1)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: primaryColor.withOpacity(0.3)),
+                borderSide: BorderSide(color: primaryColor.withValues(alpha: 0.3)),
               ),
               contentPadding: const EdgeInsets.symmetric(vertical: 0),
             ),
@@ -133,10 +135,10 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                         ],
                       ),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: primaryColor.withOpacity(0.05)),
+                      border: Border.all(color: primaryColor.withValues(alpha: 0.05)),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
+                          color: Colors.black.withValues(alpha: 0.2),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         )
@@ -147,11 +149,11 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                       leading: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: (isAdmin ? primaryColor : Colors.blue).withOpacity(0.2), width: 1.5),
+                          border: Border.all(color: (isAdmin ? primaryColor : Colors.blue).withValues(alpha: 0.2), width: 1.5),
                         ),
                         child: CircleAvatar(
                           radius: 24,
-                          backgroundColor: (isAdmin ? primaryColor : Colors.blue).withOpacity(0.1),
+                          backgroundColor: (isAdmin ? primaryColor : Colors.blue).withValues(alpha: 0.1),
                           backgroundImage: t['avatar_url'] != null 
                             ? NetworkImage(t['avatar_url']) 
                             : null,
@@ -168,7 +170,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold, 
                           fontSize: 16,
-                          color: Colors.white.withOpacity(0.95),
+                          color: Colors.white.withValues(alpha: 0.95),
                         ),
                       ),
                       subtitle: Row(
@@ -182,19 +184,35 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                               letterSpacing: 1,
                             ),
                           ),
+                          if (t['department'] != null) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '•',
+                              style: TextStyle(color: Colors.white24, fontSize: 10),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              t['department'].toString().toUpperCase(),
+                              style: GoogleFonts.outfit(
+                                color: Colors.white38,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                           if (!isAdmin && t['employee_id'] != null) ...[
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: primaryColor.withOpacity(0.15),
+                                color: primaryColor.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: primaryColor.withOpacity(0.15)),
+                                border: Border.all(color: primaryColor.withValues(alpha: 0.15)),
                               ),
                               child: Text(
                                 t['employee_id'],
                                 style: GoogleFonts.outfit(
-                                  color: primaryColor.withOpacity(0.9),
+                                  color: primaryColor.withValues(alpha: 0.9),
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -203,7 +221,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                           ],
                         ],
                       ),
-                      trailing: Icon(Icons.chevron_right_rounded, color: Colors.white.withOpacity(0.2)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: 0.2)),
                       onTap: () => _showEditTeacherDialog(t),
                     ),
                   );
@@ -215,32 +233,20 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
       ],
     );
 
-    if (!widget.showAppBar) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: body,
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _showAddTeacherDialog,
-          backgroundColor: primaryColor,
-          icon: const Icon(Icons.person_add_rounded, color: Colors.white),
-          label: Text('Official Onboarding', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+    return Stack(
+      children: [
+        content,
+        Positioned(
+          right: 20,
+          bottom: 20,
+          child: FloatingActionButton.extended(
+            onPressed: _showAddTeacherDialog,
+            backgroundColor: primaryColor,
+            icon: const Icon(Icons.person_add_rounded, color: Colors.white),
+            label: Text('Official Onboarding', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
         ),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: Text('Staff Directory', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddTeacherDialog,
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.person_add_rounded, color: Colors.white),
-        label: Text('Official Onboarding', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
+      ],
     );
   }
 
@@ -309,17 +315,15 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
               final name  = _nameController.text.trim();
               final email = _emailController.text.trim();
               final role  = _selectedRole;
+              
+              ref.read(viewArgumentsProvider.notifier).setArguments('staffRegistration', {
+                'initialName': name.isNotEmpty ? name : null,
+                'initialEmail': email.isNotEmpty ? email : null,
+                'initialRole': role.isNotEmpty ? role : null,
+              });
+              
               Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => StaffRegistrationScreen(
-                    initialName:  name.isNotEmpty  ? name  : null,
-                    initialEmail: email.isNotEmpty ? email : null,
-                    initialRole:  role.isNotEmpty  ? role  : null,
-                  ),
-                ),
-              );
+              ref.read(appNavigationProvider.notifier).navigateTo(ViewId.staffRegistration);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
@@ -344,6 +348,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
     String? saturdayShiftId = teacher['saturday_shift_id'];
     String? holidayWorkingShiftId = teacher['holiday_working_shift_id'];
     String? shiftEffectiveFrom = teacher['shift_effective_from'];
+    String selectedDepartment = teacher['department']?.toString() ?? 'Academic';
     DateTime? joiningDate = teacher['date_of_joining'] != null ? DateTime.parse(teacher['date_of_joining']) : null;
     String? currentAvatarUrl = teacher['avatar_url'];
     File? newImageFile;
@@ -453,6 +458,8 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                 const SizedBox(height: 16),
                 _buildDropdown('Gender', selectedGender, ['not_set', 'male', 'female', 'other'], (v) => setDialogState(() => selectedGender = v!)),
                 const SizedBox(height: 16),
+                _buildDropdown('Department', selectedDepartment, ['Academic', 'Administrative', 'Accounts', 'IT & Support', 'Security & Maintenance', 'Sports & PE'], (v) => setDialogState(() => selectedDepartment = v!)),
+                const SizedBox(height: 16),
                 if (selectedRole != 'admin') ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
@@ -551,15 +558,12 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => AdminAttendanceEditorScreen(
-                                userId: teacher['id'],
-                                userName: teacher['full_name'] ?? 'Staff Member',
-                              ),
-                            ),
-                          );
+                          ref.read(viewArgumentsProvider.notifier).setArguments('adminAttendanceEditor', {
+                            'userId': teacher['id'],
+                            'userName': teacher['full_name'] ?? 'Staff Member',
+                          });
+                          Navigator.pop(context); // Close edit dialog
+                          ref.read(appNavigationProvider.notifier).navigateTo(ViewId.adminAttendanceEditor);
                         },
                         icon: const Icon(Icons.edit_calendar_rounded, size: 18),
                         label: const Text('CORRECT ATTENDANCE RECORD'),
@@ -614,6 +618,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                     'date_of_joining': joiningDate?.toIso8601String().split('T')[0],
                     'employee_id': selectedRole == 'admin' ? null : empIdController.text.trim(),
                     'basic_salary': double.tryParse(salaryController.text.trim()) ?? 0,
+                    'department': selectedDepartment,
                   }).eq('id', teacher['id']);
 
                   // Rule 6: Audit Log
@@ -745,9 +750,9 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isEligible ? Colors.green.withOpacity(0.1) : Colors.orange.withOpacity(0.1),
+              color: isEligible ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: isEligible ? Colors.green.withOpacity(0.3) : Colors.orange.withOpacity(0.3)),
+              border: Border.all(color: isEligible ? Colors.green.withValues(alpha: 0.3) : Colors.orange.withValues(alpha: 0.3)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

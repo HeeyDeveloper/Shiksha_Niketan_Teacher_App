@@ -236,12 +236,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                             colors: [Color(0xFF3A1204), Color(0xFF4B230D)],
                           ),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withOpacity(0.05)),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                         ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                           leading: CircleAvatar(
-                            backgroundColor: (isSalary ? Colors.blue : Colors.red).withOpacity(0.1),
+                            backgroundColor: (isSalary ? Colors.blue : Colors.red).withValues(alpha: 0.1),
                             child: Icon(
                               isSalary ? Icons.payments_rounded : Icons.remove_circle_outline_rounded, 
                               color: isSalary ? Colors.blueAccent : Colors.red, 
@@ -262,7 +262,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                               Text(
                                 (e['category'] ?? 'General').toString().toUpperCase(),
                                 style: GoogleFonts.outfit(
-                                  color: (isSalary ? Colors.blueAccent : primaryColor).withOpacity(0.5), 
+                                  color: (isSalary ? Colors.blueAccent : primaryColor).withValues(alpha: 0.5), 
                                   fontSize: 10, 
                                   fontWeight: FontWeight.bold
                                 ),

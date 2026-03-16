@@ -30,7 +30,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
   void initState() {
     super.initState();
     _attendanceStream = _getAttendanceStream();
-    _teacherStream = _supabase.from('profiles').stream(primaryKey: ['id']).eq('role', 'teacher');
+    _teacherStream = _supabase.from('profiles').stream(primaryKey: ['id']).neq('role', 'admin');
   }
 
   void _refreshStream() {
@@ -41,7 +41,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
 
   @override
   Widget build(BuildContext context) {
-    final body = Column(
+    return Column(
       children: [
         _buildFilterSection(),
         Expanded(
@@ -59,7 +59,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.event_busy_rounded, size: 64, color: Colors.white.withOpacity(0.05)),
+                      Icon(Icons.event_busy_rounded, size: 64, color: Colors.white.withValues(alpha: 0.05)),
                       const SizedBox(height: 16),
                       Text('No attendance records found.', 
                         style: GoogleFonts.outfit(color: Colors.white24)),
@@ -81,41 +81,6 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
         ),
       ],
     );
-
-    if (!widget.showAppBar) return body;
-
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF3A1204),
-            Color(0xFF4B230D),
-          ],
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          title: Text('Attendance Reports', 
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.orangeAccent)),
-          iconTheme: const IconThemeData(color: Colors.orangeAccent),
-          actions: [
-            IconButton(
-              icon: _isExporting
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.orangeAccent, strokeWidth: 2))
-                  : const Icon(Icons.file_download_rounded, color: Colors.orangeAccent),
-              onPressed: _isExporting ? null : _exportData,
-              tooltip: 'Export CSV',
-            ),
-          ],
-        ),
-        body: body,
-      ),
-    );
   }
 
   Widget _buildFilterSection() {
@@ -123,9 +88,9 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Column(
         children: [
@@ -190,9 +155,9 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     ),
                     alignment: Alignment.center,
                     child: Text(
@@ -215,9 +180,9 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       labelStyle: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
       prefixIcon: Icon(icon, color: Colors.orangeAccent, size: 20),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.02),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
+      fillColor: Colors.white.withValues(alpha: 0.02),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.orangeAccent)),
     );
   }
@@ -252,30 +217,34 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: ExpansionTile(
         iconColor: Colors.orangeAccent,
         collapsedIconColor: Colors.white38,
         leading: CircleAvatar(
-          backgroundColor: Colors.orangeAccent.withOpacity(0.1), 
+          backgroundColor: Colors.orangeAccent.withValues(alpha: 0.1), 
           child: Text(name.isNotEmpty ? name[0] : '?', style: const TextStyle(color: Colors.orangeAccent))
         ),
         title: Text(name, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
         subtitle: Row(
           children: [
-            Text('${rec['date']} | $status', 
-              style: GoogleFonts.outfit(color: statusColor.withOpacity(0.7), fontSize: 12, fontWeight: FontWeight.w500)),
+            Expanded(
+              child: Text('${rec['date']} | $status', 
+                style: GoogleFonts.outfit(color: statusColor.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w500),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             if (isOverride) ...[
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.orangeAccent.withOpacity(0.1),
+                  color: Colors.orangeAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.orangeAccent.withOpacity(0.3)),
+                  border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.3)),
                 ),
                 child: Text('MANUAL OVERRIDE', style: GoogleFonts.outfit(color: Colors.orangeAccent, fontSize: 8, fontWeight: FontWeight.bold)),
               ),
@@ -418,7 +387,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF160D0B),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
         title: Text('Delete Attendance?', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
         content: Text('This will remove the record from both Admin and Teacher portals. This action cannot be undone.', 
           style: GoogleFonts.outfit(color: Colors.white70)),
@@ -569,7 +538,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
           
           return AlertDialog(
             backgroundColor: const Color(0xFF160D0B),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -585,7 +554,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.withOpacity(0.3))),
+                      decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.withValues(alpha: 0.3))),
                       child: Row(children: [
                         const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 20),
                         const SizedBox(width: 8),
@@ -596,7 +565,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.withOpacity(0.3))),
+                      decoration: BoxDecoration(color: Colors.blue.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.withValues(alpha: 0.3))),
                       child: Row(children: [
                         const Icon(Icons.info_outline_rounded, color: Colors.blueAccent, size: 20),
                         const SizedBox(width: 8),
@@ -705,9 +674,9 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.02),
+        color: Colors.white.withValues(alpha: 0.02),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

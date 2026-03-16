@@ -231,7 +231,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
       decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF3A1204), Color(0xFF4B230D)]),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF2A23A).withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFFF2A23A).withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -296,7 +296,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
       },
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -318,7 +318,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
   Widget _buildWarningBar() {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.amber.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber.withOpacity(0.3))),
+      decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber.withValues(alpha: 0.3))),
       child: Row(
         children: [
           const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 20),
@@ -349,7 +349,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
         const SizedBox(height: 8),
         Container(
           height: 300,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.03), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
           child: ListView.separated(
             padding: const EdgeInsets.all(8),
             itemCount: _allStaff.length,
@@ -364,7 +364,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
               return CheckboxListTile(
                 enabled: !_applyToAll,
                 title: Text(s['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent : Colors.white, fontSize: 15, fontWeight: FontWeight.w500)),
-                subtitle: Text('${s['department'] ?? 'No Dept'} • CL: ${balance.toInt()}', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent.withOpacity(0.6) : Colors.white38, fontSize: 12)),
+                subtitle: Text('${s['department'] ?? 'No Dept'} • CL: ${balance.toInt()}', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent.withValues(alpha: 0.6) : Colors.white38, fontSize: 12)),
                 value: isSelected,
                 onChanged: _applyToAll ? null : (val) {
                   setState(() {
@@ -399,7 +399,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
                 style: GoogleFonts.outfit(color: Colors.white),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 ),
                 items: LeaveType.values.map((t) => DropdownMenuItem(
@@ -427,7 +427,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
                   hintText: 'Enter reason for leave...',
                   hintStyle: GoogleFonts.outfit(color: Colors.white24, fontSize: 14),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 ),
               ),
@@ -441,7 +441,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
   Widget _buildHalfDaySwitch() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
           SwitchListTile(

@@ -408,7 +408,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                       hintStyle: const TextStyle(color: Colors.white24),
                       prefixIcon: const Icon(Icons.search, color: Colors.white54),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.05),
+                      fillColor: Colors.white.withValues(alpha: 0.05),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     ),
                     onChanged: (val) async {
@@ -592,7 +592,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(0.2), // Semi-transparent
+                    backgroundColor: Colors.white.withValues(alpha: 0.2), // Semi-transparent
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -643,7 +643,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     hintText: 'Parent Name / Phone',
                     prefixIcon: const Icon(Icons.search, color: Colors.white54),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   ),
                   onChanged: (_) => _applyFilters(),
@@ -668,7 +668,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     labelText: 'Filter by Student Class',
                     prefixIcon: const Icon(Icons.class_outlined, color: Colors.white54),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   ),
                 ),
@@ -684,7 +684,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               hintText: 'Student Name / Admission No.',
               prefixIcon: const Icon(Icons.perm_identity_rounded, color: Colors.white54),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: Colors.white.withValues(alpha: 0.05),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
             ),
             onChanged: (_) => _applyFilters(),
@@ -725,7 +725,7 @@ class _ParentCard extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Colors.white.withOpacity(0.05)),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -743,7 +743,7 @@ class _ParentCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: primaryColor.withOpacity(0.1),
+                  backgroundColor: primaryColor.withValues(alpha: 0.1),
                   child: Icon(Icons.family_restroom_rounded, color: primaryColor),
                 ),
                 const SizedBox(width: 16),
@@ -802,7 +802,7 @@ class _ParentCard extends StatelessWidget {
                   return Container(
                     padding: const EdgeInsets.only(left: 12, right: 4, top: 4, bottom: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -878,7 +878,7 @@ class _PulseIndicatorState extends State<_PulseIndicator> with SingleTickerProvi
           shape: BoxShape.circle,
           color: widget.isLive ? Colors.greenAccent : Colors.orangeAccent,
           boxShadow: widget.isLive ? [
-            BoxShadow(color: Colors.greenAccent.withOpacity(0.5), blurRadius: 4, spreadRadius: 1)
+            BoxShadow(color: Colors.greenAccent.withValues(alpha: 0.5), blurRadius: 4, spreadRadius: 1)
           ] : [],
         ),
       ),

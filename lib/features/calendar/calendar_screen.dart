@@ -37,6 +37,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   List<Map<String, dynamic>>? _holidayEvents;
   List<Map<String, dynamic>>? _campusEvents;
   bool _isLoadingInitial = true;
+  Stream<List<Map<String, dynamic>>>? _leaveStream;
 
   static const _headerGradient = LinearGradient(
     begin: Alignment.centerLeft,
@@ -55,6 +56,16 @@ class _CalendarScreenState extends State<CalendarScreen>
     _tabController = TabController(length: 3, vsync: this, initialIndex: widget.initialIndex);
     _checkAdmin();
     _fetchInitialData();
+    _initStreams();
+  }
+
+  void _initStreams() {
+    _leaveStream = StreamResilience.resilientStream(
+      () => _supabase.from('leave_requests')
+          .stream(primaryKey: ['id'])
+          .eq('status', 'approved'),
+      debugLabel: 'CalendarLeaves',
+    );
   }
 
   Future<void> _fetchInitialData() async {
@@ -234,13 +245,8 @@ class _CalendarScreenState extends State<CalendarScreen>
       return const Center(child: CircularProgressIndicator());
     }
 
-    return StreamBuilder(
-      stream: StreamResilience.resilientStream(
-        () => _supabase.from('leave_requests')
-            .stream(primaryKey: ['id'])
-            .eq('status', 'approved'),
-        debugLabel: 'CalendarLeaves',
-      ),
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _leaveStream,
       builder: (context, leaveSnapshot) {
         final entries = _calendarEntries!;
         final entryMap = <String, Map<String, dynamic>>{};
@@ -380,9 +386,9 @@ class _CalendarScreenState extends State<CalendarScreen>
             color: isSelected || isInRange
                 ? const Color(0xFFF2A23A)
                 : isToday
-                    ? const Color(0xFFF2A23A).withOpacity(0.2)
+                    ? const Color(0xFFF2A23A).withValues(alpha: 0.2)
                     : isHoliday
-                        ? Colors.red.withOpacity(0.15)
+                        ? Colors.red.withValues(alpha: 0.15)
                         : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             border: isToday && !isSelected ? Border.all(color: const Color(0xFFF2A23A), width: 1.5) : null,
@@ -883,9 +889,9 @@ class _CalendarScreenState extends State<CalendarScreen>
                     final isSingleDay = e['start_date'] == e['end_date'];
 
                     return Card(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withValues(alpha: 0.05),
                       margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: typeColor.withOpacity(0.3))),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: typeColor.withValues(alpha: 0.3))),
                       child: ListTile(
                         onTap: () => _showEventOptions(e),
                         leading: SizedBox(
@@ -909,7 +915,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: _getStatusColor(status).withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                              decoration: BoxDecoration(color: _getStatusColor(status).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
                               child: Text(status, style: TextStyle(color: _getStatusColor(status), fontSize: 9, fontWeight: FontWeight.bold)),
                             ),
                             if (_isAdmin) const Icon(Icons.more_vert, color: Colors.white24, size: 18),

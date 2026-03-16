@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -6,14 +8,14 @@ import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/student_material_allocation_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class PendingDistributionScreen extends StatefulWidget {
+class PendingDistributionScreen extends ConsumerStatefulWidget {
   const PendingDistributionScreen({super.key});
 
   @override
-  State<PendingDistributionScreen> createState() => _PendingDistributionScreenState();
+  ConsumerState<PendingDistributionScreen> createState() => _PendingDistributionScreenState();
 }
 
-class _PendingDistributionScreenState extends State<PendingDistributionScreen> {
+class _PendingDistributionScreenState extends ConsumerState<PendingDistributionScreen> {
   final _repo = InventoryRepository();
   bool _isActionProcessing = false;
 
@@ -41,32 +43,51 @@ class _PendingDistributionScreenState extends State<PendingDistributionScreen> {
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFFF2C94C);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1210),
-      appBar: AppBar(
-        title: Text('Pending Item Distributions', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Stack(
-        children: [
-          StreamBuilder<List<StudentMaterialAllocation>>(
-            stream: _repo.getPendingDistributionsStream(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator(color: primaryColor));
-              }
-              final pending = snapshot.data ?? [];
-              return _buildList(pending);
-            },
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
           ),
-          if (_isActionProcessing)
-            Container(
-              color: Colors.black26,
-              child: const Center(child: CircularProgressIndicator(color: primaryColor)),
-            ),
-        ],
-      ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Pending Item Distributions', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Stack(
+            children: [
+              StreamBuilder<List<StudentMaterialAllocation>>(
+                stream: _repo.getPendingDistributionsStream(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator(color: primaryColor));
+                  }
+                  final pending = snapshot.data ?? [];
+                  return _buildList(pending);
+                },
+              ),
+              if (_isActionProcessing)
+                Container(
+                  color: Colors.black26,
+                  child: const Center(child: CircularProgressIndicator(color: primaryColor)),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -99,7 +120,7 @@ class _PendingDistributionScreenState extends State<PendingDistributionScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFF231612),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Row(
             children: [
@@ -124,7 +145,7 @@ class _PendingDistributionScreenState extends State<PendingDistributionScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isPaid ? Colors.green.withOpacity(0.2) : Colors.redAccent.withOpacity(0.2),
+                            color: isPaid ? Colors.green.withValues(alpha: 0.2) : Colors.redAccent.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(

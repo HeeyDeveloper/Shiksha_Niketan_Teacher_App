@@ -59,7 +59,7 @@ class InventoryRepository {
       filters['status'] = status;
     }
     
-    final res = await _supabase.from('materials').select().match(filters).order('material_name');
+    final res = await _supabase.from('materials').select().match(filters).eq('is_active', true).order('material_name');
     return (res as List).map((m) => Material.fromJson(m)).toList();
   }
 
@@ -68,6 +68,7 @@ class InventoryRepository {
       () => _supabase
           .from('materials')
           .stream(primaryKey: ['material_id'])
+          .eq('is_active', true)
           .order('material_name')
           .map((data) => data.map((m) => Material.fromJson(m)).toList()),
       debugLabel: 'Materials',
@@ -131,7 +132,8 @@ class InventoryRepository {
   }
 
   Future<void> deleteMaterial(String materialId) async {
-    await _supabase.from('materials').delete().eq('material_id', materialId);
+    // Soft delete by marking as inactive
+    await _supabase.from('materials').update({'is_active': false}).eq('material_id', materialId);
   }
 
   // ---------------------------------------------------------------------------

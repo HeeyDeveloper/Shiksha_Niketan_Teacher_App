@@ -18,11 +18,11 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = StreamBuilder<List<Map<String, dynamic>>>(
+    return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('profiles').stream(primaryKey: ['id']),
       builder: (context, profileSnapshot) {
         if (!profileSnapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final profiles = profileSnapshot.data!.where((p) => p['role'] == 'teacher').toList();
+        final profiles = profileSnapshot.data!.where((p) => p['role'] != 'admin').toList();
 
         return StreamBuilder<List<Map<String, dynamic>>>(
           stream: _supabase.from('attendance').stream(primaryKey: ['id']).eq('date', _today),
@@ -47,39 +47,6 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
           },
         );
       },
-    );
-
-    if (!widget.showAppBar) return body;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0F0B),
-      appBar: AppBar(
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: Text('Live Status Board', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline_rounded),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Status Legend'),
-                  content: const Text(
-                    'Present: Checked in within shift timing.\n'
-                    'Late: Checked in after late threshold.\n'
-                    'On Leave: Approved leave request exists for today.\n'
-                    'Absent: Marked absent by system or early checkout.\n'
-                    'Not Logged In: No activity recorded for today yet.'
-                  ),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
-                ),
-              );
-            },
-          )
-        ],
-      ),
-      body: body,
     );
   }
 
@@ -164,9 +131,9 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
+        color: color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,7 +146,7 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(label, style: GoogleFonts.outfit(fontSize: 12, color: color.withOpacity(0.9), fontWeight: FontWeight.w500)),
+          Text(label, style: GoogleFonts.outfit(fontSize: 12, color: color.withValues(alpha: 0.9), fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -213,13 +180,13 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
                 radius: 16,
-                backgroundColor: color.withOpacity(0.1),
+                backgroundColor: color.withValues(alpha: 0.1),
                 backgroundImage: profile['avatar_url'] != null ? NetworkImage(profile['avatar_url']) : null,
                 child: profile['avatar_url'] == null ? Icon(Icons.person, size: 16, color: color) : null,
               ),
               title: Text(
                 profile['full_name'] ?? 'Staff Member',
-                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.9)),
+                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
               ),
               subtitle: Text(
                 profile['employee_id'] ?? '-',

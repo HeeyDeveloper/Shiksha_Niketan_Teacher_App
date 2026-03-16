@@ -27,6 +27,7 @@ CREATE TABLE profiles (
     full_name TEXT,
     role user_role DEFAULT 'teacher',
     salary_type salary_type DEFAULT 'fixed',
+    basic_salary DECIMAL DEFAULT 0, -- Monthly base salary
     avatar_url TEXT,
     must_change_password BOOLEAN DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -218,7 +219,70 @@ CREATE TABLE school_config (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 19. FUNCTIONS & TRIGGERS
+-- 19. PERFORMANCE REVIEWS
+CREATE TABLE performance_reviews (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+    academic_year_id UUID REFERENCES academic_years(id) ON DELETE CASCADE,
+    rating INTEGER CHECK (rating >= 1 AND rating <= 5),
+    notes TEXT,
+    reviewed_by UUID REFERENCES profiles(id),
+    reviewed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    
+    -- Salary Increment Logic Fields
+    previous_salary DECIMAL DEFAULT 0,
+    increment_type TEXT CHECK (increment_type IN ('percentage', 'fixed')),
+    increment_value DECIMAL DEFAULT 0,
+    increment_amount DECIMAL DEFAULT 0,
+    new_salary DECIMAL DEFAULT 0,
+    increment_applied BOOLEAN DEFAULT false,
+    
+    UNIQUE(user_id, academic_year_id)
+);
+
+-- 20. PERFORMANCE INCREMENT RULES
+CREATE TABLE performance_increment_rules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    star_rating INTEGER UNIQUE CHECK (star_rating >= 1 AND star_rating <= 5),
+    increment_mode TEXT CHECK (increment_mode IN ('percentage', 'fixed')) DEFAULT 'percentage',
+    increment_value DECIMAL DEFAULT 0,
+    effective_year UUID REFERENCES academic_years(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 21. STAFF SALARY HISTORY
+CREATE TABLE staff_salary_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+    academic_year_id UUID REFERENCES academic_years(id) ON DELETE CASCADE,
+    previous_salary DECIMAL NOT NULL,
+    increment_amount DECIMAL DEFAULT 0,
+    new_salary DECIMAL NOT NULL,
+    increment_reason TEXT,
+    review_reference_id UUID REFERENCES performance_reviews(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 22. ATTENDANCE RATING RULES
+CREATE TABLE attendance_rating_rules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    min_attendance_percentage INTEGER NOT NULL,
+    max_attendance_percentage INTEGER NOT NULL,
+    suggested_star_rating INTEGER CHECK (suggested_star_rating >= 1 AND suggested_star_rating <= 5),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 23. HR SETTINGS
+CREATE TABLE hr_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    key TEXT UNIQUE NOT NULL, -- e.g. 'staff_salary_visibility'
+    value TEXT NOT NULL, -- e.g. 'rating_only', 'full_details'
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 24. FUNCTIONS & TRIGGERS
 
 -- Automatically Mark Absent for missing check-outs
 CREATE OR REPLACE FUNCTION mark_absent_on_missing_checkout()
@@ -273,6 +337,44 @@ ALTER TABLE fee_invoices ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Admins can manage fees." ON fee_invoices FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
 );
+
+-- Performance Reviews
+ALTER TABLE performance_reviews ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins can manage performance reviews." ON performance_reviews FOR ALL USING (
+    EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+CREATE POLICY "Users can view own performance reviews." ON performance_reviews FOR SELECT USING (user_id = auth.uid());
+
+-- Performance Increment Rules
+ALTER TABLE performance_increment_rules ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage increment rules" ON performance_increment_rules FOR ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+CREATE POLICY "Everyone can view increment rules" ON performance_increment_rules FOR SELECT USING (true);
+
+-- Staff Salary History
+ALTER TABLE staff_salary_history ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage salary history" ON staff_salary_history FOR ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+CREATE POLICY "Staff view own salary history" ON staff_salary_history FOR SELECT USING (staff_id = auth.uid());
+CREATE POLICY "Accountants view all salary history" ON staff_salary_history FOR SELECT USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'accountant'));
+
+-- Attendance Rating Rules
+ALTER TABLE attendance_rating_rules ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage attendance rules" ON attendance_rating_rules FOR ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+CREATE POLICY "Everyone can view attendance rules" ON attendance_rating_rules FOR SELECT USING (true);
+
+-- HR Settings
+ALTER TABLE hr_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage hr settings" ON hr_settings FOR ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'));
+CREATE POLICY "Everyone can view hr settings" ON hr_settings FOR SELECT USING (true);
+
+-- Data initializers
+INSERT INTO attendance_rating_rules (min_attendance_percentage, max_attendance_percentage, suggested_star_rating) VALUES
+(95, 100, 5),
+(90, 94, 4),
+(85, 89, 3),
+(80, 84, 2),
+(0, 79, 1);
+
+INSERT INTO hr_settings (key, value) VALUES ('staff_salary_visibility', 'rating_only');
 
 -- Continue policies for other tables...
 

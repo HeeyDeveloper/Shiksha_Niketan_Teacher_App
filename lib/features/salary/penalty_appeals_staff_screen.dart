@@ -91,7 +91,7 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF160D0B),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
           title: Text('Appeal a Deduction', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Column(
@@ -186,7 +186,7 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: Colors.white38),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).primaryColor)),
     );
   }
@@ -237,7 +237,7 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.gavel_rounded, size: 64, color: Colors.white.withOpacity(0.05)),
+          Icon(Icons.gavel_rounded, size: 64, color: Colors.white.withValues(alpha: 0.05)),
           const SizedBox(height: 16),
           Text('No active appeals found.', style: GoogleFonts.outfit(color: Colors.white24)),
           const SizedBox(height: 8),
@@ -256,9 +256,9 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.03),
+            color: Colors.white.withValues(alpha: 0.03),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: ExpansionTile(
             leading: _buildStatusIcon(appeal['status']),
@@ -332,7 +332,7 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
 
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
       child: Icon(icon, color: color, size: 20),
     );
   }

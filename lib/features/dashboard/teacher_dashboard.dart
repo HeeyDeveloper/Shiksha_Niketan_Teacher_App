@@ -1,35 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/stream_resilience.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
 import '../../data/services/quote_service.dart';
-import '../../data/services/auth_service.dart';
-import '../attendance/attendance_screen.dart';
-import '../salary/salary_preview_screen.dart';
-import '../salary/teacher_salary_slips_screen.dart';
-import '../salary/salary_advances_screen.dart';
-import '../salary/penalty_appeals_staff_screen.dart';
-import '../notifications/notification_screen.dart';
-import '../attendance/teacher_attendance_history_screen.dart';
-import '../profile/teacher_profile_screen.dart';
-import '../calendar/calendar_screen.dart';
-import './widgets/upcoming_events_widget.dart';
-import '../attendance/leave_status_screen.dart';
-import '../attendance/leave_portal_screen.dart';
 import '../../data/services/movement_service.dart';
 import '../../data/repositories/leave_repository.dart';
 import '../../data/repositories/attendance_repository.dart';
+import '../../data/services/access_control_service.dart';
+import './widgets/upcoming_events_widget.dart';
 
-
-class TeacherDashboard extends StatefulWidget {
+class TeacherDashboard extends ConsumerStatefulWidget {
   const TeacherDashboard({super.key});
 
   @override
-  State<TeacherDashboard> createState() => _TeacherDashboardState();
+  ConsumerState<TeacherDashboard> createState() => _TeacherDashboardState();
 }
 
-class _TeacherDashboardState extends State<TeacherDashboard> {
+class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
   final _supabase = Supabase.instance.client;
   final _leaveRepo = LeaveRepository();
   final _quoteService = QuoteService();
@@ -67,10 +57,6 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           .eq('id', user.id),
       debugLabel: 'TeacherDashProfile',
     );
-
-    // We'll get the active year first, then init the balance stream
-    // For now, we'll use a simple approach: fetch balance in a StreamBuilder
-    // but we can also use a late initialization if needed.
   }
 
   Future<void> _checkCredit() async {
@@ -107,234 +93,176 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         });
   }
 
-
   @override
   Widget build(BuildContext context) {
     if (_profileStream == null) _initStreams();
+    return _buildDashboardContent(context);
+  }
 
-    final primaryColor = Theme.of(context).colorScheme.primary;
+  Widget _buildDashboardContent(BuildContext context) {
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _profileStream,
+      builder: (context, profileSnapshot) {
+        final profile = profileSnapshot.hasData && profileSnapshot.data!.isNotEmpty ? profileSnapshot.data!.first : null;
+        final role = profile?['role'] ?? 'teacher';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Instructor Portal',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        actions: [
-          Stack(
-            alignment: Alignment.center,
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-               IconButton(
-                icon: const Icon(Icons.notifications_active_outlined),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationScreen())),
-              ),
-              if (_unreadNotificationsCount > 0)
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    child: Text(
-                      '$_unreadNotificationsCount',
-                      style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
-                      textAlign: TextAlign.center,
+                // Header Section
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Color(0xFFF2A23A),
+                        Color(0xFFE38FA2),
+                      ],
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(32),
+                      bottomRight: Radius.circular(32),
                     ),
                   ),
-                ),
-            ],
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            child: CircleAvatar(
-              backgroundColor: Colors.white24,
-              child: IconButton(
-                icon: const Icon(Icons.logout, color: Colors.white, size: 20),
-                onPressed: () async {
-                  MovementService().stopTracking();
-                  await AuthService().signOut();
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Section
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Color(0xFFF2A23A),
-                    Color(0xFFE38FA2),
-                  ],
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
-              ),
-              child: StreamBuilder<List<Map<String, dynamic>>>(
-                stream: _profileStream,
-                builder: (context, profileSnapshot) {
-                  if (_profileStream == null) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildWelcomeText(null),
-                        const SizedBox(height: 24),
-                        const UpcomingEventsWidget(userRole: 'staff'),
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            Expanded(child: _buildShiftCard('Loading...', '---')),
-                            const SizedBox(width: 12),
-                            Expanded(child: const SizedBox.shrink()),
-                          ],
-                        ),
-                      ],
-                    );
-                  }
-                  final profile = profileSnapshot.hasData && profileSnapshot.data!.isNotEmpty ? profileSnapshot.data!.first : null;
-                  
-                  return Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildWelcomeText(profile),
                       const SizedBox(height: 24),
-                      const UpcomingEventsWidget(userRole: 'staff'),
+                      UpcomingEventsWidget(userRole: 'staff'),
                       const SizedBox(height: 24),
                       Row(
                         children: [
-                          Expanded(child: _buildShiftStatus(profile)),
+                          if (profile == null)
+                            Expanded(child: _buildShiftCard('Loading...', '---'))
+                          else
+                            Expanded(child: _buildShiftStatus(profile)),
                           const SizedBox(width: 12),
                           Expanded(child: _buildLeaveBalanceCard()),
                         ],
                       ),
                     ],
-                  );
-                }
-              ),
-            ),
+                  ),
+                ),
 
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'My Academic Tools',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: primaryColor,
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Academic Tools',
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  
-                  // Menu Grid
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      int crossAxisCount;
-                      double childAspectRatio;
-                      
-                      if (constraints.maxWidth > 1200) {
-                        crossAxisCount = 5;
-                        childAspectRatio = 3.2; 
-                      } else if (constraints.maxWidth > 800) {
-                        crossAxisCount = 4;
-                        childAspectRatio = 3.0; 
-                      } else if (constraints.maxWidth > 600) {
-                        crossAxisCount = 3;
-                        childAspectRatio = 2.8; 
-                      } else {
-                        crossAxisCount = 2;
-                        childAspectRatio = 2.4; 
-                      }
+                    const SizedBox(height: 20),
+                    
+                    // Menu Grid
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        int crossAxisCount;
+                        double childAspectRatio;
+                        
+                        if (constraints.maxWidth > 1200) {
+                          crossAxisCount = 5;
+                          childAspectRatio = 3.2; 
+                        } else if (constraints.maxWidth > 800) {
+                          crossAxisCount = 4;
+                          childAspectRatio = 3.0; 
+                        } else if (constraints.maxWidth > 600) {
+                          crossAxisCount = 3;
+                          childAspectRatio = 2.8; 
+                        } else {
+                          crossAxisCount = 2;
+                          childAspectRatio = 2.4; 
+                        }
 
-                      return GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: crossAxisCount,
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 16,
-                        childAspectRatio: childAspectRatio,
-                        children: [
-                          _TeacherHoverMenuCard(
-                            title: 'Mark My Presence',
-                            icon: Icons.location_on_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'My Documents',
-                            icon: Icons.folder_shared_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherSalarySlipsScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Campus Calendar',
-                            icon: Icons.edit_calendar_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Personal Info',
-                            icon: Icons.badge_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherProfileScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Leave Portal',
-                            icon: Icons.account_balance_wallet_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeavePortalScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Leave History',
-                            icon: Icons.history_edu_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveStatusScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Staff Alerts',
-                            icon: Icons.mail_rounded,
-                            badgeCount: _unreadNotificationsCount,
-                            badgeColor: Colors.redAccent,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'My Attendance',
-                            icon: Icons.history_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceHistoryScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Salary Preview',
-                            icon: Icons.price_check_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryPreviewScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Advance Salary',
-                            icon: Icons.request_page_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryAdvancesScreen())),
-                          ),
-                          _TeacherHoverMenuCard(
-                            title: 'Deductions & Appeals',
-                            icon: Icons.money_off_rounded,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PenaltyAppealsStaffScreen())),
-                          ),
-                        ],
-                      );
-                    }
-                  ),
-                ],
+                        final acs = AccessControlService();
+
+                        return GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: crossAxisCount,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 16,
+                          childAspectRatio: childAspectRatio,
+                          children: [
+                            // 1. Mark My Presence (Attendance IQ)
+                            _TeacherHoverMenuCard(
+                              title: 'Mark My Presence',
+                              icon: Icons.location_on_rounded,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.markPresence),
+                            ),
+                            // 2. Leave Portal (Attendance IQ)
+                            _TeacherHoverMenuCard(
+                              title: 'Leave Portal',
+                              icon: Icons.account_balance_wallet_rounded,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.leavePortal),
+                            ),
+                            // 3. Leave History (Attendance IQ)
+                            _TeacherHoverMenuCard(
+                              title: 'Leave History',
+                              icon: Icons.history_edu_rounded,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.leaveHistory),
+                            ),
+                            // 4. Staff Alerts (Broadcast)
+                            _TeacherHoverMenuCard(
+                              title: 'Staff Alerts',
+                              icon: Icons.mail_rounded,
+                              badgeCount: _unreadNotificationsCount,
+                              badgeColor: Colors.redAccent,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.staffAlerts),
+                            ),
+                            // 5. My Attendance (Attendance IQ)
+                            _TeacherHoverMenuCard(
+                              title: 'My Attendance',
+                              icon: Icons.history_rounded,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myAttendance),
+                            ),
+                            // 6. Request Supplies (Asset & Charges)
+                            _TeacherHoverMenuCard(
+                              title: 'Request Supplies',
+                              icon: Icons.shopping_basket_outlined,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.submitPurchaseRequest),
+                            ),
+                            // 7. My Requests (Asset & Charges)
+                            _TeacherHoverMenuCard(
+                              title: 'My Requests',
+                              icon: Icons.reorder_rounded,
+                              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myPurchaseRequests),
+                            ),
+
+                            // Dynamic Extra Modules (Permitted via Admin Settings)
+                            if (acs.canView(role, 'Students'))
+                              _TeacherHoverMenuCard(
+                                title: 'Students',
+                                icon: Icons.school_rounded,
+                                onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.students),
+                              ),
+                            if (acs.canView(role, 'Finance & Insights'))
+                              _TeacherHoverMenuCard(
+                                title: 'Finance & Insights',
+                                icon: Icons.pie_chart_rounded,
+                                onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.financeInsights),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -365,7 +293,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             else
               CircleAvatar(
                 radius: 20,
-                backgroundColor: Colors.white24,
+                backgroundColor: Theme.of(context).primaryColor,
                 child: Text(
                   displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
                   style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
@@ -415,9 +343,9 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
+        color: Colors.white.withAlpha(38), // 0.15 * 255
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withAlpha(25)), // 0.1 * 255
       ),
       child: Row(
         children: [
@@ -472,7 +400,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             final allBalData = snapshot.data ?? [];
             final balData = allBalData.isEmpty ? null : allBalData.firstWhere(
               (b) => b['academic_year_id'] == yearId && b['leave_type'] == 'casual',
-              orElse: () => {},
+              orElse: () => <String, dynamic>{},
             );
 
             final currentBalance = balData?['current_balance'] ?? 0;
@@ -484,13 +412,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             final isEligible = accrualStatus == 'credited';
 
             return InkWell(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeavePortalScreen())),
+              onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.leavePortal),
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: Colors.white.withAlpha(25), // 0.1 * 255
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(0.05)),
+                  border: Border.all(color: Colors.white.withAlpha(13)), // 0.05 * 255
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,13 +538,13 @@ class _TeacherHoverMenuCardState extends State<_TeacherHoverMenuCard> with Singl
               border: Border.all(color: _isHovering ? hoverBorder : defaultBorder, width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
+                  color: Colors.black.withAlpha(102), // 0.4 * 255
                   blurRadius: _isHovering ? 25 : 20,
                   offset: Offset(0, _isHovering ? 12 : 8),
                 ),
                 if (widget.isPrimary)
                   BoxShadow(
-                    color: const Color(0xFFFFAA00).withOpacity(_isHovering ? 0.35 : 0.25),
+                    color: const Color(0xFFFFAA00).withAlpha(_isHovering ? 89 : 64), // 0.35/0.25 * 255
                     blurRadius: 25,
                     spreadRadius: 1,
                   ),
@@ -666,7 +594,7 @@ class _TeacherHoverMenuCardState extends State<_TeacherHoverMenuCard> with Singl
                               widget.description!,
                               style: GoogleFonts.outfit(
                                 fontSize: 11,
-                                color: Colors.white.withOpacity(0.6),
+                                color: Colors.white.withAlpha(153), // 0.6 * 255
                                 height: 1.2,
                               ),
                               maxLines: MediaQuery.of(context).size.width < 600 ? 2 : 1,
@@ -689,7 +617,7 @@ class _TeacherHoverMenuCardState extends State<_TeacherHoverMenuCard> with Singl
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: widget.badgeColor.withOpacity(0.4),
+                            color: widget.badgeColor.withAlpha(102), // 0.4 * 255
                             blurRadius: 4,
                             spreadRadius: 1,
                           )
@@ -709,4 +637,3 @@ class _TeacherHoverMenuCardState extends State<_TeacherHoverMenuCard> with Singl
     );
   }
 }
-

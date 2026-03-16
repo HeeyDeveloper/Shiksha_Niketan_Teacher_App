@@ -7,7 +7,8 @@ import '../salary/salary_slip_form_screen.dart';
 
 class StaffFinancesMasterScreen extends StatefulWidget {
   final int initialIndex;
-  const StaffFinancesMasterScreen({super.key, this.initialIndex = 0});
+  final bool showAppBar;
+  const StaffFinancesMasterScreen({super.key, this.initialIndex = 0, this.showAppBar = true});
 
   @override
   State<StaffFinancesMasterScreen> createState() => _StaffFinancesMasterScreenState();
@@ -21,7 +22,7 @@ class _StaffFinancesMasterScreenState extends State<StaffFinancesMasterScreen> {
       initialIndex: widget.initialIndex,
       child: Scaffold(
         backgroundColor: const Color(0xFF1A0F0B),
-        appBar: AppBar(
+        appBar: widget.showAppBar ? AppBar(
           title: Text(
             'Staff Finances',
             style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
@@ -40,7 +41,7 @@ class _StaffFinancesMasterScreenState extends State<StaffFinancesMasterScreen> {
               Tab(text: 'SALARY SLIPS (GEN)', icon: Icon(Icons.summarize_rounded, size: 20)),
             ],
           ),
-        ),
+        ) : null,
         body: Container(
           decoration: const BoxDecoration(
             gradient: RadialGradient(

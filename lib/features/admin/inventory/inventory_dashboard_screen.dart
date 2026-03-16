@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,15 +10,15 @@ import 'materials_list_screen.dart';
 import 'pending_distribution_screen.dart';
 import 'inventory_transactions_screen.dart';
 
-class InventoryDashboardScreen extends StatefulWidget {
+class InventoryDashboardScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const InventoryDashboardScreen({super.key, this.showAppBar = true});
 
   @override
-  State<InventoryDashboardScreen> createState() => _InventoryDashboardScreenState();
+  ConsumerState<InventoryDashboardScreen> createState() => _InventoryDashboardScreenState();
 }
 
-class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
+class _InventoryDashboardScreenState extends ConsumerState<InventoryDashboardScreen> {
   final _inventoryRepo = InventoryRepository();
   Map<String, dynamic> _kpis = {};
   List<model.Material> _lowStockItems = [];
@@ -90,18 +92,33 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
         }
       );
 
-    if (!widget.showAppBar) {
-      return bodyContent;
-    }
+    if (!widget.showAppBar) return bodyContent;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        title: Text('Inventory Dashboard', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: bodyContent,
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Inventory Management Center', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: bodyContent),
+      ],
     );
   }
 
@@ -114,7 +131,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
             title: 'All Materials',
             icon: Icons.inventory_2_rounded,
             onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const MaterialsListScreen()));
+              ref.read(appNavigationProvider.notifier).navigateTo(ViewId.materialsList);
             },
           ),
           const SizedBox(width: 16),
@@ -122,7 +139,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
             title: 'Pending Distribution',
             icon: Icons.local_shipping_rounded,
             onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PendingDistributionScreen()));
+              ref.read(appNavigationProvider.notifier).navigateTo(ViewId.pendingDistribution);
             },
           ),
           const SizedBox(width: 16),
@@ -130,7 +147,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
             title: 'Audit Logs & Transactions',
             icon: Icons.receipt_long_rounded,
             onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryTransactionsScreen()));
+              ref.read(appNavigationProvider.notifier).navigateTo(ViewId.inventoryTransactions);
             },
           ),
         ],
@@ -236,7 +253,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.2),
+                      color: statusColor.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: statusColor),
                     ),
@@ -269,7 +286,7 @@ class _ActionButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF2A1B16),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFF2C94C).withOpacity(0.3)),
+          border: Border.all(color: const Color(0xFFF2C94C).withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
@@ -298,7 +315,7 @@ class _KpiCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF231612),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

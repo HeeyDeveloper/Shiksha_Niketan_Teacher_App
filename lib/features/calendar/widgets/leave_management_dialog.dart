@@ -100,7 +100,7 @@ class _LeaveManagementDialogState extends State<LeaveManagementDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: const Color(0xFF160D0B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withOpacity(0.1))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -138,7 +138,7 @@ class _LeaveManagementDialogState extends State<LeaveManagementDialog> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.05),
+                          color: Colors.white.withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -154,7 +154,7 @@ class _LeaveManagementDialogState extends State<LeaveManagementDialog> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF2A23A).withOpacity(0.2),
+                                          color: const Color(0xFFF2A23A).withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(4),
                                         ),
                                         child: Text(type, style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 10, fontWeight: FontWeight.bold)),

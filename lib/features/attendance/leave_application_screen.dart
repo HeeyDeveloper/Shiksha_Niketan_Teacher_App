@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,14 +10,14 @@ import '../../data/models/leave_model.dart';
 import '../../data/models/leave_policy_model.dart';
 import '../../data/repositories/leave_repository.dart';
 
-class LeaveApplicationScreen extends StatefulWidget {
+class LeaveApplicationScreen extends ConsumerStatefulWidget {
   const LeaveApplicationScreen({super.key});
 
   @override
-  State<LeaveApplicationScreen> createState() => _LeaveApplicationScreenState();
+  ConsumerState<LeaveApplicationScreen> createState() => _LeaveApplicationScreenState();
 }
 
-class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
+class _LeaveApplicationScreenState extends ConsumerState<LeaveApplicationScreen> {
   final _leaveRepo = LeaveRepository();
   final _reasonController = TextEditingController();
   DateTime _startDate = DateTime.now().add(const Duration(days: 1));
@@ -133,7 +135,7 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leave request submitted successfully'), backgroundColor: Colors.green));
-        Navigator.pop(context);
+        ref.read(appNavigationProvider.notifier).goBack();
       }
     } catch (e) {
       if (mounted) {
@@ -195,11 +197,33 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
     final primaryColor = Theme.of(context).colorScheme.primary;
     final requestedDays = _isHalfDay ? 0.5 : (_endDate.difference(_startDate).inDays + 1.0);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Apply for Leave')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Apply for Leave', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -209,7 +233,7 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: primaryColor.withOpacity(0.1),
+                    color: primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -242,9 +266,9 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.05),
+                  color: primaryColor.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: primaryColor.withOpacity(0.2)),
+                  border: Border.all(color: primaryColor.withValues(alpha: 0.2)),
                 ),
                 child: Row(
                   children: [
@@ -272,7 +296,7 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
                         },
                         style: ButtonStyle(
                           backgroundColor: WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
-                            if (states.contains(WidgetState.selected)) return primaryColor.withOpacity(0.3);
+                            if (states.contains(WidgetState.selected)) return primaryColor.withValues(alpha: 0.3);
                             return Colors.transparent;
                           }),
                           foregroundColor: WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
@@ -340,9 +364,9 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.redAccent.withOpacity(0.1),
+                  color: Colors.redAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
@@ -368,9 +392,9 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: Row(
                     children: [
@@ -421,8 +445,10 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen> {
               ),
             ),
           ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

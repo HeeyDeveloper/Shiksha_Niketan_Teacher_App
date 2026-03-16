@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/navigation/app_navigation_provider.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/material_model.dart' as model;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class AddEditMaterialScreen extends StatefulWidget {
+class AddEditMaterialScreen extends ConsumerStatefulWidget {
   final model.Material? material;
   const AddEditMaterialScreen({super.key, this.material});
 
   @override
-  State<AddEditMaterialScreen> createState() => _AddEditMaterialScreenState();
+  ConsumerState<AddEditMaterialScreen> createState() => _AddEditMaterialScreenState();
 }
 
-class _AddEditMaterialScreenState extends State<AddEditMaterialScreen> {
+class _AddEditMaterialScreenState extends ConsumerState<AddEditMaterialScreen> {
   final _formKey = GlobalKey<FormState>();
   
   late TextEditingController _nameCtrl;
@@ -102,7 +104,7 @@ class _AddEditMaterialScreenState extends State<AddEditMaterialScreen> {
         await repo.updateMaterial(widget.material!.id, data);
       }
 
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) ref.read(appNavigationProvider.notifier).goBack();
     } catch (e) {
       debugPrint('Error saving material: $e');
       if (mounted) {
@@ -118,101 +120,123 @@ class _AddEditMaterialScreenState extends State<AddEditMaterialScreen> {
     const primaryColor = Color(0xFFF2C94C);
     final isEdit = widget.material != null;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1210),
-      appBar: AppBar(
-        title: Text(isEdit ? 'Edit Material' : 'Add Material', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Center(
-        child: Container(
-          width: 600,
-          padding: const EdgeInsets.all(24),
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF231612),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.05)),
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
           ),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                   _buildTextField(_nameCtrl, 'Material Name (e.g. Size 24 Regular Uniform)', isRequired: true),
-                   const SizedBox(height: 16),
-                   _isCategoriesLoading ? const CircularProgressIndicator() :
-                   DropdownButtonFormField<String>(
-                     initialValue: _category,
-                     decoration: const InputDecoration(labelText: 'Category'),
-                     dropdownColor: const Color(0xFF231612),
-                     style: const TextStyle(color: Colors.white),
-                     items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                     onChanged: (v) {
-                       if (v == '+ Add New Category...') {
-                         _showAddCategoryDialog();
-                       } else {
-                         setState(() => _category = v!);
-                       }
-                     },
-                   ),
-                   const SizedBox(height: 16),
-                   SwitchListTile(
-                     title: const Text('Is this a Combined Set? (e.g. Pant + Shirt together)', style: TextStyle(color: Colors.white)),
-                     subtitle: const Text('If ON, allocating 1 quantity will deliver the entire pre-packaged set.', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                     value: _isSet,
-                     activeThumbColor: primaryColor,
-                     contentPadding: EdgeInsets.zero,
-                     onChanged: (v) => setState(() => _isSet = v),
-                   ),
-                   const SizedBox(height: 16),
-                   _buildTextField(_sizeCtrl, 'Size Label (Optional, e.g. "Size 24")'),
-                   const SizedBox(height: 16),
-                   _buildTextField(_priceCtrl, 'Unit Price (₹)', isNumber: true, isRequired: true),
-                   const SizedBox(height: 24),
-                   const Divider(color: Colors.white10),
-                   const SizedBox(height: 16),
-                   Text('Inventory Tracking', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-                   const SizedBox(height: 16),
-                   Row(
-                     children: [
-                       Expanded(
-                         child: _buildTextField(_qtyCtrl, 'Initial Quantity', 
-                            isNumber: true, 
-                            isRequired: true, 
-                            enabled: !isEdit // Only editable on creation, otherwise use Adjust button
-                         ),
-                       ),
-                       const SizedBox(width: 16),
-                       Expanded(
-                         child: _buildTextField(_reorderCtrl, 'Low Stock Alert Level', isNumber: true, isRequired: true),
-                       ),
-                     ],
-                   ),
-                   const SizedBox(height: 32),
-                   SizedBox(
-                     width: double.infinity,
-                     height: 50,
-                     child: ElevatedButton(
-                       style: ElevatedButton.styleFrom(
-                         backgroundColor: primaryColor,
-                         foregroundColor: Colors.black87,
-                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                       ),
-                       onPressed: _isLoading ? null : _save,
-                       child: _isLoading 
-                          ? const CircularProgressIndicator(color: Colors.black87)
-                          : Text('Save Material', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
-                     ),
-                   )
-                ],
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
               ),
-            ),
+              const SizedBox(width: 8),
+              Text(
+                isEdit ? 'Edit Material' : 'Add Material', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
           ),
         ),
-      ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Center(
+                child: Container(
+                  width: 600,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF231612),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                         _buildTextField(_nameCtrl, 'Material Name (e.g. Size 24 Regular Uniform)', isRequired: true),
+                         const SizedBox(height: 16),
+                         _isCategoriesLoading ? const CircularProgressIndicator() :
+                         DropdownButtonFormField<String>(
+                           initialValue: _category,
+                           decoration: const InputDecoration(labelText: 'Category'),
+                           dropdownColor: const Color(0xFF231612),
+                           style: const TextStyle(color: Colors.white),
+                           items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                           onChanged: (v) {
+                             if (v == '+ Add New Category...') {
+                               _showAddCategoryDialog();
+                             } else {
+                               setState(() => _category = v!);
+                             }
+                           },
+                         ),
+                         const SizedBox(height: 16),
+                         SwitchListTile(
+                           title: const Text('Is this a Combined Set? (e.g. Pant + Shirt together)', style: TextStyle(color: Colors.white)),
+                           subtitle: const Text('If ON, allocating 1 quantity will deliver the entire pre-packaged set.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                           value: _isSet,
+                           activeThumbColor: primaryColor,
+                           contentPadding: EdgeInsets.zero,
+                           onChanged: (v) => setState(() => _isSet = v),
+                         ),
+                         const SizedBox(height: 16),
+                         _buildTextField(_sizeCtrl, 'Size Label (Optional, e.g. "Size 24")'),
+                         const SizedBox(height: 16),
+                         _buildTextField(_priceCtrl, 'Unit Price (₹)', isNumber: true, isRequired: true),
+                         const SizedBox(height: 24),
+                         const Divider(color: Colors.white10),
+                         const SizedBox(height: 16),
+                         Text('Inventory Tracking', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                         const SizedBox(height: 16),
+                         Row(
+                           children: [
+                             Expanded(
+                               child: _buildTextField(_qtyCtrl, 'Initial Quantity', 
+                                  isNumber: true, 
+                                  isRequired: true, 
+                                  enabled: !isEdit // Only editable on creation, otherwise use Adjust button
+                               ),
+                             ),
+                             const SizedBox(width: 16),
+                             Expanded(
+                               child: _buildTextField(_reorderCtrl, 'Low Stock Alert Level', isNumber: true, isRequired: true),
+                             ),
+                           ],
+                         ),
+                         const SizedBox(height: 32),
+                         SizedBox(
+                           width: double.infinity,
+                           height: 50,
+                           child: ElevatedButton(
+                             style: ElevatedButton.styleFrom(
+                               backgroundColor: primaryColor,
+                               foregroundColor: Colors.black87,
+                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                             ),
+                             onPressed: _isLoading ? null : _save,
+                             child: _isLoading 
+                                ? const CircularProgressIndicator(color: Colors.black87)
+                                : Text('Save Material', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                           ),
+                         )
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -226,7 +250,7 @@ class _AddEditMaterialScreenState extends State<AddEditMaterialScreen> {
         labelText: label,
         labelStyle: const TextStyle(color: Colors.white54),
         filled: true,
-        fillColor: enabled ? const Color(0xFF160D0B) : const Color(0xFF160D0B).withOpacity(0.5),
+        fillColor: enabled ? const Color(0xFF160D0B) : const Color(0xFF160D0B).withValues(alpha: 0.5),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
       validator: (v) {

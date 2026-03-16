@@ -103,7 +103,7 @@ class _LeavePolicyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      color: Colors.white.withOpacity(0.05),
+      color: Colors.white.withValues(alpha: 0.05),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ExpansionTile(
         title: Text(policy.displayName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),

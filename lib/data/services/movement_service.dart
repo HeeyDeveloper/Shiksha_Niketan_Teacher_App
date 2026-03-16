@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:haversine_distance/haversine_distance.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,8 +17,32 @@ class MovementService {
   final _attendanceRepo = AttendanceRepository();
   final _supabase = Supabase.instance.client;
 
-  void startTracking() {
+  Future<void> startTracking() async {
     if (_positionStream != null) return;
+
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // Test if location services are enabled.
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      debugPrint('Location services are disabled.');
+      return;
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        debugPrint('Location permissions are denied');
+        return;
+      }
+    }
+    
+    if (permission == LocationPermission.deniedForever) {
+      debugPrint('Location permissions are permanently denied.');
+      return;
+    } 
 
     const locationSettings = LocationSettings(
       accuracy: LocationAccuracy.high,

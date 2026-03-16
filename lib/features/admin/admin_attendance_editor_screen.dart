@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/repositories/attendance_repository.dart';
+import '../../core/navigation/app_navigation_provider.dart';
 
-class AdminAttendanceEditorScreen extends StatefulWidget {
+class AdminAttendanceEditorScreen extends ConsumerStatefulWidget {
   final String userId;
   final String userName;
 
@@ -14,10 +16,10 @@ class AdminAttendanceEditorScreen extends StatefulWidget {
   });
 
   @override
-  State<AdminAttendanceEditorScreen> createState() => _AdminAttendanceEditorScreenState();
+  ConsumerState<AdminAttendanceEditorScreen> createState() => _AdminAttendanceEditorScreenState();
 }
 
-class _AdminAttendanceEditorScreenState extends State<AdminAttendanceEditorScreen> {
+class _AdminAttendanceEditorScreenState extends ConsumerState<AdminAttendanceEditorScreen> {
   final _attendanceRepo = AttendanceRepository();
   DateTime _selectedDate = DateTime.now();
   String _status = 'present';
@@ -28,21 +30,41 @@ class _AdminAttendanceEditorScreenState extends State<AdminAttendanceEditorScree
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Attendance Override', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return Column(
+      children: [
+        // Integrated Back Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Attendance Override', 
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: primaryColor.withOpacity(0.05),
+                color: primaryColor.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: primaryColor.withOpacity(0.1)),
+                border: Border.all(color: primaryColor.withValues(alpha: 0.1)),
               ),
               child: Row(
                 children: [
@@ -141,8 +163,10 @@ class _AdminAttendanceEditorScreenState extends State<AdminAttendanceEditorScree
               style: GoogleFonts.outfit(fontSize: 11, color: Colors.redAccent, height: 1.5),
             ),
           ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -163,7 +187,7 @@ class _AdminAttendanceEditorScreenState extends State<AdminAttendanceEditorScree
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Attendance record updated and logged.'), backgroundColor: Colors.green));
-        Navigator.pop(context);
+        ref.read(appNavigationProvider.notifier).goBack();
       }
     } catch (e) {
       if (mounted) {

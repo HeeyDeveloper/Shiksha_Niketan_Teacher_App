@@ -100,7 +100,7 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
-                              color: primaryColor.withOpacity(0.8),
+                              color: primaryColor.withValues(alpha: 0.8),
                               letterSpacing: 1.2,
                             ),
                           ),
@@ -114,11 +114,11 @@ class _TeacherSalarySlipsScreenState extends State<TeacherSalarySlipsScreen> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF160D0B),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withOpacity(0.05)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                             ),
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: primaryColor.withOpacity(0.1),
+                                backgroundColor: primaryColor.withValues(alpha: 0.1),
                                 child: Icon(Icons.receipt_long_rounded, color: primaryColor),
                               ),
                               title: Text(monthName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),

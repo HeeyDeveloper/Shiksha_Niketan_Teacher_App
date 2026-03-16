@@ -40,42 +40,38 @@ class _AttendanceIntelligenceCenterScreenState extends State<AttendanceIntellige
           ],
         ),
       ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          title: Text(
-            'Attendance Intelligence',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.orangeAccent),
+      child: Column(
+        children: [
+          Container(
+            color: Colors.transparent,
+            child: TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              indicatorColor: Colors.orangeAccent,
+              labelColor: Colors.orangeAccent,
+              unselectedLabelColor: Colors.white38,
+              labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
+              unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w500, fontSize: 13),
+              tabs: const [
+                Tab(text: 'Live Board', icon: Icon(Icons.live_tv_rounded, size: 20)),
+                Tab(text: 'Attendance Logs', icon: Icon(Icons.history_rounded, size: 20)),
+                Tab(text: 'Corrections', icon: Icon(Icons.edit_calendar_rounded, size: 20)),
+                Tab(text: 'Perf Reports', icon: Icon(Icons.analytics_rounded, size: 20)),
+              ],
+            ),
           ),
-          iconTheme: const IconThemeData(color: Colors.orangeAccent),
-          bottom: TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            indicatorColor: Colors.orangeAccent,
-            labelColor: Colors.orangeAccent,
-            unselectedLabelColor: Colors.white38,
-            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
-            unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w500, fontSize: 13),
-            tabs: const [
-              Tab(text: 'Live Board', icon: Icon(Icons.live_tv_rounded, size: 20)),
-              Tab(text: 'Attendance Logs', icon: Icon(Icons.history_rounded, size: 20)),
-              Tab(text: 'Corrections', icon: Icon(Icons.edit_calendar_rounded, size: 20)),
-              Tab(text: 'Perf Reports', icon: Icon(Icons.analytics_rounded, size: 20)),
-            ],
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: const [
+                RealTimeAttendanceBoard(showAppBar: false),
+                AdminAttendanceReportsScreen(showAppBar: false),
+                AdminAttendanceCorrectionReviewScreen(showAppBar: false),
+                AttendancePerformanceReport(showAppBar: false),
+              ],
+            ),
           ),
-        ),
-        body: TabBarView(
-          controller: _tabController,
-          children: const [
-            RealTimeAttendanceBoard(showAppBar: false),
-            AdminAttendanceReportsScreen(showAppBar: false),
-            AdminAttendanceCorrectionReviewScreen(showAppBar: false),
-            AttendancePerformanceReport(showAppBar: false),
-          ],
-        ),
+        ],
       ),
     );
   }

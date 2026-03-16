@@ -187,7 +187,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
       labelText: label,
       labelStyle: const TextStyle(color: Colors.white70, fontSize: 10),
       filled: true,
-      fillColor: Colors.black.withOpacity(0.1),
+      fillColor: Colors.black.withValues(alpha: 0.1),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     );
@@ -278,7 +278,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: isSelected ? Theme.of(context).colorScheme.primary : Colors.white.withOpacity(0.05)),
+            border: Border.all(color: isSelected ? Theme.of(context).colorScheme.primary : Colors.white.withValues(alpha: 0.05)),
           ),
           child: CheckboxListTile(
             value: isSelected,

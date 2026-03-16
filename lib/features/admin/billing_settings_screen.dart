@@ -194,24 +194,10 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Center(child: CircularProgressIndicator());
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: Text('Billing Automation Settings', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          if (_isSaving)
-            const Center(child: Padding(padding: EdgeInsets.only(right: 16), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))))
-          else
-            IconButton(onPressed: _saveSettings, icon: const Icon(Icons.check_rounded, color: Colors.greenAccent)),
-        ],
-      ),
-      body: Container(
+    return Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
@@ -275,7 +261,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
                   style: GoogleFonts.outfit(color: Colors.white, fontSize: 13),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     hintText: 'Enter template text...',
                     helperText: 'Placeholders: [Parent Name], [Student Name], [Monthly Debit], [Monthly Credit], [Previous Dues], [Outstanding]',
@@ -285,6 +271,23 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
                 const SizedBox(height: 48),
                 _buildSectionHeader('Broadcast Policy'),
                 _buildBroadcastExpirySelector(),
+                const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSaving ? null : _saveSettings,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.greenAccent,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    icon: _isSaving 
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                      : const Icon(Icons.save_rounded),
+                    label: Text('SAVE ALL SETTINGS', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                  ),
+                ),
                 const SizedBox(height: 40),
                 Center(
                   child: Column(
@@ -322,8 +325,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildSectionHeader(String title) {
@@ -340,9 +342,9 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: SwitchListTile(
         title: Text(title, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -367,7 +369,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,7 +486,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
               prefixText: '₹ ',
               prefixStyle: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
+              fillColor: Colors.white.withValues(alpha: 0.05),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
@@ -600,7 +602,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(

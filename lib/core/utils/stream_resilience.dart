@@ -42,7 +42,7 @@ abstract class StreamResilience {
         debugPrint('Resilience ($debugLabel): Permanent Error caught, stopping stream: $error');
       }
       return Stream.error(error, stackTrace);
-    });
+    }).asBroadcastStream();
   }
 
   /// Robustly wraps an async operation with automatic retry logic for transient errors.

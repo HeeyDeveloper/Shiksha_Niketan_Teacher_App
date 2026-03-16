@@ -1,41 +1,31 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../core/utils/stream_resilience.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import '../admin/academic_year_screen.dart';
-import '../admin/broadcast_screen.dart';
-import '../notifications/notification_screen.dart';
-import '../calendar/calendar_screen.dart';
-import '../admin/staff_master_directory_screen.dart';
-import '../admin/student_master_dashboard_screen.dart';
-import '../admin/staff_finances_master_screen.dart';
-import '../admin/attendance_intelligence_center_screen.dart';
-import '../admin/finance_insights_center_master_screen.dart';
-import '../admin/asset_charges_center_master_screen.dart';
+import 'dart:async';
+import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/utils/stream_resilience.dart';
 import '../../data/repositories/attendance_repository.dart';
 import '../../data/services/access_control_service.dart';
 import '../../data/services/quote_service.dart';
-import '../../data/services/auth_service.dart';
 import './widgets/upcoming_events_widget.dart';
-import 'dart:async';
-import '../admin/admin_settings_screen.dart';
-import '../admin/data_export_screen.dart';
-import './widgets/universal_search_delegate.dart';
-import '../../data/services/offline_cache_service.dart';
-import '../../main.dart';
 
-class AdminDashboard extends StatefulWidget {
+
+// Cleaned up unused imports listed in report v21
+
+
+class AdminDashboard extends ConsumerStatefulWidget {
   const AdminDashboard({super.key});
 
   @override
-  State<AdminDashboard> createState() => _AdminDashboardState();
+  ConsumerState<AdminDashboard> createState() => _AdminDashboardState();
 }
 
-class _AdminDashboardState extends State<AdminDashboard> {
+class _AdminDashboardState extends ConsumerState<AdminDashboard> {
   final _attendanceRepo = AttendanceRepository();
   final _supabase = Supabase.instance.client;
   final _quoteService = QuoteService();
@@ -280,100 +270,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = _supabase.auth.currentUser?.id;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0F0B),
-      appBar: AppBar(
-        title: Text(
-          'Shiksha Niketan (Management Portal)',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        actions: [
-          if (_isCleaning)
-            const Center(child: SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))),
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () => showSearch(context: context, delegate: UniversalSearchDelegate()),
-            tooltip: 'Search',
-          ),
-          IconButton(
-            icon: Icon(MyApp.of(context).isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
-            onPressed: () => MyApp.of(context).toggleTheme(),
-            tooltip: 'Toggle Theme',
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
-            onPressed: () async {
-              await _handleManualRefresh();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Dashboard Refreshed'), duration: Duration(seconds: 1)),
-                );
-              }
-            },
-            tooltip: 'Live Dashboard',
-          ),
-          StreamBuilder<List<Map<String, dynamic>>>(
-            stream: _notificationsStream,
-            builder: (context, snapshot) {
-              final unreadCount = snapshot.hasData 
-                  ? snapshot.data!.where((n) => n['is_read'] == false).length 
-                  : 0;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationScreen())),
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      top: 12,
-                      right: 12,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          '$unreadCount',
-                          style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            }
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            child: CircleAvatar(
-              backgroundColor: Colors.white24,
-              child: IconButton(
-                icon: const Icon(Icons.logout, color: Colors.white, size: 20),
-                onPressed: () async => await AuthService().signOut(),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: _selectedTab == 0 ? _buildDashboardBody() : const AdminSettingsScreen(),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedTab,
-        onTap: (i) => setState(() => _selectedTab = i),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: 'Admin Settings',
-          ),
-        ],
-      ),
-    );
+    return _buildDashboardBody();
   }
 
   Widget _buildDashboardBody() {
@@ -648,12 +545,12 @@ class _AdminHeaderSection extends StatelessWidget {
   }
 }
 
-class _AdminDashboardModules extends StatelessWidget {
+class _AdminDashboardModules extends ConsumerWidget {
   final String role;
   const _AdminDashboardModules({required this.role});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final access = AccessControlService();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,13 +568,12 @@ class _AdminDashboardModules extends StatelessWidget {
               childAspectRatio: isMobile ? 3.0 : (isTablet ? 2.5 : 2.8),
               children: [
                 if (access.hasPermission(role, UserPermission.manageFinances))
-                if (access.hasPermission(role, UserPermission.manageFinances))
                   _HoverMenuCard(
                     title: 'Staff Finances',
                     description: 'Salary & Advances',
                     icon: Icons.account_balance_wallet_rounded,
                     isPrimary: true,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffFinancesMasterScreen())),
+                    onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.staffFinances),
                   ),
 
                 if (access.hasPermission(role, UserPermission.manageAttendance))
@@ -686,7 +582,7 @@ class _AdminDashboardModules extends StatelessWidget {
                     description: 'Live & Reports',
                     icon: Icons.insights_rounded,
                     isPrimary: true,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceIntelligenceCenterScreen())),
+                    onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.attendanceIntelligence),
                   ),
                 if (access.hasPermission(role, UserPermission.manageStaff))
                   StreamBuilder<List<Map<String, dynamic>>>(
@@ -703,7 +599,7 @@ class _AdminDashboardModules extends StatelessWidget {
                         isPrimary: true,
                         badgeCount: pendingCount,
                         badgeColor: Colors.redAccent,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffMasterDirectoryScreen())),
+                        onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.staffIntel),
                       );
                     }
                   ),
@@ -713,7 +609,7 @@ class _AdminDashboardModules extends StatelessWidget {
                     description: 'Records & Parents',
                     icon: Icons.school_rounded,
                     isPrimary: true,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentMasterDashboardScreen())),
+                    onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.students),
                   ),
               ].whereType<Widget>().toList(),
             );
@@ -725,13 +621,13 @@ class _AdminDashboardModules extends StatelessWidget {
         if (access.hasPermission(role, UserPermission.manageAcademicYears) || access.hasPermission(role, UserPermission.manageFinances) || role == 'admin')
           _buildSectionHeader('Administration'),
         if (access.hasPermission(role, UserPermission.manageAcademicYears) || access.hasPermission(role, UserPermission.manageFinances) || role == 'admin')
-          _buildGrid(context, [
+          _buildGrid(context, ref, [
             if (access.hasPermission(role, UserPermission.manageAcademicYears))
-              _GridItemData('Acad Years', Icons.history_edu_rounded, () => const AcademicYearScreen()),
+              _GridItemData('Acad Years', Icons.history_edu_rounded, ViewId.academicYears),
             if (access.hasPermission(role, UserPermission.manageFinances) || role == 'admin')
-              _GridItemData('Finance & Insights', Icons.insights_rounded, () => const FinanceInsightsCenterMasterScreen()),
+              _GridItemData('Finance & Insights', Icons.insights_rounded, ViewId.financeInsights),
             if (access.hasPermission(role, UserPermission.sendBroadcasts))
-              _GridItemData('Broadcast', Icons.campaign_rounded, () => const BroadcastScreen()),
+              _GridItemData('Broadcast', Icons.campaign_rounded, ViewId.broadcast),
           ], extraWidgets: [
             if (access.hasPermission(role, UserPermission.manageStaff))
               StreamBuilder<List<Map<String, dynamic>>>(
@@ -748,7 +644,7 @@ class _AdminDashboardModules extends StatelessWidget {
                     icon: Icons.mail_rounded,
                     badgeCount: unreadCount,
                     badgeColor: Colors.redAccent,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationScreen())),
+                    onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.staffAlerts),
                   );
                 }
               ),
@@ -757,18 +653,18 @@ class _AdminDashboardModules extends StatelessWidget {
         if (access.hasPermission(role, UserPermission.manageInventory) || access.hasPermission(role, UserPermission.manageStaff))
           _buildSectionHeader('Asset & Operational Hub'),
         if (access.hasPermission(role, UserPermission.manageInventory) || access.hasPermission(role, UserPermission.manageStaff))
-          _buildGrid(context, [
+          _buildGrid(context, ref, [
             if (access.hasPermission(role, UserPermission.manageInventory))
-              _GridItemData('Asset & Charges', Icons.inventory_2_rounded, () => const AssetChargesCenterMasterScreen()),
+              _GridItemData('Asset & Charges', Icons.inventory_2_rounded, ViewId.assetCharges),
           ]),
 
 
 
 
         _buildSectionHeader('Utilities'),
-        _buildGrid(context, [
-          _GridItemData('Calendar', Icons.event_note_rounded, () => const CalendarScreen()),
-          _GridItemData('Export Data', Icons.file_download_rounded, () => const DataExportScreen()),
+        _buildGrid(context, ref, [
+          _GridItemData('Calendar', Icons.event_note_rounded, ViewId.calendar),
+          _GridItemData('Export Data', Icons.file_download_rounded, ViewId.exportData),
         ]),
       ],
     );
@@ -796,7 +692,7 @@ class _AdminDashboardModules extends StatelessWidget {
     );
   }
 
-  Widget _buildGrid(BuildContext context, List<_GridItemData> items, {List<Widget>? extraWidgets}) {
+  Widget _buildGrid(BuildContext context, WidgetRef ref, List<_GridItemData> items, {List<Widget>? extraWidgets}) {
     return LayoutBuilder(
       builder: (context, constraints) {
         int crossAxisCount;
@@ -820,7 +716,7 @@ class _AdminDashboardModules extends StatelessWidget {
           ...items.map((i) => _HoverMenuCard(
                 title: i.title,
                 icon: i.icon,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i.screen())),
+                onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(i.viewId),
               )),
           if (extraWidgets != null) ...extraWidgets,
         ];
@@ -875,8 +771,8 @@ class _StatCard extends StatelessWidget {
 class _GridItemData {
   final String title;
   final IconData icon;
-  final Widget Function() screen;
-  _GridItemData(this.title, this.icon, this.screen);
+  final ViewId viewId;
+  _GridItemData(this.title, this.icon, this.viewId);
 }
 
 class _HoverMenuCard extends StatefulWidget {

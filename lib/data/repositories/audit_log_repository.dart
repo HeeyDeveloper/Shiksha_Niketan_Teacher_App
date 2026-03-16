@@ -7,8 +7,8 @@ class AuditLogRepository {
     required String actionType,
     required String moduleName,
     String? recordId,
-    Map<String, dynamic>? oldValue,
-    Map<String, dynamic>? newValue,
+    dynamic oldValue,
+    dynamic newValue,
     String? reason,
   }) async {
     final user = _supabase.auth.currentUser;

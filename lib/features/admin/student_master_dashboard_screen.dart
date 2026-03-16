@@ -30,11 +30,9 @@ class _StudentMasterDashboardScreenState extends State<StudentMasterDashboardScr
 
   @override
   Widget build(BuildContext context) {
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Students', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        bottom: TabBar(
+    return Column(
+      children: [
+        TabBar(
           controller: _tabController,
           isScrollable: true,
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold),
@@ -46,16 +44,18 @@ class _StudentMasterDashboardScreenState extends State<StudentMasterDashboardScr
             Tab(text: 'Financials', icon: Icon(Icons.account_balance_wallet_rounded)),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          StudentListScreen(showAppBar: false),
-          ParentManagementScreen(showAppBar: false),
-          StudentPromotionScreen(showAppBar: false),
-          FeeManagementScreen(showAppBar: false),
-        ],
-      ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: const [
+              StudentListScreen(showAppBar: false),
+              ParentManagementScreen(showAppBar: false),
+              StudentPromotionScreen(showAppBar: false),
+              FeeManagementScreen(showAppBar: false),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
