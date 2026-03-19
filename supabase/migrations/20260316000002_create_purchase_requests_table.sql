@@ -19,18 +19,22 @@ CREATE TABLE IF NOT EXISTS public.purchase_requests (
 ALTER TABLE public.purchase_requests ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Users can view their own requests" ON public.purchase_requests;
 CREATE POLICY "Users can view their own requests" 
     ON public.purchase_requests FOR SELECT 
     USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can create their own requests" ON public.purchase_requests;
 CREATE POLICY "Users can create their own requests" 
     ON public.purchase_requests FOR INSERT 
     WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Admins can view all requests" ON public.purchase_requests;
 CREATE POLICY "Admins can view all requests" 
     ON public.purchase_requests FOR SELECT 
     USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'));
 
+DROP POLICY IF EXISTS "Admins can update all requests" ON public.purchase_requests;
 CREATE POLICY "Admins can update all requests" 
     ON public.purchase_requests FOR UPDATE 
     USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'));
@@ -44,6 +48,7 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+DROP TRIGGER IF EXISTS update_purchase_requests_updated_at ON public.purchase_requests;
 CREATE TRIGGER update_purchase_requests_updated_at
     BEFORE UPDATE ON public.purchase_requests
     FOR EACH ROW
@@ -81,6 +86,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP TRIGGER IF EXISTS tr_log_purchase_as_expense ON public.purchase_requests;
 CREATE TRIGGER tr_log_purchase_as_expense
     AFTER UPDATE ON public.purchase_requests
     FOR EACH ROW

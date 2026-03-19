@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
+import '../../core/utils/stream_resilience.dart';
 
 enum UserPermission {
   manageStudents,
@@ -21,8 +24,43 @@ class AccessControlService {
   
   // Cache for module permissions: role -> moduleName -> {can_view, can_edit, can_delete}
   final Map<String, Map<String, Map<String, bool>>> _permissionsCache = {};
+  String? _currentUserRoleCache;
+  String? _currentUserRoleUserId;
+  final ValueNotifier<int> _permissionsVersionNotifier = ValueNotifier<int>(0);
+  // ignore: cancel_subscriptions
+  StreamSubscription<List<Map<String, dynamic>>>? _livePermissionsSubscription;
+  String? _livePermissionsRole;
 
-  Future<void> initializePermissions() async {
+  bool get hasCachedPermissions => _permissionsCache.isNotEmpty;
+  String? get currentUserRole => _currentUserRoleCache;
+  ValueListenable<int> get permissionsVersionListenable => _permissionsVersionNotifier;
+
+  static String normalizeRole(String role) => role.trim().toLowerCase().replaceAll(' ', '_');
+
+  void primeCurrentUserRole(String? role, [String? userId]) {
+    final trimmed = role?.trim();
+    _currentUserRoleCache = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    _currentUserRoleUserId = userId;
+  }
+
+  void clearCaches() {
+    unawaited(stopPermissionSync());
+    _permissionsCache.clear();
+    _currentUserRoleCache = null;
+    _currentUserRoleUserId = null;
+    _permissionsVersionNotifier.value++;
+  }
+
+  bool _isRecognizedRole(String normalizedRole) {
+    if (normalizedRole.isEmpty) return false;
+    if (_permissionsCache.containsKey(normalizedRole)) return true;
+    final normalizedAllowedRoles =
+        getAllowedRoles().map(normalizeRole).toSet();
+    return normalizedAllowedRoles.contains(normalizedRole) ||
+        normalizedRole == 'staff';
+  }
+
+  Future<void> initializePermissions({bool notifyListeners = false}) async {
     try {
       final user = _supabase.auth.currentUser;
       if (user == null) {
@@ -40,7 +78,7 @@ class AccessControlService {
 
       _permissionsCache.clear();
       for (var row in response) {
-        final role = (row['role'] as String).toLowerCase();
+        final role = normalizeRole((row['role'] as String?) ?? '');
         final module = row['module'] as String;
         
         _permissionsCache.putIfAbsent(role, () => {});
@@ -51,14 +89,84 @@ class AccessControlService {
         };
       }
       debugPrint('AccessControlService: Initialized permissions for ${_permissionsCache.length} roles');
+      if (notifyListeners) {
+        _permissionsVersionNotifier.value++;
+      }
     } catch (e) {
       debugPrint('AccessControlService Error: Failed to initialize permissions: $e');
     }
   }
 
+  Future<void> startPermissionSync({String? role}) async {
+    final normalizedRole = normalizeRole(
+      role?.trim().isNotEmpty == true ? role!.trim() : (await getCurrentUserRole() ?? ''),
+    );
+
+    if (normalizedRole.isEmpty || normalizedRole == 'admin') {
+      await stopPermissionSync();
+      return;
+    }
+
+    if (_livePermissionsSubscription != null && _livePermissionsRole == normalizedRole) {
+      return;
+    }
+
+    await stopPermissionSync();
+    _livePermissionsRole = normalizedRole;
+
+    final permissionsStream =
+        (_supabase.from('role_permissions').stream(primaryKey: ['id']).eq('role', normalizedRole)
+                as Stream<List<Map<String, dynamic>>>)
+            .appResilientStream(debugLabel: 'RolePermissionsSync:$normalizedRole');
+
+    _livePermissionsSubscription = permissionsStream.listen(
+      (_) async {
+        await initializePermissions(notifyListeners: true);
+      },
+      onError: (error) {
+        debugPrint('AccessControlService Error: Live permission sync failed: $error');
+      },
+    );
+  }
+
+  Future<void> stopPermissionSync() async {
+    final subscription = _livePermissionsSubscription;
+    _livePermissionsSubscription = null;
+    _livePermissionsRole = null;
+    await subscription?.cancel();
+  }
+
+  Future<String?> getCurrentUserRole() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) {
+      _currentUserRoleCache = null;
+      _currentUserRoleUserId = null;
+      return null;
+    }
+
+    if (_currentUserRoleCache != null && _currentUserRoleUserId == user.id) {
+      return _currentUserRoleCache;
+    }
+
+    try {
+      final profile = await _supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+      final role = (profile?['role'] as String?)?.trim();
+      _currentUserRoleCache = role;
+      _currentUserRoleUserId = user.id;
+      return role;
+    } catch (e) {
+      debugPrint('AccessControlService Error: Failed to fetch current user role: $e');
+      return null;
+    }
+  }
+
   // Legacy support for enum-based checks
   bool hasPermission(String role, UserPermission permission) {
-    if (role.toLowerCase() == 'admin') return true;
+    if (normalizeRole(role) == 'admin') return true;
     
     // Lazy init check: if cache is empty but user is logged in, try to catch up
     if (_permissionsCache.isEmpty && _supabase.auth.currentUser != null) {
@@ -94,24 +202,13 @@ class AccessControlService {
 
   // New granular check
   bool checkPermission(String role, String module, String permissionType) {
-    final normalizedRole = role.toLowerCase();
+    final normalizedRole = normalizeRole(role);
     
     // Admins always have all permissions
     if (normalizedRole == 'admin') return true;
     
-    // Recognized staff roles (supporting names with spaces)
-    final staffRoles = [
-      'teacher', 
-      'accountant', 
-      'office staff', 
-      'office_staff', 
-      'inventory manager', 
-      'inventory_manager', 
-      'staff'
-    ];
-    
     // If it's not a recognized role (and not admin), deny by default
-    if (!staffRoles.contains(normalizedRole)) {
+    if (!_isRecognizedRole(normalizedRole)) {
       debugPrint('AccessControl: Role $role is not a recognized staff role. Denying access.');
       return false;
     }
@@ -145,6 +242,21 @@ class AccessControlService {
   bool canView(String role, String module) => checkPermission(role, module, 'can_view');
   bool canEdit(String role, String module) => checkPermission(role, module, 'can_edit');
   bool canDelete(String role, String module) => checkPermission(role, module, 'can_delete');
+
+  bool currentUserCanView(String module) {
+    final role = _currentUserRoleCache;
+    return role != null && role.isNotEmpty && canView(role, module);
+  }
+
+  bool currentUserCanEdit(String module) {
+    final role = _currentUserRoleCache;
+    return role != null && role.isNotEmpty && canEdit(role, module);
+  }
+
+  bool currentUserCanDelete(String module) {
+    final role = _currentUserRoleCache;
+    return role != null && role.isNotEmpty && canDelete(role, module);
+  }
 
   List<String> getAllowedRoles() {
     return ['teacher', 'accountant', 'office_staff', 'inventory_manager'];

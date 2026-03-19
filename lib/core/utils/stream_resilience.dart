@@ -31,7 +31,10 @@ abstract class StreamResilience {
                           lowerError.contains('timedout') ||
                           lowerError.contains('clientexception') ||
                           lowerError.contains('connection closed') ||
-                          lowerError.contains('channelerror');
+                          lowerError.contains('channelerror') ||
+                          lowerError.contains('502') ||
+                          lowerError.contains('503') ||
+                          lowerError.contains('504');
 
       if (isTransient) {
         return Stream.value(null).delay(initialDelay);
@@ -69,7 +72,10 @@ abstract class StreamResilience {
                            errorStr.contains('SocketException') ||
                            errorStr.contains('Timeout') ||
                            errorStr.contains('ClientException') ||
-                           errorStr.contains('Connection closed');
+                           errorStr.contains('Connection closed') ||
+                           errorStr.contains('502') ||
+                           errorStr.contains('503') ||
+                           errorStr.contains('504');
 
         if (!isTransient || attempts >= maxAttempts) {
           rethrow;
@@ -96,8 +102,8 @@ extension StreamResilienceExtension<T> on Stream<T> {
     int maxAttempts = 5,
     Duration initialDelay = const Duration(seconds: 2),
   }) {
-    // Attempt to salvage by using Rx.defer if possible, but 
-    // real fix is using the factory pattern above.
+    // Optimization: Use Rx.defer to wrap the stream instance in a factory 
+    // so it can be safely used with the factory-based resilientStream.
     return StreamResilience.resilientStream(
       () => this, 
       debugLabel: debugLabel,

@@ -1,10 +1,12 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/utils/responsive_util.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../data/repositories/hr_lifecycle_repository.dart';
-import 'whatsapp_message_logs_screen.dart';
 
 class HrSettingsScreen extends ConsumerStatefulWidget {
   const HrSettingsScreen({super.key});
@@ -187,7 +189,7 @@ class _HrSettingsScreenState extends ConsumerState<HrSettingsScreen> {
         },
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('HR settings saved successfully.')),
       );
@@ -227,9 +229,10 @@ class _HrSettingsScreenState extends ConsumerState<HrSettingsScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('Template Editor', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
           content: SizedBox(
-            width: 520,
+            width: ResponsiveUtil.dialogMaxWidth(context, preferred: 520),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -392,6 +395,7 @@ class _HrSettingsScreenState extends ConsumerState<HrSettingsScreen> {
         const SizedBox(height: 12),
         ..._templates.map(
           (template) => Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: ListTile(
               title: Text((template['template_name'] ?? 'Template').toString()),
               subtitle: Text('${template['module_key']} | default=${template['is_default']} | enabled=${template['is_enabled']}'),

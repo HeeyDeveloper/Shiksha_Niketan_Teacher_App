@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_final_fields
+
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -10,6 +12,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:csv/csv.dart';
 import 'package:intl/intl.dart';
+import '../../core/utils/responsive_util.dart';
 
 class FinancialReportScreen extends StatefulWidget {
   final bool showAppBar;
@@ -21,115 +24,117 @@ class FinancialReportScreen extends StatefulWidget {
 
 class _FinancialReportScreenState extends State<FinancialReportScreen> {
   final _supabase = Supabase.instance.client;
-  double _totalIncome = 0;
-  double _totalSalaries = 0;
-  double _totalGeneralExpenses = 0;
-  
-  Stream<List<Map<String, dynamic>>>? _feeStream;
-  Stream<List<Map<String, dynamic>>>? _expenseStream;
-  Stream<List<Map<String, dynamic>>>? _salaryStream;
+  // Egress Optimization (Stage 2)
+  bool _isLoading = true;
+  Map<String, dynamic>? _analytics; // Totals, Categories, Monthly Revenue
+  DateTime? _lastAnalyticsFetch;
+  List<Map<String, dynamic>> _classOutstanding = [];
+  bool _heatmapLoading = false;
   
   Map<String, double> _expenseCategories = {};
   List<FlSpot> _revenueSpots = [];
-  bool _isLoading = true;
   String? _activeYearId;
   int _academicStartMonth = 4;
 
   // New: Month-over-month comparison data
   List<Map<String, dynamic>> _monthlyComparison = [];
-  // New: Outstanding fee heatmap data
-  List<Map<String, dynamic>> _classOutstanding = [];
-  bool _heatmapLoading = false;
+
+  // Getters for financial totals (Egress Optimized)
+  double get _totalIncome => (_analytics?['totals']?['income'] as num? ?? 0).toDouble();
+  double get _totalSalaries => (_analytics?['totals']?['salaries'] as num? ?? 0).toDouble();
+  double get _totalGeneralExpenses => (_analytics?['totals']?['expenses'] as num? ?? 0).toDouble();
 
   @override
   void initState() {
     super.initState();
-    _initStreams();
+    _fetchAnalytics();
   }
 
-  Future<void> _initStreams() async {
+  Future<void> _fetchAnalytics({bool force = false}) async {
+    // 1. Check Cache (60s TTL)
+    if (!force && _lastAnalyticsFetch != null && 
+        DateTime.now().difference(_lastAnalyticsFetch!).inSeconds < 60) {
+      debugPrint('FIN_REPORT: Using cached analytics (60s TTL)');
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
-      final settingsRes = await _supabase.from('school_settings').select('academic_start_month').maybeSingle();
-      if (settingsRes != null) {
-        _academicStartMonth = settingsRes['academic_start_month'] ?? 4;
+      if (_activeYearId == null) {
+        final yearRes = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
+        if (yearRes != null) _activeYearId = yearRes['id'];
       }
 
-      final activeYear = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
-      if (activeYear != null) {
-        _activeYearId = activeYear['id'];
-        
-        _feeStream = _supabase.from('fee_payments').stream(primaryKey: ['id']);
-        _expenseStream = _supabase.from('expenses').stream(primaryKey: ['id']).eq('academic_year_id', _activeYearId!);
-        _salaryStream = _supabase.from('salary_slips').stream(primaryKey: ['id']).eq('academic_year_id', _activeYearId!);
-        await _loadOutstandingHeatmap();
-      }
+      final results = await Future.wait<dynamic>([
+        _supabase.from('school_settings').select('academic_start_month').maybeSingle(),
+        _supabase.rpc('rpc_get_financial_analytics', params: {'p_academic_year_id': _activeYearId}),
+        _loadOutstandingHeatmap(),
+      ]);
+
+      final settings = results[0] as Map<String, dynamic>?;
+      if (settings != null) _academicStartMonth = settings['academic_start_month'] ?? 4;
+      
+      final analytics = results[1] as Map<String, dynamic>;
+      _analytics = analytics;
+      
+      // Category Breakdown
+      final Map<String, dynamic> rawCats = analytics['categories'] ?? {};
+      _expenseCategories = rawCats.map((key, value) => MapEntry(key, (value as num).toDouble()));
+      
+      // Process Chart Spots
+      _buildChartSpots(analytics['monthly_revenue'] ?? {});
+      _buildMonthlyComparison(analytics['monthly_revenue'] ?? {}, analytics['monthly_expenses'] ?? {});
+      
+      _lastAnalyticsFetch = DateTime.now();
+    } catch (e) {
+      debugPrint('Error fetching analytics: $e');
+    } finally {
       if (mounted) setState(() => _isLoading = false);
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _buildChartSpots(Map<String, dynamic> monthlyRevenue) {
+    final List<int> academicMonthOrder = List.generate(12, (i) {
+      int m = _academicStartMonth + i;
+      return m > 12 ? m - 12 : m;
+    });
+
+    _revenueSpots = [];
+    int xIndex = 0;
+    for (var month in academicMonthOrder) {
+      final amt = (monthlyRevenue[month.toString()] as num? ?? 0).toDouble();
+      _revenueSpots.add(FlSpot(xIndex.toDouble(), amt / 1000)); // Scale to K
+      xIndex++;
     }
   }
 
   Future<void> _loadOutstandingHeatmap() async {
     if (_activeYearId == null) return;
-    setState(() => _heatmapLoading = true);
     try {
-      // Fetch ALL unpaid invoices across ALL years — carry-forward balances are included.
-      // Filtering by academic_year_id would miss dues from previous years.
-      final invoices = await _supabase
-          .from('fee_invoices')
-          .select('due_amount, student_id')
-          .gt('due_amount', 0);
-      // Class anchored to CURRENT active year. OR catches legacy NULL-status rows.
-      final records = await _supabase
-          .from('student_academic_records')
-          .select('student_id, class_name')
-          .eq('academic_year_id', _activeYearId!)
-          .or('status.neq.inactive,status.is.null');
-
-      final Map<String, String> studentClass = {};
-      for (var r in records) {
-        studentClass[r['student_id']] = r['class_name'];
-      }
-
-      final Map<String, double> classOwed = {};
-      final Map<String, Set<String>> classStudentIds = {};
-      for (var inv in invoices) {
-        final studentId = inv['student_id'] as String;
-        final cls = studentClass[studentId];
-        if (cls == null) continue;
-        classOwed[cls] = (classOwed[cls] ?? 0) + ((inv['due_amount'] as num).toDouble());
-        (classStudentIds[cls] ??= {}).add(studentId);
-      }
-
-      final list = classOwed.entries.map((e) => {
-        'class': e.key,
-        'amount': e.value,
-        'students': classStudentIds[e.key]?.length ?? 0,
-      }).toList();
-      list.sort((a, b) => (b['amount'] as double).compareTo(a['amount'] as double));
-
+      final result = await _supabase.rpc('rpc_get_outstanding_heatmap', params: {
+        'p_active_year_id': _activeYearId,
+      });
       if (mounted) {
         setState(() {
-          _classOutstanding = list;
-          _heatmapLoading = false;
+          _classOutstanding = List<Map<String, dynamic>>.from(result as List);
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _heatmapLoading = false);
+    } catch (e) {
+      debugPrint('Error loading heatmap: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_feeStream == null) _initStreams();
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
-    final body = _isLoading 
+    const primaryColor = Color(0xFFF2A23A);
+    final body = _isLoading && _analytics == null
         ? _buildShimmerLoading() 
         : (_activeYearId == null) 
           ? _buildNoDataState()
-          : _buildLiveContent(primaryColor);
+          : RefreshIndicator(
+              onRefresh: () => _fetchAnalytics(force: true),
+              child: _buildMainContent(primaryColor),
+            );
 
     if (!widget.showAppBar) {
       return body;
@@ -161,91 +166,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     );
   }
 
-  Widget _buildLiveContent(Color primaryColor) {
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _feeStream,
-      builder: (context, feeSnapshot) {
-        return StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _expenseStream,
-          builder: (context, expSnapshot) {
-            return StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _salaryStream,
-              builder: (context, salSnapshot) {
-                if (!feeSnapshot.hasData || !expSnapshot.hasData || !salSnapshot.hasData) {
-                  return _buildShimmerLoading();
-                }
+  // Removed _buildLiveContent as it's replaced by cached RPC model
 
-                _totalIncome = feeSnapshot.data!.fold(0.0, (sum, item) => sum + ((item['amount_paid'] ?? 0) as num).toDouble());
-                
-                // Use finalized slips from salary_slips table (implicitly approved)
-                _totalSalaries = salSnapshot.data!.fold(0.0, (sum, item) => sum + ((item['net_pay'] ?? 0) as num).toDouble());
-                
-                _totalGeneralExpenses = expSnapshot.data!.fold(0.0, (sum, item) => sum + ((item['amount'] ?? 0) as num).toDouble());
-
-                // Categories
-                final Map<String, double> categories = {
-                  'Salaries': _totalSalaries,
-                };
-                for (var e in expSnapshot.data!) {
-                  final cat = e['category_id'] ?? 'General';
-                  categories[cat] = (categories[cat] ?? 0) + ((e['amount'] ?? 0) as num).toDouble();
-                }
-                _expenseCategories = categories;
-
-                // Trend logic
-                _buildDynamicTrend(feeSnapshot.data!);
-
-                // Build monthly comparison data
-                _buildMonthlyComparison(feeSnapshot.data!, salSnapshot.data!);
-
-                return _buildMainContent(primaryColor);
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _buildDynamicTrend(List<Map<String, dynamic>> payments) {
-    if (payments.isEmpty) {
-      _revenueSpots = [const FlSpot(0, 0)];
-      return;
-    }
-
-    // Group by month
-    final Map<int, double> monthlyRevenue = {};
-    for (var p in payments) {
-      final date = DateTime.tryParse(p['created_at'] ?? '');
-      if (date != null) {
-        final month = date.month;
-        monthlyRevenue[month] = (monthlyRevenue[month] ?? 0) + ((p['amount_paid'] ?? 0) as num).toDouble();
-      }
-    }
-
-    // Sort months based on academic start month
-    // e.g. if start is 4 (April), order is [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3]
-    final List<int> academicMonthOrder = List.generate(12, (i) {
-      int m = _academicStartMonth + i;
-      return m > 12 ? m - 12 : m;
-    });
-
-    _revenueSpots = [];
-    int xIndex = 0;
-    for (var month in academicMonthOrder) {
-        if (monthlyRevenue.containsKey(month)) {
-            _revenueSpots.add(FlSpot(xIndex.toDouble(), monthlyRevenue[month]! / 1000)); // Scale to K
-        } else if (monthlyRevenue.isNotEmpty) {
-            // Fill with zero if we have data for other months but not this one
-            _revenueSpots.add(FlSpot(xIndex.toDouble(), 0));
-        }
-        xIndex++;
-    }
-
-    if (_revenueSpots.isEmpty) {
-      _revenueSpots = [const FlSpot(0, 0)];
-    }
-  }
+  // Removed _buildDynamicTrend as it's replaced by _buildChartSpots
 
   Widget _buildShimmerLoading() {
     return Shimmer.fromColors(
@@ -271,91 +194,118 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
   }
 
   Widget _buildMainContent(Color primaryColor) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          Stack(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+        final horizontalPadding = ResponsiveUtil.pageHorizontalPadding(
+          context,
+          mobile: 12,
+          tablet: 20,
+          desktop: 24,
+          largeDesktop: 32,
+        );
+        return SingleChildScrollView(
+          child: Column(
             children: [
-              // Background Gradient Glow
-              Positioned(
-                top: -100,
-                right: -50,
-                child: Container(
-                  width: 300,
-                  height: 300,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: primaryColor.withValues(alpha: 0.1),
-                    boxShadow: [
-                      BoxShadow(color: primaryColor.withValues(alpha: 0.1), blurRadius: 100, spreadRadius: 50)
-                    ],
+              Stack(
+                children: [
+                  Positioned(
+                    top: -100,
+                    right: -50,
+                    child: Container(
+                      width: compact ? 220 : 300,
+                      height: compact ? 220 : 300,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: primaryColor.withValues(alpha: 0.1),
+                        boxShadow: [
+                          BoxShadow(color: primaryColor.withValues(alpha: 0.1), blurRadius: 100, spreadRadius: 50)
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(24, 100, 24, 40),
-                child: Column(
-                  children: [
-                    _buildSummaryCard(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildSectionHeader('Fiscal Trajectory', Icons.trending_up_rounded, primaryColor),
-                    const SizedBox(height: 24),
-                    _buildChartSection(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildSectionHeader('Month-over-Month Collections', Icons.bar_chart_rounded, primaryColor),
-                    const SizedBox(height: 24),
-                    _buildMonthlyComparisonChart(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildSectionHeader('Financial Health', Icons.favorite_rounded, primaryColor),
-                    const SizedBox(height: 24),
-                    _buildSalaryRevenueRatio(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildSectionHeader('Outstanding Fee Heatmap', Icons.grid_view_rounded, primaryColor),
-                    const SizedBox(height: 24),
-                    _buildOutstandingHeatmap(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildSectionHeader('Expenditure Audit', Icons.pie_chart_outline_rounded, primaryColor),
-                    const SizedBox(height: 24),
-                    _buildExpenseBreakdown(primaryColor),
-                    const SizedBox(height: 40),
-                    _buildExportActions(),
-                  ],
-                ),
+                  Container(
+                    padding: EdgeInsets.fromLTRB(horizontalPadding, compact ? 88 : 100, horizontalPadding, compact ? 24 : 40),
+                    child: Column(
+                      children: [
+                        _buildSummaryCard(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildSectionHeader('Fiscal Trajectory', Icons.trending_up_rounded, primaryColor),
+                        const SizedBox(height: 24),
+                        _buildChartSection(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildSectionHeader('Month-over-Month Collections', Icons.bar_chart_rounded, primaryColor),
+                        const SizedBox(height: 24),
+                        _buildMonthlyComparisonChart(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildSectionHeader('Financial Health', Icons.favorite_rounded, primaryColor),
+                        const SizedBox(height: 24),
+                        _buildSalaryRevenueRatio(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildSectionHeader('Outstanding Fee Heatmap', Icons.grid_view_rounded, primaryColor),
+                        const SizedBox(height: 24),
+                        _buildOutstandingHeatmap(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildSectionHeader('Expenditure Audit', Icons.pie_chart_outline_rounded, primaryColor),
+                        const SizedBox(height: 24),
+                        _buildExpenseBreakdown(primaryColor),
+                        const SizedBox(height: 40),
+                        _buildExportActions(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildSectionHeader(String title, IconData icon, Color primaryColor) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: primaryColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: primaryColor, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: GoogleFonts.outfit(
-            fontSize: 18, 
-            fontWeight: FontWeight.bold, 
-            color: Colors.white.withValues(alpha: 0.9),
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(compact ? 6 : 8),
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: primaryColor, size: compact ? 18 : 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: GoogleFonts.outfit(
+                  fontSize: compact ? 16 : 18, 
+                  fontWeight: FontWeight.bold, 
+                  color: Colors.white.withValues(alpha: 0.9),
+                  letterSpacing: 0.5,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildSummaryCard(Color primaryColor) {
-    final netBalance = _totalIncome - (_totalSalaries + _totalGeneralExpenses);
+    if (_analytics == null) return const SizedBox();
+    final totals = _analytics!['totals'] as Map<String, dynamic>;
+    final totalIncome = (totals['income'] as num? ?? 0).toDouble();
+    final totalExpenses = (totals['expenses'] as num? ?? 0).toDouble();
+    final totalSalaries = (totals['salaries'] as num? ?? 0).toDouble();
+    final netBalance = totalIncome - (totalExpenses + totalSalaries);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(32),
       child: BackdropFilter(
@@ -395,37 +345,66 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   '₹ ${netBalance.toStringAsFixed(0)}',
                   style: GoogleFonts.outfit(
                     color: Colors.white, 
-                    fontSize: 42, 
+                    fontSize: ResponsiveUtil.isMobile(context) ? 32 : 42, 
                     fontWeight: FontWeight.w900,
                     letterSpacing: -1,
                   ),
                 ),
               ),
               const SizedBox(height: 32),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                decoration: BoxDecoration(
-                  color: Colors.black26,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _MiniStat(
-                      label: 'REVENUE', 
-                      value: '₹ ${(_totalIncome/1000).toStringAsFixed(1)}K', 
-                      icon: Icons.south_west_rounded,
-                      color: Colors.greenAccent
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+                  return Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.black26,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    Container(width: 1, height: 40, color: Colors.white10),
-                    _MiniStat(
-                      label: 'EXPENSES', 
-                      value: '₹ ${((_totalSalaries + _totalGeneralExpenses)/1000).toStringAsFixed(1)}K', 
-                      icon: Icons.north_east_rounded,
-                      color: Colors.redAccent
-                    ),
-                  ],
-                ),
+                    child: compact
+                        ? Column(
+                            children: [
+                              _MiniStat(
+                                label: 'REVENUE', 
+                                value: '₹ ${(totalIncome/1000).toStringAsFixed(1)}K', 
+                                icon: Icons.south_west_rounded,
+                                color: Colors.greenAccent
+                              ),
+                              const SizedBox(height: 12),
+                              Container(width: double.infinity, height: 1, color: Colors.white10),
+                              const SizedBox(height: 12),
+                              _MiniStat(
+                                label: 'EXPENSES', 
+                                value: '₹ ${((totalSalaries + totalExpenses)/1000).toStringAsFixed(1)}K', 
+                                icon: Icons.north_east_rounded,
+                                color: Colors.redAccent
+                              ),
+                            ],
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              Expanded(
+                                child: _MiniStat(
+                                  label: 'REVENUE', 
+                                  value: '₹ ${(totalIncome/1000).toStringAsFixed(1)}K', 
+                                  icon: Icons.south_west_rounded,
+                                  color: Colors.greenAccent
+                                ),
+                              ),
+                              Container(width: 1, height: 40, color: Colors.white10),
+                              Expanded(
+                                child: _MiniStat(
+                                  label: 'EXPENSES', 
+                                  value: '₹ ${((totalSalaries + totalExpenses)/1000).toStringAsFixed(1)}K', 
+                                  icon: Icons.north_east_rounded,
+                                  color: Colors.redAccent
+                                ),
+                              ),
+                            ],
+                          ),
+                  );
+                },
               )
             ],
           ),
@@ -494,23 +473,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
 
   // ── NEW: Monthly Comparison Builder ──────────────────────────────────
 
-  void _buildMonthlyComparison(List<Map<String, dynamic>> payments, List<Map<String, dynamic>> salaries) {
-    final Map<int, double> monthlyFees = {};
-    final Map<int, double> monthlySalaries = {};
-
-    for (var p in payments) {
-      final date = DateTime.tryParse(p['created_at'] ?? '');
-      if (date != null) {
-        monthlyFees[date.month] = (monthlyFees[date.month] ?? 0) + ((p['amount_paid'] ?? 0) as num).toDouble();
-      }
-    }
-    for (var s in salaries) {
-      final date = DateTime.tryParse(s['start_date'] ?? '');
-      if (date != null) {
-        monthlySalaries[date.month] = (monthlySalaries[date.month] ?? 0) + ((s['net_pay'] ?? 0) as num).toDouble();
-      }
-    }
-
+  void _buildMonthlyComparison(Map<String, dynamic> monthlyFees, Map<String, dynamic> monthlySalaries) {
     final List<int> academicOrder = List.generate(12, (i) {
       int m = _academicStartMonth + i;
       return m > 12 ? m - 12 : m;
@@ -518,12 +481,16 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
 
     final months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     _monthlyComparison = academicOrder
-        .where((m) => (monthlyFees[m] ?? 0) > 0 || (monthlySalaries[m] ?? 0) > 0)
-        .map((m) => {
-          'month': months[m],
-          'fees': monthlyFees[m] ?? 0.0,
-          'salary': monthlySalaries[m] ?? 0.0,
+        .map((m) {
+          final fee = (monthlyFees[m.toString()] as num? ?? 0).toDouble();
+          final salary = (monthlySalaries[m.toString()] as num? ?? 0).toDouble();
+          return {
+            'month': months[m],
+            'fees': fee,
+            'salary': salary,
+          };
         })
+        .where((m) => (m['fees'] as double) > 0 || (m['salary'] as double) > 0)
         .toList();
   }
 
@@ -659,33 +626,61 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: ratioColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(ratioIcon, color: ratioColor, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Payroll-to-Revenue: ${ratio.toStringAsFixed(1)}%',
-                      style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-                    ),
-                    Text(
-                      ratioLabel,
-                      style: GoogleFonts.outfit(color: ratioColor, fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+              return compact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: ratioColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(ratioIcon, color: ratioColor, size: 28),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Payroll-to-Revenue: ${ratio.toStringAsFixed(1)}%',
+                          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        Text(
+                          ratioLabel,
+                          style: GoogleFonts.outfit(color: ratioColor, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: ratioColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(ratioIcon, color: ratioColor, size: 28),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Payroll-to-Revenue: ${ratio.toStringAsFixed(1)}%',
+                                style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                              ),
+                              Text(
+                                ratioLabel,
+                                style: GoogleFonts.outfit(color: ratioColor, fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+            },
           ),
           const SizedBox(height: 20),
           ClipRRect(
@@ -705,8 +700,10 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
             children: [
               _legendDot('Salary ${ratio.toStringAsFixed(0)}%', Colors.redAccent),
               _legendDot('Expenses ${expRatio.toStringAsFixed(0)}%', Colors.orangeAccent),
@@ -811,7 +808,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Center(
         child: Text(message, style: GoogleFonts.outfit(color: Colors.white24)),
@@ -824,7 +821,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.02),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Center(
           child: Column(
@@ -896,26 +893,50 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
   }
 
   Widget _buildExportActions() {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildActionButton(
-            'Download PDF', 
-            Icons.file_download_rounded, 
-            const Color(0xFFE38FA2),
-            _downloadPdf
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildActionButton(
-            'Download CSV', 
-            Icons.grid_on_rounded, 
-            const Color(0xFFF2A23A),
-            _downloadCsv
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+        if (compact) {
+          return Column(
+            children: [
+              _buildActionButton(
+                'Download PDF', 
+                Icons.file_download_rounded, 
+                const Color(0xFFE38FA2),
+                _downloadPdf
+              ),
+              const SizedBox(height: 16),
+              _buildActionButton(
+                'Download CSV', 
+                Icons.grid_on_rounded, 
+                const Color(0xFFF2A23A),
+                _downloadCsv
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(
+              child: _buildActionButton(
+                'Download PDF', 
+                Icons.file_download_rounded, 
+                const Color(0xFFE38FA2),
+                _downloadPdf
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildActionButton(
+                'Download CSV', 
+                Icons.grid_on_rounded, 
+                const Color(0xFFF2A23A),
+                _downloadCsv
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -927,24 +948,27 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           HapticFeedback.mediumImpact();
           onTap();
         },
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: color.withValues(alpha: 0.2)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: GoogleFonts.outfit(color: color, fontWeight: FontWeight.bold),
-              ),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: color, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: GoogleFonts.outfit(color: color, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1164,21 +1188,27 @@ class _MiniStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 12),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1),
-            ),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 12),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+          ),
         ),
       ],
     );

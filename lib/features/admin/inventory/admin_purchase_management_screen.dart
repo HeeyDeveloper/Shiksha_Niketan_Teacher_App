@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../data/repositories/purchase_request_repository.dart';
 import '../../../data/models/purchase_request_model.dart';
+import '../../../data/services/access_control_service.dart';
 
 class AdminPurchaseManagementScreen extends StatefulWidget {
   final bool showAppBar;
@@ -14,8 +15,12 @@ class AdminPurchaseManagementScreen extends StatefulWidget {
 
 class _AdminPurchaseManagementScreenState extends State<AdminPurchaseManagementScreen> {
   final _purchaseRepo = PurchaseRequestRepository();
+  final _access = AccessControlService();
   String _selectedFilter = 'Pending';
   final List<String> _filters = ['Pending', 'Approved', 'Rejected', 'Fulfilled', 'All'];
+
+  bool get _canEditAssetCharges =>
+      _access.currentUserCanEdit('Asset & Charges');
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +157,7 @@ class _AdminPurchaseManagementScreenState extends State<AdminPurchaseManagementS
                   Text(request.adminNotes!, style: GoogleFonts.outfit(color: primaryColor.withValues(alpha: 0.7), fontSize: 13)),
                 ],
                 const SizedBox(height: 16),
-                if (isPending)
+                if (isPending && _canEditAssetCharges)
                   Row(
                     children: [
                       Expanded(
@@ -178,7 +183,7 @@ class _AdminPurchaseManagementScreenState extends State<AdminPurchaseManagementS
                       ),
                     ],
                   )
-                else if (request.status == 'Approved')
+                else if (request.status == 'Approved' && _canEditAssetCharges)
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -211,6 +216,7 @@ class _AdminPurchaseManagementScreenState extends State<AdminPurchaseManagementS
   }
 
   Future<void> _handleStatusUpdate(PurchaseRequest request, String newStatus) async {
+    if (!_canEditAssetCharges) return;
     final notesController = TextEditingController();
     
     final bool? confirmed = await showDialog<bool>(

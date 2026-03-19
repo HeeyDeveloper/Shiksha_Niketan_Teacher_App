@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/services/school_settings_service.dart';
+import '../../data/services/access_control_service.dart';
 
 class AcademicYearScreen extends StatefulWidget {
   const AcademicYearScreen({super.key});
@@ -14,8 +16,12 @@ class AcademicYearScreen extends StatefulWidget {
 class _AcademicYearScreenState extends State<AcademicYearScreen> {
   final _supabase = Supabase.instance.client;
   final _settingsService = SchoolSettingsService();
+  final _access = AccessControlService();
   SchoolSettingsModel? _schoolSettings;
   bool _isSettingsLoading = true;
+
+  bool get _canEditAcademicYears => _access.currentUserCanEdit('Acad Years');
+  bool get _canDeleteAcademicYears => _access.currentUserCanDelete('Acad Years');
 
   @override
   void initState() {
@@ -36,6 +42,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
   }
 
   Future<void> _updateStartMonth(int month) async {
+    if (!_canEditAcademicYears) return;
     if (_schoolSettings == null) return;
     try {
       final newSettings = SchoolSettingsModel(
@@ -50,19 +57,34 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
       );
       await _settingsService.updateSettings(newSettings);
       setState(() => _schoolSettings = newSettings);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start month updated successfully')));
+      if (mounted) {
+          if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Start month updated successfully')));
+        }
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update: $e'), backgroundColor: Colors.red));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 
   Future<void> _toggleActive(String id, bool currentState) async {
+    if (!_canEditAcademicYears) return;
     await _supabase.from('academic_years').update({'is_active': false}).neq('id', id);
     await _supabase.from('academic_years').update({'is_active': !currentState}).eq('id', id);
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Set current successfully'), backgroundColor: Colors.green),
+        );
+      }
+    }
   }
 
   Future<void> _deleteYear(Map<String, dynamic> year) async {
+    if (!_canDeleteAcademicYears) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -113,6 +135,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
   }
 
   Future<void> _addYear() async {
+    if (!_canEditAcademicYears) return;
     final nameController = TextEditingController();
     int startYear = DateTime.now().year;
     final startMonth = _schoolSettings?.academicStartMonth ?? 4;
@@ -122,7 +145,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
        // suggestion is to start from next year if current is already deep
     }
 
-    showDialog(
+    unawaited(showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -137,7 +160,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
             backgroundColor: Colors.transparent,
             contentPadding: EdgeInsets.zero,
             insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             content: Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -152,7 +175,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                   ],
                   stops: [0.0, 0.25, 0.55, 0.80, 1.0],
                 ),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               padding: const EdgeInsets.all(24),
@@ -209,7 +232,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(20)),
                   child: Column(
                     children: [
                       _datePreviewRow('Start Connection', startDate),
@@ -238,7 +261,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                           'is_active': false,
                         });
                         if (mounted) {
-                          Navigator.pop(ctx);
+                          if (context.mounted) Navigator.pop(context);
                           setState(() {});
                         }
                       },
@@ -258,8 +281,8 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
         );
       },
     ),
-  );
-}
+    ));
+  }
 
   Widget _datePreviewRow(String label, DateTime date) {
     return Row(
@@ -291,8 +314,8 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                 colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
               ),
               borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
               ),
             ),
             child: Row(
@@ -338,7 +361,7 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                         Text('No academic sessions defined', style: GoogleFonts.outfit(color: Colors.white24)),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
-                          onPressed: _addYear,
+                          onPressed: _canEditAcademicYears ? _addYear : null,
                           icon: const Icon(Icons.add),
                           label: Text('Create First Session', style: GoogleFonts.outfit()),
                         ),
@@ -402,15 +425,16 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white38),
-                              onPressed: () => _deleteYear(year),
-                              tooltip: 'Delete Session & Data',
-                            ),
+                            if (_canDeleteAcademicYears)
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded, color: Colors.white38),
+                                onPressed: () => _deleteYear(year),
+                                tooltip: 'Delete Session & Data',
+                              ),
                             Switch(
                               activeThumbColor: Colors.green,
                               value: isActive,
-                              onChanged: (val) => _toggleActive(year['id'], isActive),
+                              onChanged: _canEditAcademicYears ? (val) => _toggleActive(year['id'], isActive) : null,
                             ),
                           ],
                         ),
@@ -423,12 +447,14 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addYear,
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.calendar_month_rounded, color: Colors.white),
-        label: Text('New Session', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
+      floatingActionButton: _canEditAcademicYears
+          ? FloatingActionButton.extended(
+              onPressed: _addYear,
+              backgroundColor: primaryColor,
+              icon: const Icon(Icons.calendar_month_rounded, color: Colors.white),
+              label: Text('New Session', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+            )
+          : null,
     );
   }
 
@@ -490,9 +516,11 @@ class _AcademicYearScreenState extends State<AcademicYearScreen> {
                             child: Text(DateFormat('MMMM').format(DateTime(2024, m))),
                           ))
                       .toList(),
-                  onChanged: (val) {
-                    if (val != null) _updateStartMonth(val);
-                  },
+                  onChanged: _canEditAcademicYears
+                      ? (val) {
+                          if (val != null) _updateStartMonth(val);
+                        }
+                      : null,
                 ),
               ),
             ],

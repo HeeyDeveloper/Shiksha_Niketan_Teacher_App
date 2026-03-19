@@ -1,9 +1,10 @@
+import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app_links/app_links.dart';
-import 'dart:async';
 import 'data/services/notification_service.dart';
 import 'features/calendar/calendar_screen.dart';
 import 'data/repositories/profile_repository.dart';
@@ -11,20 +12,13 @@ import 'data/services/auth_service.dart';
 import 'data/services/access_control_service.dart';
 import 'widgets/app_shell/app_shell.dart';
 import 'core/navigation/app_navigation_provider.dart';
-
-// Cleaned up unused imports listed in report v21
-
-
-
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'dart:async';
 import 'core/constants/app_constants.dart';
-import 'data/services/auth_service.dart';
+import 'core/utils/responsive_util.dart';
 import 'features/auth/splash_screen.dart';
 import 'data/repositories/attendance_repository.dart';
-import 'package:app_links/app_links.dart';
-import 'features/salary/salary_preview_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'widgets/shared/responsive_viewport_frame.dart';
+
 
 
 // Feature 22 removed - Using default client for better Windows compatibility
@@ -100,11 +94,26 @@ void main() {
   });
 }
 
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.touch,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.invertedStylus,
+    PointerDeviceKind.unknown,
+  };
+}
+
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   /// Allows any descendant to toggle theme via MyApp.of(context).toggleTheme()
-  static _MyAppState of(BuildContext context) =>
+  static State<MyApp> of(BuildContext context) =>
       context.findAncestorStateOfType<_MyAppState>()!;
 
   @override
@@ -112,36 +121,21 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode themeMode = ThemeMode.dark; 
 
   @override
   void initState() {
     super.initState();
-    _loadThemePreference();
   }
 
-  Future<void> _loadThemePreference() async {
-    final prefs = await SharedPreferences.getInstance();
-    final isDark = prefs.getBool('is_dark_mode') ?? true;
-    if (mounted) {
-      setState(() => _themeMode = isDark ? ThemeMode.dark : ThemeMode.light);
-    }
-  }
-
-  Future<void> toggleTheme() async {
-    final newMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    setState(() => _themeMode = newMode);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('is_dark_mode', newMode == ThemeMode.dark);
-  }
-
-  bool get isDarkMode => _themeMode == ThemeMode.dark;
+  bool get isDarkMode => themeMode == ThemeMode.dark;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppConstants.schoolName,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _AppScrollBehavior(),
       // Dark Theme
       darkTheme: ThemeData(
         useMaterial3: true,
@@ -150,6 +144,7 @@ class _MyAppState extends State<MyApp> {
           primary: const Color(0xFFF9A825),
           secondary: const Color(0xFF3E2723),
           surface: const Color(0xFF160D0B),
+          onSurface: Colors.white,
           brightness: Brightness.dark,
         ),
         scaffoldBackgroundColor: const Color(0xFF0F0A09),
@@ -173,37 +168,7 @@ class _MyAppState extends State<MyApp> {
           color: const Color(0xFF1A0F0E),
         ),
       ),
-      // Light Theme
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFF9A825),
-          primary: const Color(0xFFE65100),
-          secondary: const Color(0xFF5D4037),
-          surface: const Color(0xFFFFF8E1),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFFAF3E0),
-        textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
-        appBarTheme: AppBarTheme(
-          backgroundColor: const Color(0xFFE65100),
-          foregroundColor: Colors.white,
-          centerTitle: true,
-          titleTextStyle: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        cardTheme: CardThemeData(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          color: Colors.white,
-        ),
-      ),
-      themeMode: _themeMode,
+      themeMode: ThemeMode.dark,
       navigatorKey: navigatorKey,
       routes: {
         '/calendar': (context) => CalendarScreen(),
@@ -226,6 +191,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   String? _error;
   late AppLinks _appLinks;
   StreamSubscription? _linkSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
@@ -233,7 +199,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
     _initDeepLinks();
     _startSplashTimer();
     _checkAuth();
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
       if (mounted) {
         if (data.event == AuthChangeEvent.tokenRefreshed || data.event == AuthChangeEvent.signedIn) {
           // Force clear manual logout flag on any successful auth activity
@@ -262,6 +228,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -319,6 +286,7 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
       // ─────────────────────────────────────────────────────────────────────────
 
       final profile = await ProfileRepository().getProfile(session.user.id);
+      AccessControlService().primeCurrentUserRole(profile.role, session.user.id);
       
       // Feature: Process nightly absents only for admins to avoid RLS spam
       if (profile.role == 'admin') {
@@ -365,8 +333,8 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) return const LoginPage();
 
-    if (_role == 'teacher') return const AppShell(role: 'teacher');
-    return const AppShell(role: 'admin');
+    if (_role != null) return AppShell(role: _role!);
+    return const LoginPage();
   }
 }
 
@@ -415,8 +383,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-
-
   Future<void> _signIn() async {
     setState(() => _loading = true);
     try {
@@ -433,6 +399,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
         await _authService.recordPasswordLoginEvent();
         await AccessControlService().initializePermissions();
+        AccessControlService().primeCurrentUserRole(null, response.session!.user.id);
         
         // Clear manual logout flag since we just logged in successfully
         await _authService.clearManualLogoutFlag();
@@ -471,16 +438,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _handleBiometricLogin() async {
     setState(() => _loading = true);
     try {
-      final success = await _authService.authenticateWithBiometrics();
-      if (!success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Biometric authentication failed or cancelled.')),
-        );
+      final result = await _authService.authenticateWithBiometricsDetailed();
+      if (!result.success && mounted) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result.message ?? 'Biometric authentication failed or cancelled.',
+              ),
+              duration: const Duration(seconds: 5),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
+        final errorStr = e.toString();
+        String message = 'Biometric login error: $errorStr';
+        if (errorStr.contains('No credentials saved')) {
+          message = 'No saved credentials for biometric login. Please log in manually first.';
+        } else if (errorStr.contains('Not available')) {
+          message = 'Biometric authentication is not available on this device or not set up.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Biometric Error: ${e.toString()}')),
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 5),
+          ),
         );
       }
     } finally {
@@ -488,26 +472,45 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
     final secondaryColor = Theme.of(context).colorScheme.secondary;
+    final size = MediaQuery.sizeOf(context);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final horizontalPadding = ResponsiveUtil.pageHorizontalPadding(context);
+    final topAuraSize = ResponsiveUtil.clampDouble(size.width * 0.35, 260, 400);
+    final bottomAuraSize = ResponsiveUtil.clampDouble(size.width * 0.44, 320, 500);
+    final logoSize = ResponsiveUtil.clampDouble(size.width * 0.18, 140, 180);
+    final titleFontSize = ResponsiveUtil.clampDouble(size.width * 0.036, 24, 32);
+    final subtitleFontSize = ResponsiveUtil.clampDouble(size.width * 0.013, 10, 12);
+    final cardWidth = ResponsiveUtil.cardWidth(
+      size.width,
+      horizontalPadding: horizontalPadding,
+      minWidth: 300,
+      maxWidth: 450,
+    );
+    final cardPadding = EdgeInsets.all(
+      ResponsiveUtil.adaptiveValue(
+        size.width,
+        mobile: 24,
+        tablet: 32,
+        desktop: 40,
+      ),
+    );
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF9C3F16),
-              Color(0xFF7B2D0C),
-              Color(0xFF5A1C0B),
-              Color(0xFF3B0F05),
-              Color(0xFF2A0C03),
-            ],
-            stops: [0.0, 0.25, 0.55, 0.8, 1.0],
+            const Color(0xFF2A120D),
+            const Color(0xFF160D0B),
+            const Color(0xFF0F0A09),
+          ],
           ),
         ),
         child: Stack(
@@ -517,8 +520,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             top: -150,
             right: -100,
             child: Container(
-              width: 400,
-              height: 400,
+              width: topAuraSize,
+              height: topAuraSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: secondaryColor.withValues(alpha: 0.15),
@@ -529,8 +532,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             bottom: -150,
             left: -100,
             child: Container(
-              width: 500,
-              height: 500,
+              width: bottomAuraSize,
+              height: bottomAuraSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: primaryColor.withValues(alpha: 0.08),
@@ -538,70 +541,103 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
           // Content
-          Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  24,
+                  horizontalPadding,
+                  24 + keyboardInset,
+                ),
+                child: ResponsiveViewportFrame(
+                  maxWidth: 560,
+                  child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                     // Logo & Header
-                    SizedBox(
-                      width: 180, // Increased from 120
-                      height: 180, // Increased from 120
-                      child: Center(
-                        child: Image.asset(
-                          'assets/logo1.jpg',
-                          height: 180, // Increased from 120
-                          errorBuilder: (_, __, ___) => Icon(Icons.school, size: 120, color: primaryColor),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'SHIKSHA NIKETAN',
-                    style: GoogleFonts.outfit(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: 4,
-                      shadows: [
-                        Shadow(color: primaryColor.withValues(alpha: 0.5), blurRadius: 15),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    'FACULTY ACCESS PORTAL',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.white38,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
+	                    SizedBox(
+	                      width: logoSize,
+	                      height: logoSize,
+	                      child: Center(
+	                        child: Image.asset(
+	                          'assets/logo1.jpg',
+	                          height: logoSize,
+	                          errorBuilder: (_, __, ___) => Icon(
+	                            Icons.school,
+	                            size: ResponsiveUtil.clampDouble(
+	                              logoSize * 0.67,
+	                              96,
+	                              120,
+	                            ),
+	                            color: primaryColor,
+	                          ),
+	                        ),
+	                      ),
+	                    ),
+	                  const SizedBox(height: 32),
+	                  SizedBox(
+	                    width: double.infinity,
+	                    child: FittedBox(
+	                      fit: BoxFit.scaleDown,
+	                      child: Text(
+	                        'SHIKSHA NIKETAN',
+	                        style: GoogleFonts.outfit(
+	                          fontSize: titleFontSize,
+	                          fontWeight: FontWeight.w900,
+	                          color: Colors.white,
+	                          letterSpacing: 4,
+	                          shadows: [
+	                            Shadow(
+	                              color: primaryColor.withValues(alpha: 0.5),
+	                              blurRadius: 15,
+	                            ),
+	                          ],
+	                        ),
+	                      ),
+	                    ),
+	                  ),
+	                  SizedBox(
+	                    width: double.infinity,
+	                    child: FittedBox(
+	                      fit: BoxFit.scaleDown,
+	                      child: Text(
+	                        'FACULTY ACCESS PORTAL',
+	                        style: GoogleFonts.outfit(
+	                          fontSize: subtitleFontSize,
+	                          color: Colors.white38,
+	                          fontWeight: FontWeight.bold,
+	                          letterSpacing: 2,
+	                        ),
+	                      ),
+	                    ),
+	                  ),
                   const SizedBox(height: 48),
                   // Login Card
-                  Container(
-                    width: 450,
-                    padding: const EdgeInsets.all(40),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF160D0B),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(color: primaryColor.withValues(alpha: 0.1)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          blurRadius: 40,
-                          offset: const Offset(0, 20),
-                        ),
-                        BoxShadow(
-                          color: primaryColor.withValues(alpha: 0.03),
-                          blurRadius: 20,
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+	                  ConstrainedBox(
+	                    constraints: BoxConstraints(maxWidth: cardWidth),
+	                    child: Container(
+	                      width: double.infinity,
+	                      padding: cardPadding,
+	                      decoration: BoxDecoration(
+	                        color: const Color(0xFF160D0B),
+	                        borderRadius: BorderRadius.circular(24),
+	                        border: Border.all(color: primaryColor.withValues(alpha: 0.1)),
+	                        boxShadow: [
+	                          BoxShadow(
+	                            color: Colors.black.withValues(alpha: 0.3),
+	                            blurRadius: 40,
+	                            offset: const Offset(0, 20),
+	                          ),
+	                          BoxShadow(
+	                            color: primaryColor.withValues(alpha: 0.03),
+	                            blurRadius: 20,
+	                          ),
+	                        ],
+	                      ),
+	                      child: Column(
+	                      crossAxisAlignment: CrossAxisAlignment.start,
+	                      children: [
                          Text(
                            'Authentication',
                            style: GoogleFonts.outfit(
@@ -611,66 +647,66 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                            ),
                          ),
                          const SizedBox(height: 8),
-                         Text(
-                           'Provide your institutional credentials',
-                           style: GoogleFonts.outfit(
-                             fontSize: 14,
-                             color: Colors.white38,
-                           ),
-                         ),
-                        const SizedBox(height: 40),
-                        TextFormField(
-                          controller: _emailController,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: InputDecoration(
-                            labelText: 'Authorized Email',
-                            labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
-                            prefixIcon: Icon(Icons.alternate_email_rounded, color: primaryColor.withValues(alpha: 0.7)),
-                            filled: true,
-                            fillColor: Colors.black.withValues(alpha: 0.2),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(color: primaryColor.withValues(alpha: 0.5), width: 2),
+                          Text(
+                            'Provide your institutional credentials',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              color: Colors.white38,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                           TextFormField(
-                             controller: _passwordController,
-                             obscureText: _obscurePassword,
-                             style: const TextStyle(color: Colors.white),
-                             decoration: InputDecoration(
-                               labelText: 'Security Key',
+                        const SizedBox(height: 40),
+                          TextFormField(
+                            controller: _emailController,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                               labelText: 'Authorized Email',
                                labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
-                               prefixIcon: Icon(Icons.key_rounded, color: primaryColor.withValues(alpha: 0.7)),
+                               prefixIcon: Icon(Icons.alternate_email_rounded, color: primaryColor.withValues(alpha: 0.7)),
+                               filled: true,
+                               fillColor: Colors.black.withValues(alpha: 0.2),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide.none,
+                            ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                 borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+                               ),
+                             focusedBorder: OutlineInputBorder(
+                               borderRadius: BorderRadius.circular(20),
+                               borderSide: BorderSide(color: primaryColor.withValues(alpha: 0.5), width: 2),
+                             ),
+                           ),
+                         ),
+                        const SizedBox(height: 24),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: InputDecoration(
+                                labelText: 'Security Key',
+                                labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+                                prefixIcon: Icon(Icons.key_rounded, color: primaryColor.withValues(alpha: 0.7)),
                                suffixIcon: IconButton(
                                  icon: Icon(
                                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                   color: Colors.white38,
-                                   size: 20,
+                                   color: Colors.white24,
+                                   size: 18,
                                  ),
                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                ),
                                filled: true,
                                fillColor: Colors.black.withValues(alpha: 0.2),
                                border: OutlineInputBorder(
-                                 borderRadius: BorderRadius.circular(16),
+                                 borderRadius: BorderRadius.circular(20),
                                  borderSide: BorderSide.none,
                                ),
                                enabledBorder: OutlineInputBorder(
-                                 borderRadius: BorderRadius.circular(16),
+                                 borderRadius: BorderRadius.circular(20),
                                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
                                ),
                                focusedBorder: OutlineInputBorder(
-                                 borderRadius: BorderRadius.circular(16),
+                                 borderRadius: BorderRadius.circular(20),
                                  borderSide: BorderSide(color: primaryColor.withValues(alpha: 0.5), width: 2),
                                ),
                              ),
@@ -703,7 +739,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     backgroundColor: primaryColor,
                                     foregroundColor: Colors.black,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
                                     elevation: 8,
                                     shadowColor: primaryColor.withValues(alpha: 0.4),
@@ -714,10 +750,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           width: 24,
                                           child: CircularProgressIndicator(color: Colors.black, strokeWidth: 3),
                                         )
-                                      : Text(
-                                          'ACCESS PORTAL',
-                                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5),
-                                        ),
+	                                      : FittedBox(
+	                                          fit: BoxFit.scaleDown,
+	                                          child: Text(
+	                                            'ACCESS PORTAL',
+	                                            style: GoogleFonts.outfit(
+	                                              fontSize: 16,
+	                                              fontWeight: FontWeight.w900,
+	                                              letterSpacing: 1.5,
+	                                            ),
+	                                          ),
+	                                        ),
                                 ),
                               ),
                             ),
@@ -728,7 +771,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 width: 60,
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.05),
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(20),
                                   border: Border.all(color: primaryColor.withValues(alpha: 0.1)),
                                 ),
                                 child: IconButton(
@@ -745,36 +788,39 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             onPressed: () async {
                               setState(() => _loading = true);
                               await _authService.systemReset();
-                              if (mounted) {
-                                setState(() => _loading = false);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('App cache cleared. System reset complete.')),
-                                );
-                              }
+                              if (!context.mounted) return;
+                              setState(() => _loading = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('App cache cleared. System reset complete.')),
+                              );
                             },
                             icon: const Icon(Icons.restart_alt_rounded, size: 16, color: Colors.white24),
                             label: const Text('Clear App Cache & Reset', style: TextStyle(color: Colors.white24, fontSize: 11)),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+	                      ],
+	                    ),
+	                  ),
+	                  ),
                   const SizedBox(height: 48),
-                  Text(
-                    '© 2026 SHIKSHA NIKETAN • SECURE ENVIRONMENT',
-                    style: GoogleFonts.outfit(
+	                  Text(
+	                    '© 2026 SHIKSHA NIKETAN • SECURE ENVIRONMENT',
+	                    textAlign: TextAlign.center,
+	                    style: GoogleFonts.outfit(
                       fontSize: 10,
                       color: Colors.white12,
                       letterSpacing: 1,
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
+	                ],
+	              ),
+	            ),
+	          ),
+	        ),
+	      ),
+	        ],
+	      ),
+	    ),
     );
   }
 }

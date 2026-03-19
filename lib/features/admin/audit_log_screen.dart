@@ -1,3 +1,5 @@
+// ignore_for_file: unused_field, unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -5,6 +7,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/pdf_service.dart';
 import '../../data/services/export_service.dart';
+import '../../core/utils/responsive_util.dart';
+import '../../data/services/access_control_service.dart';
 
 class AuditLogScreen extends StatefulWidget {
   final bool showAppBar;
@@ -16,10 +20,16 @@ class AuditLogScreen extends StatefulWidget {
 
 class _AuditLogScreenState extends State<AuditLogScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   String? _selectedAction;
   String? _selectedModule;
   final List<String> _actions = ['INSERT', 'UPDATE', 'DELETE'];
+  List<String> _modules = [];
   int _refreshKey = 0;
+  bool _loadingModules = false;
+
+  bool get _canDeleteFinanceInsights =>
+      _access.currentUserCanDelete('Finance & Insights');
 
   @override
   void initState() {
@@ -28,6 +38,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _cleanupOldLogs() async {
+    if (!_canDeleteFinanceInsights) {
+      _fetchModules();
+      return;
+    }
     try {
       final ninetyDaysAgo = DateTime.now().subtract(const Duration(days: 90)).toIso8601String();
       await _supabase.from('audit_logs')
@@ -36,6 +50,28 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       debugPrint('Cleanup: Old audit logs deleted');
     } catch (e) {
       debugPrint('Cleanup error: $e');
+    }
+    _fetchModules();
+  }
+
+  Future<void> _fetchModules() async {
+    setState(() => _loadingModules = true);
+    try {
+      final data = await _supabase.from('audit_logs').select('module_name');
+      final modules = (data as List)
+          .map((l) => l['module_name'].toString())
+          .toSet()
+          .toList()
+          ..sort();
+      if (mounted) {
+        setState(() {
+          _modules = modules;
+          _loadingModules = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching modules: $e');
+      if (mounted) setState(() => _loadingModules = false);
     }
   }
 
@@ -61,29 +97,41 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               Row(
                 children: [
                   const Icon(Icons.security_rounded, color: Colors.white70),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Institutional Transaction Logs',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Institutional Transaction Logs',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white, 
+                        fontSize: ResponsiveUtil.isMobile(context) ? 14 : 16, 
+                        fontWeight: FontWeight.w500
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const Spacer(),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: 'Download PDF',
                         onPressed: () => _exportAuditReport(context),
-                        icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
+                        icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 20),
                       ),
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: 'Download CSV',
                         onPressed: () => _exportAuditCsv(context),
-                        icon: const Icon(Icons.file_download_rounded, color: Colors.white),
+                        icon: const Icon(Icons.file_download_rounded, color: Colors.white, size: 20),
                       ),
-                      IconButton(
-                        tooltip: 'Clear All Logs',
-                        onPressed: () => _clearAllLogs(context),
-                        icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent),
-                      ),
+                      if (_canDeleteFinanceInsights)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Clear All Logs',
+                          onPressed: () => _clearAllLogs(context),
+                          icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 20),
+                        ),
                     ],
                   ),
                 ],
@@ -99,29 +147,18 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              // We'll show module chips if logs exist
-              StreamBuilder(
-                stream: _supabase.from('audit_logs').stream(primaryKey: ['id']),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const SizedBox.shrink();
-                  final modules = (snapshot.data as List)
-                      .map((l) => l['module_name'].toString())
-                      .toSet()
-                      .toList()
-                      ..sort();
-                  if (modules.isEmpty) return const SizedBox.shrink();
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _filterChip(null, 'All Modules', isAction: false),
-                        ...modules.map((m) => _filterChip(m, m.replaceAll('_', ' '), isAction: false)),
-                      ],
-                    ),
-                  );
-                },
-              ),
+              if (_modules.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _filterChip(null, 'All Modules', isAction: false),
+                      ..._modules.map((m) => _filterChip(m, m.replaceAll('_', ' '), isAction: false)),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Center(
                 child: Text('⚠ Audit logs auto-delete after 3 months',
@@ -133,7 +170,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         Expanded(
           child: StreamBuilder(
             key: ValueKey('audit_stream_$_refreshKey'),
-            stream: _supabase.from('audit_logs').stream(primaryKey: ['id']),
+            stream: _supabase.from('audit_logs')
+                .stream(primaryKey: ['id'])
+                .order('timestamp', ascending: false)
+                .limit(50),
             builder: (context, snapshot) {
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: Colors.orangeAccent));
               
@@ -209,12 +249,13 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                                     style: GoogleFonts.outfit(color: Colors.white24, fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(width: 12),
-                                  IconButton(
-                                    constraints: const BoxConstraints(),
-                                    padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
-                                    onPressed: () => _confirmDeleteLog(context, log),
-                                  ),
+                                  if (_canDeleteFinanceInsights)
+                                    IconButton(
+                                      constraints: const BoxConstraints(),
+                                      padding: EdgeInsets.zero,
+                                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                                      onPressed: () => _confirmDeleteLog(context, log),
+                                    ),
                                 ],
                               ),
                             ],
@@ -273,11 +314,12 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
         title: Text('Security & Audit', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.orangeAccent)),
         iconTheme: const IconThemeData(color: Colors.orangeAccent),
         actions: [
-          TextButton.icon(
-            onPressed: () => _clearAllLogs(context),
-            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 20),
-            label: Text('Clear All', style: GoogleFonts.outfit(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-          ),
+          if (_canDeleteFinanceInsights)
+            TextButton.icon(
+              onPressed: () => _clearAllLogs(context),
+              icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 20),
+              label: Text('Clear All', style: GoogleFonts.outfit(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            ),
           const SizedBox(width: 8),
         ],
       ),
@@ -316,6 +358,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _clearAllLogs(BuildContext context) async {
+    if (!_canDeleteFinanceInsights) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -368,6 +411,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _confirmDeleteLog(BuildContext context, Map<String, dynamic> log) async {
+    if (!_canDeleteFinanceInsights) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

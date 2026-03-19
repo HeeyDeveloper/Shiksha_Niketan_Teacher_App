@@ -1,6 +1,10 @@
+// ignore_for_file: deprecated_member_use
+
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/utils/responsive_util.dart';
+import '../../widgets/shared/responsive_viewport_frame.dart';
 
 class Enterprise3DSplashUI extends StatefulWidget {
   final String? error;
@@ -54,9 +58,16 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
 
     // Responsive scaling factor
     final base = min(size.width, size.height);
-    final logoSize = base * 0.35; // Increased from 0.22
-    final titleSize = base * 0.06;
-    final taglineSize = base * 0.032;
+    final logoSize = ResponsiveUtil.clampDouble(base * 0.35, 140, 260);
+    final titleSize = ResponsiveUtil.clampDouble(base * 0.06, 28, 56);
+    final taglineSize = ResponsiveUtil.clampDouble(base * 0.032, 14, 24);
+    final horizontalPadding = ResponsiveUtil.pageHorizontalPadding(
+      context,
+      mobile: 24,
+      tablet: 32,
+      desktop: 40,
+      largeDesktop: 48,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0A09),
@@ -138,10 +149,18 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
               Positioned.fill(child: ParticleLayer(depth: base * 0.03)),
 
               /// Center Content
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: 24,
+                    ),
+                    child: ResponsiveViewportFrame(
+                      maxWidth: 720,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                     /// 3D Logo Section
                     AnimatedBuilder(
                       animation: Listenable.merge([_pulseController, _entranceController]),
@@ -229,25 +248,33 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                       },
                     ),
 
-                    SizedBox(height: base * 0.05),
+	                    SizedBox(height: ResponsiveUtil.clampDouble(base * 0.05, 24, 40)),
 
                     /// Title
-                    Text(
-                      "SHIKSHA NIKETAN",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.outfit(
-                        fontSize: titleSize,
-                        letterSpacing: 4,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white.withValues(alpha: 0.95),
-                      ),
-                    ),
+	                    SizedBox(
+	                      width: double.infinity,
+	                      child: FittedBox(
+	                        fit: BoxFit.scaleDown,
+	                        child: Text(
+	                          "SHIKSHA NIKETAN",
+	                          textAlign: TextAlign.center,
+	                          style: GoogleFonts.outfit(
+	                            fontSize: titleSize,
+	                            letterSpacing: 4,
+	                            fontWeight: FontWeight.w900,
+	                            color: Colors.white.withValues(alpha: 0.95),
+	                          ),
+	                        ),
+	                      ),
+	                    ),
 
-                    SizedBox(height: base * 0.02),
+	                    SizedBox(height: ResponsiveUtil.clampDouble(base * 0.02, 12, 24)),
 
                     /// Tagline
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: base * 0.1),
+	                      padding: EdgeInsets.symmetric(
+	                        horizontal: ResponsiveUtil.clampDouble(base * 0.1, 16, 72),
+	                      ),
                       child: Text(
                         "Building Foundations for a Brighter Future",
                         textAlign: TextAlign.center,
@@ -297,9 +324,12 @@ class _Enterprise3DSplashUIState extends State<Enterprise3DSplashUI>
                         ),
                       ),
                     ],
-                  ],
-                ),
-              ),
+	                        ],
+	                      ),
+	                    ),
+	                  ),
+	                ),
+	              ),
 
               /// Front Particle Layer
               Positioned.fill(child: ParticleLayer(depth: base * 0.06)),

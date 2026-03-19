@@ -1,3 +1,6 @@
+// ignore_for_file: unused_element
+
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -5,15 +8,13 @@ import '../../core/utils/stream_resilience.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/repositories/audit_log_repository.dart';
-import '../admin/charges_panel_screen.dart';
 import '../../data/services/pdf_service.dart';
 import '../../data/services/export_service.dart';
 import 'package:rxdart/rxdart.dart';
 import '../../data/services/whatsapp_service.dart';
-import '../admin/billing_settings_screen.dart';
 import '../../core/constants/app_constants.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/app_navigation_provider.dart';
+import '../../data/services/access_control_service.dart';
 
 class FeeManagementScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -27,23 +28,80 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
   final _supabase = Supabase.instance.client;
   final _pdfService = PdfService();
   final _whatsappService = WhatsAppService();
+  final _access = AccessControlService();
   bool _isProcessing = false;
   final Map<String, Map<String, dynamic>> _studentCache = {};
+  final Set<String> _pendingStudentIds = {};
+  late final Stream<List<Map<String, dynamic>>> _recordsStream;
+  StreamSubscription<List<Map<String, dynamic>>>? _recordsSubscription;
   
   bool _isSearching = false;
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
+  bool get _canEditFeeManagement =>
+      _access.currentUserCanEdit('Students') ||
+      _access.currentUserCanEdit('Staff Finances');
+
+  bool get _canDeleteFeeManagement =>
+      _access.currentUserCanDelete('Students') ||
+      _access.currentUserCanDelete('Staff Finances');
+
+  @override
+  void initState() {
+    super.initState();
+    _recordsStream = Rx.combineLatest2(
+      StreamResilience.resilientStream(
+        () => _supabase
+            .from('fee_invoices')
+            .stream(primaryKey: ['id'])
+            .order('created_at', ascending: false)
+            .limit(50),
+        debugLabel: 'FeeInvoices',
+      ),
+      StreamResilience.resilientStream(
+        () => _supabase
+            .from('fee_payments')
+            .stream(primaryKey: ['id'])
+            .order('payment_date', ascending: false)
+            .limit(50),
+        debugLabel: 'FeePayments',
+      ),
+      (List<Map<String, dynamic>> invoices, List<Map<String, dynamic>> payments) {
+        return <Map<String, dynamic>>[
+          ...invoices.map((i) => {...i, '_itemType': 'invoice'}),
+          ...payments.map((p) => {...p, '_itemType': 'payment'}),
+        ];
+      },
+    ).asBroadcastStream();
+
+    _recordsSubscription = _recordsStream.listen((data) {
+      final allStudentIds = data
+          .map((e) => e['student_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+      if (allStudentIds.isNotEmpty) {
+        unawaited(_fetchMissingStudents(allStudentIds));
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _recordsSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _fetchMissingStudents(List<String> studentIds) async {
-    final missingIds = studentIds.where((id) => !_studentCache.containsKey(id)).toList();
+    final missingIds = studentIds
+        .toSet()
+        .where((id) => !_studentCache.containsKey(id) && !_pendingStudentIds.contains(id))
+        .toList();
     if (missingIds.isEmpty) return;
 
+    _pendingStudentIds.addAll(missingIds);
     try {
       final data = await _supabase
           .from('students')
@@ -70,10 +128,13 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
       }
     } catch (e) {
       debugPrint('Error fetching student details: $e');
+    } finally {
+      _pendingStudentIds.removeAll(missingIds);
     }
   }
 
   Future<void> _sendBulkReminders() async {
+    if (!_canEditFeeManagement) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -117,7 +178,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
         
         // Fetch current month's invoices for the breakdown
         final invoicesForMonth = await _supabase.from('fee_invoices')
-            .select('*')
+            .select('id, student_id, total_amount, due_amount, remarks, fee_type, month_year')
             .eq('student_id', student['id'])
             .eq('month_year', monthStr);
 
@@ -185,6 +246,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
   }
 
   Future<void> _sendBulkMonthlyStatements() async {
+    if (!_canEditFeeManagement) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -211,8 +273,8 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
       final monthLabel = DateFormat('MMMM yyyy').format(now);
 
       // 1. Fetch all invoices and payments for the current month
-      final invoices = await _supabase.from('fee_invoices').select('*').eq('month_year', monthStr);
-      final payments = await _supabase.from('fee_payments').select('*').gte('payment_date', monthStr).lt('payment_date', DateFormat('yyyy-MM-dd').format(DateTime(now.year, now.month + 1, 1)));
+      final invoices = await _supabase.from('fee_invoices').select('id, student_id, total_amount, due_amount, remarks, fee_type, month_year').eq('month_year', monthStr);
+      final payments = await _supabase.from('fee_payments').select('id, student_id, amount_paid, payment_mode, description, payment_date').gte('payment_date', monthStr).lt('payment_date', DateFormat('yyyy-MM-dd').format(DateTime(now.year, now.month + 1, 1)));
 
       final allData = [
         ...invoices.map((i) => {...i, '_itemType': 'invoice'}),
@@ -233,7 +295,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
 
       // 3. Process each student
       int sentCount = 0;
-      final settings = await _supabase.from('school_settings').select().single();
+      final settings = await _supabase.from('school_settings').select('school_name').single();
       final schoolName = settings['school_name'] ?? 'Shiksha Niketan School';
 
       for (var entry in studentsToProcess.entries) {
@@ -326,18 +388,11 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
               bottomRight: Radius.circular(24),
             ),
           ),
-          child: Row(
-            children: [
-              if (!_isSearching) ...[
-                const Icon(Icons.receipt_long_rounded, color: Colors.white70),
-                const SizedBox(width: 12),
-                Text(
-                  'Institutional Billing Records',
-                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-              ] else 
-                Expanded(
-                  child: Container(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompactHeader = constraints.maxWidth < 520;
+
+              Widget searchField() => Container(
                     height: 40,
                     decoration: BoxDecoration(
                       color: Colors.black12,
@@ -366,61 +421,97 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
                       ),
                       onChanged: (val) => setState(() => _searchQuery = val),
                     ),
+                  );
+
+              List<Widget> actionButtons() => [
+                    if (!_isSearching)
+                      IconButton(
+                        onPressed: () => setState(() => _isSearching = true),
+                        icon: const Icon(Icons.search_rounded, color: Colors.white),
+                        tooltip: 'Search Records',
+                      ),
+                    IconButton(
+                      onPressed: _canEditFeeManagement
+                          ? () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.billingSettings)
+                          : null,
+                      icon: const Icon(Icons.settings_suggest_rounded, color: Colors.white70),
+                      tooltip: 'App Automation & Fine Settings',
+                    ),
+                    IconButton(
+                      onPressed: (!_canEditFeeManagement || _isProcessing)
+                          ? null
+                          : _sendBulkMonthlyStatements,
+                      icon: _isProcessing
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.forward_to_inbox_rounded, color: Colors.white),
+                      tooltip: 'Bulk Share Monthly Statements',
+                    ),
+                    IconButton(
+                      onPressed: _exportFees,
+                      icon: const Icon(Icons.file_download_rounded, color: Colors.white),
+                    ),
+                  ];
+
+              if (!isCompactHeader) {
+                return Row(
+                  children: [
+                    if (!_isSearching) ...[
+                      const Icon(Icons.receipt_long_rounded, color: Colors.white70),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Institutional Billing Records',
+                        style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                      ),
+                    ] else
+                      Expanded(child: searchField()),
+                    const Spacer(),
+                    ...actionButtons(),
+                  ],
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!_isSearching)
+                    Row(
+                      children: [
+                        const Icon(Icons.receipt_long_rounded, color: Colors.white70),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Institutional Billing Records',
+                            style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    searchField(),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: actionButtons(),
+                    ),
                   ),
-                ),
-              const Spacer(),
-              if (!_isSearching)
-                IconButton(
-                  onPressed: () => setState(() => _isSearching = true),
-                  icon: const Icon(Icons.search_rounded, color: Colors.white),
-                  tooltip: 'Search Records',
-                ),
-              IconButton(
-                onPressed: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.billingSettings),
-                icon: const Icon(Icons.settings_suggest_rounded, color: Colors.white70),
-                tooltip: 'App Automation & Fine Settings',
-              ),
-              IconButton(
-                onPressed: _isProcessing ? null : _sendBulkMonthlyStatements,
-                icon: _isProcessing
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.forward_to_inbox_rounded, color: Colors.white),
-                tooltip: 'Bulk Share Monthly Statements',
-              ),
-              IconButton(
-                onPressed: _exportFees,
-                icon: const Icon(Icons.file_download_rounded, color: Colors.white),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: Rx.combineLatest2(
-              StreamResilience.resilientStream(
-                () => _supabase.from('fee_invoices').stream(primaryKey: ['id']).order('created_at', ascending: false),
-                debugLabel: 'FeeInvoices',
-              ),
-              StreamResilience.resilientStream(
-                () => _supabase.from('fee_payments').stream(primaryKey: ['id']).order('payment_date', ascending: false),
-                debugLabel: 'FeePayments',
-              ),
-              (List<Map<String, dynamic>> invoices, List<Map<String, dynamic>> payments) {
-                final List<Map<String, dynamic>> combined = [
-                  ...invoices.map((i) => {...i, '_itemType': 'invoice'}),
-                  ...payments.map((p) => {...p, '_itemType': 'payment'}),
-                ];
-                return combined;
-              },
-            ),
+            stream: _recordsStream,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
               final data = snapshot.data ?? [];
-              
-              final allStudentIds = data.map((e) => e['student_id'].toString()).toSet().toList();
-              _fetchMissingStudents(allStudentIds);
 
               if (data.isEmpty) {
                 return Center(
@@ -487,8 +578,11 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
                         double totalBilled = 0;
                         double totalPaid = 0;
                         for (var it in items) {
-                          if (it['_itemType'] == 'invoice') totalBilled += (it['total_amount'] as num).toDouble();
-                          else totalPaid += (it['amount_paid'] as num).toDouble();
+                          if (it['_itemType'] == 'invoice') {
+                            totalBilled += (it['total_amount'] as num).toDouble();
+                          } else {
+                            totalPaid += (it['amount_paid'] as num).toDouble();
+                          }
                         }
 
                         // Group transactions by month for the expansion view
@@ -556,26 +650,27 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
                                           const SizedBox(height: 12),
                                         ],
                                       );
-                                    }).toList(),
+                                    }),
                                     const SizedBox(height: 8),
-                                    ElevatedButton.icon(
-                                      onPressed: () => _sendWhatsAppStatement(
-                                        studentName: name,
-                                        admissionNo: admNo,
-                                        month: DateFormat('MMMM yyyy').format(DateTime.now()),
-                                        group: items,
-                                        netBalance: liveBalance,
-                                        studentData: stData,
+                                    if (_canEditFeeManagement)
+                                      ElevatedButton.icon(
+                                        onPressed: () => _sendWhatsAppStatement(
+                                          studentName: name,
+                                          admissionNo: admNo,
+                                          month: DateFormat('MMMM yyyy').format(DateTime.now()),
+                                          group: items,
+                                          netBalance: liveBalance,
+                                          studentData: stData,
+                                        ),
+                                        icon: const Icon(Icons.share_rounded, size: 18),
+                                        label: const Text('Share Fee Statement'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF25D366),
+                                          foregroundColor: Colors.white,
+                                          minimumSize: const Size(double.infinity, 45),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
                                       ),
-                                      icon: const Icon(Icons.share_rounded, size: 18),
-                                      label: const Text('Share Fee Statement'),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF25D366),
-                                        foregroundColor: Colors.white,
-                                        minimumSize: const Size(double.infinity, 45),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),
@@ -660,7 +755,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${item['fee_type']?.toString().toUpperCase() ?? 'FEE'}',
+                  item['fee_type']?.toString().toUpperCase() ?? 'FEE',
                   style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 if (item['remarks'] != null)
@@ -673,11 +768,12 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
             style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
           ),
           const SizedBox(width: 8),
-          _buildMiniAction(
-            icon: Icons.delete_outline_rounded,
-            color: Colors.redAccent.withValues(alpha: 0.7),
-            onTap: () => _deleteInvoice(item),
-          ),
+          if (_canDeleteFeeManagement)
+            _buildMiniAction(
+              icon: Icons.delete_outline_rounded,
+              color: Colors.redAccent.withValues(alpha: 0.7),
+              onTap: () => _deleteInvoice(item),
+            ),
         ],
       ),
     );
@@ -720,6 +816,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
     required double netBalance,
     required Map<String, dynamic>? studentData,
   }) async {
+    if (!_canEditFeeManagement) return;
     try {
       setState(() => _isProcessing = true);
       
@@ -727,7 +824,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
       final totalBilled = netBalance + totalPaid;
       
       // 1. Generate PDF on the fly
-      final settings = await _supabase.from('school_settings').select().single();
+      final settings = await _supabase.from('school_settings').select('school_name').single();
       final schoolName = settings['school_name'] ?? 'Shiksha Niketan School';
       
       final pdfFile = await _pdfService.generateFeeReceipt(
@@ -779,6 +876,7 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
   }
 
   Future<void> _deleteInvoice(Map<String, dynamic> item) async {
+    if (!_canDeleteFeeManagement) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -827,8 +925,10 @@ class _FeeManagementScreenState extends ConsumerState<FeeManagementScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Generating comprehensive ledger...')));
 
       // 1. Fetch Invoices and Payments with fully expanded student relationships
-      final invoicesData = await _supabase.from('fee_invoices').select('*, students(full_name, father_name, parents(parent_name), student_academic_records(class_name))');
-      final paymentsData = await _supabase.from('fee_payments').select('*, students(full_name, father_name, parents(parent_name), student_academic_records(class_name))');
+      final invoicesData = await _supabase.from('fee_invoices')
+          .select('id, student_id, total_amount, status, month_year, fee_type, remarks, students(full_name, father_name, parents(parent_name), student_academic_records(class_name))');
+      final paymentsData = await _supabase.from('fee_payments')
+          .select('id, student_id, amount_paid, payment_date, payment_mode, description, students(full_name, father_name, parents(parent_name), student_academic_records(class_name))');
       
       final invoices = List<Map<String, dynamic>>.from(invoicesData);
       final payments = List<Map<String, dynamic>>.from(paymentsData);

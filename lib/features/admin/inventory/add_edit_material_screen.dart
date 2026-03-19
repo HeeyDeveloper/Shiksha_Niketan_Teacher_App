@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/navigation/app_navigation_provider.dart';
+import '../../../core/utils/responsive_util.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/material_model.dart' as model;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -148,20 +149,26 @@ class _AddEditMaterialScreenState extends ConsumerState<AddEditMaterialScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               Center(
-                child: Container(
-                  width: 600,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF231612),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+                    return ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth < 600 ? constraints.maxWidth : 600,
+                      ),
+                      child: Container(
+                        padding: EdgeInsets.all(compact ? 16 : 24),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF231612),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                          _buildTextField(_nameCtrl, 'Material Name (e.g. Size 24 Regular Uniform)', isRequired: true),
                          const SizedBox(height: 16),
                          _isCategoriesLoading ? const CircularProgressIndicator() :
@@ -197,20 +204,41 @@ class _AddEditMaterialScreenState extends ConsumerState<AddEditMaterialScreen> {
                          const SizedBox(height: 16),
                          Text('Inventory Tracking', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                          const SizedBox(height: 16),
-                         Row(
-                           children: [
-                             Expanded(
-                               child: _buildTextField(_qtyCtrl, 'Initial Quantity', 
-                                  isNumber: true, 
-                                  isRequired: true, 
-                                  enabled: !isEdit // Only editable on creation, otherwise use Adjust button
-                               ),
-                             ),
-                             const SizedBox(width: 16),
-                             Expanded(
-                               child: _buildTextField(_reorderCtrl, 'Low Stock Alert Level', isNumber: true, isRequired: true),
-                             ),
-                           ],
+                         LayoutBuilder(
+                           builder: (context, innerConstraints) {
+                             final compactRow = innerConstraints.maxWidth < 420;
+                             final quantityField = _buildTextField(
+                               _qtyCtrl,
+                               'Initial Quantity',
+                               isNumber: true,
+                               isRequired: true,
+                               enabled: !isEdit,
+                             );
+                             final reorderField = _buildTextField(
+                               _reorderCtrl,
+                               'Low Stock Alert Level',
+                               isNumber: true,
+                               isRequired: true,
+                             );
+
+                             if (compactRow) {
+                               return Column(
+                                 children: [
+                                   quantityField,
+                                   const SizedBox(height: 16),
+                                   reorderField,
+                                 ],
+                               );
+                             }
+
+                             return Row(
+                               children: [
+                                 Expanded(child: quantityField),
+                                 const SizedBox(width: 16),
+                                 Expanded(child: reorderField),
+                               ],
+                             );
+                           },
                          ),
                          const SizedBox(height: 32),
                          SizedBox(
@@ -228,9 +256,12 @@ class _AddEditMaterialScreenState extends ConsumerState<AddEditMaterialScreen> {
                                 : Text('Save Material', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
                            ),
                          )
-                      ],
-                    ),
-                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],

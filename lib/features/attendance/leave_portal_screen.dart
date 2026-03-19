@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../data/repositories/leave_repository.dart';
 import '../../data/models/leave_balance_model.dart';
 import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/utils/responsive_util.dart';
 
 class LeavePortalScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -91,9 +92,13 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                 onPressed: () => ref.read(appNavigationProvider.notifier).goBack(),
               ),
               const SizedBox(width: 8),
-              Text(
-                'My Leave Portal', 
-                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+              Expanded(
+                child: Text(
+                  'My Leave Portal', 
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -109,8 +114,8 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                 ? const Center(child: CircularProgressIndicator(color: Colors.orangeAccent))
                 : _balances.isEmpty 
                     ? _buildEmptyState()
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                      : SingleChildScrollView(
+                        padding: EdgeInsets.all(ResponsiveUtil.pageHorizontalPadding(context)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -153,83 +158,109 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
   }
 
   Widget _buildBalanceGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.4,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: _balances.length,
-      itemBuilder: (context, index) {
-        final bal = _balances[index];
-        final isSelected = _selectedTypeId == bal.id;
-        final color = _getColorForType(bal.leaveType);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final crossAxisCount = ResponsiveUtil.adaptiveGridCount(
+          width,
+          minTileWidth: ResponsiveUtil.isUltraCompactWidth(width) ? 120 : 170,
+          minCount: 1,
+          maxCount: 2,
+        );
+        final childAspectRatio = ResponsiveUtil.adaptiveCardAspectRatio(
+          width,
+          crossAxisCount: crossAxisCount,
+          spacing: 16,
+          minHeight: ResponsiveUtil.isUltraCompactWidth(width) ? 116 : 130,
+          minRatio: 1.0,
+          maxRatio: 1.4,
+        );
 
-        return GestureDetector(
-          onTap: () => setState(() => _selectedTypeId = bal.id),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: !isSelected ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF3A1204),
-                  Color(0xFF4B230D),
-                ],
-              ) : null,
-              color: isSelected ? color.withValues(alpha: 0.15) : null,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected ? color : Colors.white.withValues(alpha: 0.05), 
-                width: 2
-              ),
-              boxShadow: isSelected ? null : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  bal.leaveType.toUpperCase(), 
-                  style: GoogleFonts.outfit(
-                    fontSize: 12, 
-                    fontWeight: FontWeight.bold, 
-                    color: isSelected ? color : Colors.white70
-                  )
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${bal.currentBalance}', 
-                      style: GoogleFonts.outfit(
-                        fontSize: 24, 
-                        fontWeight: FontWeight.bold, 
-                        color: isSelected ? color : Colors.white
-                      )
-                    ),
-                    Text(
-                      'Usable Days', 
-                      style: GoogleFonts.outfit(
-                        fontSize: 10, 
-                        color: isSelected ? color.withValues(alpha: 0.8) : Colors.white38
-                      )
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            childAspectRatio: childAspectRatio,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+          ),
+          itemCount: _balances.length,
+          itemBuilder: (context, index) {
+            final bal = _balances[index];
+            final isSelected = _selectedTypeId == bal.id;
+            final color = _getColorForType(bal.leaveType);
+
+            return GestureDetector(
+              onTap: () => setState(() => _selectedTypeId = bal.id),
+              child: Container(
+                padding: EdgeInsets.all(ResponsiveUtil.isUltraCompactWidth(width) ? 12 : 16),
+                decoration: BoxDecoration(
+                  gradient: !isSelected ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF3A1204),
+                      Color(0xFF4B230D),
+                    ],
+                  ) : null,
+                  color: isSelected ? color.withValues(alpha: 0.15) : null,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isSelected ? color : Colors.white.withValues(alpha: 0.05), 
+                    width: 2
+                  ),
+                  boxShadow: isSelected ? null : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      bal.leaveType.toUpperCase(), 
+                      style: GoogleFonts.outfit(
+                        fontSize: ResponsiveUtil.isUltraCompactWidth(width) ? 11 : 12, 
+                        fontWeight: FontWeight.bold, 
+                        color: isSelected ? color : Colors.white70
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${bal.currentBalance}', 
+                            style: GoogleFonts.outfit(
+                              fontSize: ResponsiveUtil.isUltraCompactWidth(width) ? 20 : 24, 
+                              fontWeight: FontWeight.bold, 
+                              color: isSelected ? color : Colors.white
+                            )
+                          ),
+                        ),
+                        Text(
+                          'Usable Days', 
+                          style: GoogleFonts.outfit(
+                            fontSize: 10, 
+                            color: isSelected ? color.withValues(alpha: 0.8) : Colors.white38
+                          )
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -296,6 +327,8 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    minLeadingWidth: 20,
+                    horizontalTitleGap: 8,
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -316,13 +349,16 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                       DateFormat('dd MMM yyyy').format(DateTime.parse(log['created_at'])), 
                       style: GoogleFonts.outfit(fontSize: 11, color: Colors.white60)
                     ),
-                    trailing: Text(
-                      '${isCredit ? "+" : "-"}${log['amount']}', 
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold, 
-                        color: isCredit ? Colors.greenAccent : Colors.redAccent,
-                        fontSize: 16,
-                      )
+                    trailing: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${isCredit ? "+" : "-"}${log['amount']}', 
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.bold, 
+                          color: isCredit ? Colors.greenAccent : Colors.redAccent,
+                          fontSize: 16,
+                        )
+                      ),
                     ),
                   ),
                 );
@@ -342,14 +378,15 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: (isRestricted ? Colors.orange : Colors.green).withValues(alpha: 0.3)),
       ),
-      child: Row(
-        children: [
-          Icon(isRestricted ? Icons.lock_clock_rounded : Icons.check_circle_rounded, color: isRestricted ? Colors.orangeAccent : Colors.greenAccent, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = ResponsiveUtil.isUltraCompactWidth(constraints.maxWidth);
+          if (compact) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Icon(isRestricted ? Icons.lock_clock_rounded : Icons.check_circle_rounded, color: isRestricted ? Colors.orangeAccent : Colors.greenAccent, size: 20),
+                const SizedBox(height: 8),
                 Text(
                   isRestricted ? 'Monthly CL Restricted' : 'Monthly CL Credited',
                   style: GoogleFonts.outfit(
@@ -358,6 +395,7 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                     color: isRestricted ? Colors.orangeAccent : Colors.greenAccent
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   isRestricted 
                       ? 'You hit 4+ non-working days (holidays/leaves) this month.'
@@ -365,9 +403,36 @@ class _LeavePortalScreenState extends ConsumerState<LeavePortalScreen> {
                   style: GoogleFonts.outfit(fontSize: 11, color: Colors.white70),
                 ),
               ],
-            ),
-          ),
-        ],
+            );
+          }
+          return Row(
+            children: [
+              Icon(isRestricted ? Icons.lock_clock_rounded : Icons.check_circle_rounded, color: isRestricted ? Colors.orangeAccent : Colors.greenAccent, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isRestricted ? 'Monthly CL Restricted' : 'Monthly CL Credited',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold, 
+                        fontSize: 13, 
+                        color: isRestricted ? Colors.orangeAccent : Colors.greenAccent
+                      ),
+                    ),
+                    Text(
+                      isRestricted 
+                          ? 'You hit 4+ non-working days (holidays/leaves) this month.'
+                          : 'You are eligible for this month\'s CL credit.',
+                      style: GoogleFonts.outfit(fontSize: 11, color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

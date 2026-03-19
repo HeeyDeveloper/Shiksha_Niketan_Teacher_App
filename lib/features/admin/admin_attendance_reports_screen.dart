@@ -1,8 +1,12 @@
+import 'dart:async';
+// ignore_for_file: unawaited_futures, use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/services/export_service.dart';
+import '../../data/services/access_control_service.dart';
 import '../../data/repositories/audit_log_repository.dart';
 
 import '../../data/repositories/attendance_repository.dart';
@@ -18,25 +22,427 @@ class AdminAttendanceReportsScreen extends StatefulWidget {
 class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScreen> {
   final _supabase = Supabase.instance.client;
   final _attendanceRepo = AttendanceRepository();
+  final _access = AccessControlService();
   String? _selectedTeacherId;
   DateTime _selectedDate = DateTime.now();
   String _filterType = 'MONTH'; // DAY, MONTH, YEAR
   bool _isExporting = false;
-  Stream<List<Map<String, dynamic>>>? _attendanceStream;
-  Stream<List<Map<String, dynamic>>>? _teacherStream;
+  bool _isLoading = true;
+  Timer? _refreshTimer;
+  List<Map<String, dynamic>> _attendanceRecords = const [];
+  List<Map<String, dynamic>> _teachers = const [];
   final Map<String, String> _teacherNames = {};
+
+  bool get _canEditAttendance => _access.currentUserCanEdit('Attendance IQ');
+  bool get _canDeleteAttendance => _access.currentUserCanDelete('Attendance IQ');
 
   @override
   void initState() {
     super.initState();
-    _attendanceStream = _getAttendanceStream();
-    _teacherStream = _supabase.from('profiles').stream(primaryKey: ['id']).neq('role', 'admin');
+    unawaited(_refreshData());
+    _startAutoRefresh();
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startAutoRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (!mounted) return;
+      unawaited(_refreshData(silent: true));
+    });
   }
 
   void _refreshStream() {
-    setState(() {
-      _attendanceStream = _getAttendanceStream();
+    unawaited(_refreshData());
+  }
+
+  Future<void> _refreshData({bool silent = false}) async {
+    if (!silent && mounted) {
+      setState(() => _isLoading = true);
+    }
+
+    try {
+      final teachers = await _loadTeachers();
+      _teacherNames.clear();
+      for (final teacher in teachers) {
+        final id = teacher['id']?.toString();
+        final name = teacher['full_name']?.toString();
+        if (id != null && id.isNotEmpty && name != null && name.isNotEmpty) {
+          _teacherNames[id] = name;
+        }
+      }
+
+      final filteredRecords = await _buildAttendanceRecords(teachers);
+
+      if (!mounted) return;
+      setState(() {
+        _teachers = teachers;
+        _attendanceRecords = filteredRecords;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Attendance reports refresh error: $e');
+      if (mounted && !silent) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadTeachers() async {
+    final teachersRes = await _supabase
+        .from('profiles')
+        .select(
+          'id, full_name, date_of_joining, created_at, '
+          'weekday_shift_id, saturday_shift_id, '
+          'holiday_working_shift_id, shift_effective_from',
+        )
+        .neq('role', 'admin');
+
+    return List<Map<String, dynamic>>.from(teachersRes);
+  }
+
+  DateTime _rangeStart() {
+    if (_filterType == 'DAY') {
+      return DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    }
+    if (_filterType == 'MONTH') {
+      return DateTime(_selectedDate.year, _selectedDate.month, 1);
+    }
+    return DateTime(_selectedDate.year, 1, 1);
+  }
+
+  DateTime _rangeEnd() {
+    if (_filterType == 'DAY') {
+      return DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    }
+    if (_filterType == 'MONTH') {
+      return DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
+    }
+    return DateTime(_selectedDate.year, 12, 31);
+  }
+
+  Future<List<Map<String, dynamic>>> _buildAttendanceRecords(
+    List<Map<String, dynamic>> teachers,
+  ) async {
+    final relevantTeachers = teachers.where((teacher) {
+      final teacherId = teacher['id']?.toString();
+      return teacherId != null &&
+          teacherId.isNotEmpty &&
+          (_selectedTeacherId == null || teacherId == _selectedTeacherId);
+    }).toList();
+
+    if (relevantTeachers.isEmpty) {
+      return const [];
+    }
+
+    final start = _rangeStart();
+    final end = _rangeEnd();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final cappedEnd = end.isAfter(today) ? today : end;
+    final startStr = DateFormat('yyyy-MM-dd').format(start);
+    final endStr = DateFormat('yyyy-MM-dd').format(end);
+    final teacherIds = relevantTeachers
+        .map((teacher) => teacher['id']?.toString())
+        .whereType<String>()
+        .toList();
+
+    dynamic attendanceQuery = _supabase
+        .from('attendance')
+        .select(
+          'id, user_id, date, status, check_in, check_out, worked_hours, '
+          'leave_type, remarks, is_admin_override, override_reason',
+        )
+        .gte('date', startStr)
+        .lte('date', endStr);
+    if (_selectedTeacherId != null) {
+      attendanceQuery = attendanceQuery.eq('user_id', _selectedTeacherId!);
+    } else {
+      attendanceQuery = attendanceQuery.inFilter('user_id', teacherIds);
+    }
+
+    final attendanceRes = await attendanceQuery.order('date', ascending: false);
+    final attendanceRecords = List<Map<String, dynamic>>.from(attendanceRes);
+    final attendanceByKey = <String, Map<String, dynamic>>{
+      for (final record in attendanceRecords)
+        '${record['user_id']}|${record['date']}': Map<String, dynamic>.from(record),
+    };
+
+    dynamic leaveQuery = _supabase
+        .from('leave_requests')
+        .select('user_id, start_date, end_date, reason, leave_type, is_half_day, half_day_period')
+        .eq('status', 'approved')
+        .lte('start_date', endStr)
+        .gte('end_date', startStr);
+    if (_selectedTeacherId != null) {
+      leaveQuery = leaveQuery.eq('user_id', _selectedTeacherId!);
+    } else {
+      leaveQuery = leaveQuery.inFilter('user_id', teacherIds);
+    }
+    final leaveRes = await leaveQuery;
+    final approvedLeaves = List<Map<String, dynamic>>.from(leaveRes);
+
+    final shiftIds = <String>{};
+    for (final teacher in relevantTeachers) {
+      for (final key in const [
+        'assigned_shift_id',
+        'weekday_shift_id',
+        'saturday_shift_id',
+        'holiday_working_shift_id',
+      ]) {
+        final shiftId = teacher[key]?.toString();
+        if (shiftId != null && shiftId.isNotEmpty) {
+          shiftIds.add(shiftId);
+        }
+      }
+    }
+
+    final shiftsById = <String, Map<String, dynamic>>{};
+    if (shiftIds.isNotEmpty) {
+      final shiftsRes = await _supabase
+          .from('shifts')
+          .select('id, name, start_time, end_time, late_after_time')
+          .inFilter('id', shiftIds.toList());
+      for (final shift in List<Map<String, dynamic>>.from(shiftsRes)) {
+        final shiftId = shift['id']?.toString();
+        if (shiftId != null && shiftId.isNotEmpty) {
+          shiftsById[shiftId] = shift;
+        }
+      }
+    }
+
+    final calendarRes = await _supabase
+        .from('campus_calendar')
+        .select('date, day_type')
+        .gte('date', startStr)
+        .lte('date', endStr);
+    final calendarByDate = <String, String>{
+      for (final row in List<Map<String, dynamic>>.from(calendarRes))
+        row['date'].toString(): row['day_type']?.toString() ?? '',
+    };
+
+    final holidayEventRes = await _supabase
+        .from('campus_events')
+        .select('start_date, end_date')
+        .eq('is_holiday', true)
+        .lte('start_date', endStr)
+        .gte('end_date', startStr);
+    final holidayRanges = List<Map<String, dynamic>>.from(holidayEventRes);
+
+    final leaveByKey = <String, Map<String, dynamic>>{};
+    for (final leave in approvedLeaves) {
+      final userId = leave['user_id']?.toString();
+      if (userId == null || userId.isEmpty) continue;
+
+      DateTime current = DateTime.parse(leave['start_date'].toString());
+      final leaveEnd = DateTime.parse(leave['end_date'].toString());
+      if (current.isBefore(start)) current = start;
+      final effectiveEnd = leaveEnd.isAfter(cappedEnd) ? cappedEnd : leaveEnd;
+
+      while (!current.isAfter(effectiveEnd)) {
+        final key = '$userId|${DateFormat('yyyy-MM-dd').format(current)}';
+        leaveByKey.putIfAbsent(key, () => leave);
+        current = current.add(const Duration(days: 1));
+      }
+    }
+
+    final syntheticRecords = <Map<String, dynamic>>[];
+    for (DateTime cursor = start;
+        !cursor.isAfter(cappedEnd);
+        cursor = cursor.add(const Duration(days: 1))) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(cursor);
+      if (_isHolidayForDate(cursor, calendarByDate, holidayRanges)) continue;
+
+      for (final teacher in relevantTeachers) {
+        final userId = teacher['id']?.toString();
+        if (userId == null || userId.isEmpty) continue;
+        if (!_wasTeacherActiveOnDate(teacher, cursor)) continue;
+
+        final key = '$userId|$dateStr';
+        if (attendanceByKey.containsKey(key)) continue;
+
+        final leave = leaveByKey[key];
+        if (leave != null) {
+          syntheticRecords.add(_buildSyntheticLeaveRecord(
+            userId: userId,
+            dateStr: dateStr,
+            leave: leave,
+          ));
+          continue;
+        }
+
+        final shift = _resolveShiftForDate(
+          teacher: teacher,
+          date: cursor,
+          shiftsById: shiftsById,
+        );
+        if (!_hasShiftEnded(shift, cursor, now)) continue;
+
+        syntheticRecords.add({
+          'id': null,
+          'user_id': userId,
+          'date': dateStr,
+          'status': 'absent',
+          'check_in': null,
+          'check_out': null,
+          'worked_hours': null,
+          'leave_type': null,
+          'remarks': 'Auto-computed absent: Shift ended without any attendance mark.',
+          'is_admin_override': false,
+          'override_reason': null,
+          'is_virtual': true,
+        });
+      }
+    }
+
+    final combined = [
+      ...attendanceRecords.map((record) => {
+            ...record,
+            'is_virtual': record['is_virtual'] == true,
+          }),
+      ...syntheticRecords,
+    ];
+
+    combined.sort((a, b) {
+      final dateCompare = DateTime.parse(b['date'].toString())
+          .compareTo(DateTime.parse(a['date'].toString()));
+      if (dateCompare != 0) return dateCompare;
+
+      final nameA = _teacherNames[a['user_id']?.toString()] ?? '';
+      final nameB = _teacherNames[b['user_id']?.toString()] ?? '';
+      return nameA.compareTo(nameB);
     });
+
+    return combined;
+  }
+
+  bool _isHolidayForDate(
+    DateTime date,
+    Map<String, String> calendarByDate,
+    List<Map<String, dynamic>> holidayRanges,
+  ) {
+    final dateStr = DateFormat('yyyy-MM-dd').format(date);
+    final calendarType = calendarByDate[dateStr];
+    if (calendarType != null && calendarType.isNotEmpty) {
+      return calendarType == 'Holiday';
+    }
+
+    for (final event in holidayRanges) {
+      final start = DateTime.parse(event['start_date'].toString());
+      final end = DateTime.parse(event['end_date'].toString());
+      if (!date.isBefore(start) && !date.isAfter(end)) {
+        return true;
+      }
+    }
+
+    return date.weekday == DateTime.sunday;
+  }
+
+  bool _wasTeacherActiveOnDate(Map<String, dynamic> teacher, DateTime date) {
+    final joinedValue = teacher['date_of_joining']?.toString() ?? teacher['created_at']?.toString();
+    if (joinedValue == null || joinedValue.isEmpty) return true;
+
+    final joinedAt = DateTime.tryParse(joinedValue);
+    if (joinedAt == null) return true;
+
+    final compareDate = DateTime(date.year, date.month, date.day);
+    final compareJoinedAt = DateTime(joinedAt.year, joinedAt.month, joinedAt.day);
+    return !compareDate.isBefore(compareJoinedAt);
+  }
+
+  Map<String, dynamic>? _resolveShiftForDate({
+    required Map<String, dynamic> teacher,
+    required DateTime date,
+    required Map<String, Map<String, dynamic>> shiftsById,
+  }) {
+    final weekdayShiftId = teacher['weekday_shift_id']?.toString();
+    final assignedShiftId = teacher['assigned_shift_id']?.toString();
+    final saturdayShiftId = teacher['saturday_shift_id']?.toString();
+
+    final effectiveFromValue = teacher['shift_effective_from']?.toString();
+    if (effectiveFromValue != null && effectiveFromValue.isNotEmpty) {
+      final effectiveFrom = DateTime.tryParse(effectiveFromValue);
+      if (effectiveFrom != null) {
+        final compareDate = DateTime(date.year, date.month, date.day);
+        final compareEffective = DateTime(
+          effectiveFrom.year,
+          effectiveFrom.month,
+          effectiveFrom.day,
+        );
+        if (compareDate.isBefore(compareEffective)) {
+          final fallbackShiftId = weekdayShiftId ?? assignedShiftId;
+          return fallbackShiftId == null ? null : shiftsById[fallbackShiftId];
+        }
+      }
+    }
+
+    final shiftId = date.weekday == DateTime.saturday
+        ? (saturdayShiftId ?? weekdayShiftId ?? assignedShiftId)
+        : (weekdayShiftId ?? assignedShiftId);
+    if (shiftId == null || shiftId.isEmpty) return null;
+    return shiftsById[shiftId];
+  }
+
+  bool _hasShiftEnded(
+    Map<String, dynamic>? shift,
+    DateTime targetDate,
+    DateTime now,
+  ) {
+    if (shift == null) return false;
+
+    final endTimeStr = shift['end_time']?.toString();
+    if (endTimeStr == null || endTimeStr.isEmpty) return false;
+
+    final targetDay = DateTime(targetDate.year, targetDate.month, targetDate.day);
+    final today = DateTime(now.year, now.month, now.day);
+    if (targetDay.isBefore(today)) {
+      return true;
+    }
+
+    final shiftEnd = _attendanceRepo.parseShiftTime(endTimeStr, targetDate);
+    return !now.isBefore(shiftEnd);
+  }
+
+  Map<String, dynamic> _buildSyntheticLeaveRecord({
+    required String userId,
+    required String dateStr,
+    required Map<String, dynamic> leave,
+  }) {
+    final leaveType = leave['leave_type']?.toString();
+    final isHalfDay = leave['is_half_day'] == true;
+    final halfDayPeriod = leave['half_day_period']?.toString();
+    final reason = leave['reason']?.toString().trim();
+
+    String remarks;
+    if (isHalfDay) {
+      remarks = 'Approved Half-Day Leave (${halfDayPeriod ?? 'partial'} missed)';
+    } else {
+      remarks = 'Approved Leave';
+    }
+
+    if (reason != null && reason.isNotEmpty) {
+      remarks = '$remarks: $reason';
+    }
+
+    return {
+      'id': null,
+      'user_id': userId,
+      'date': dateStr,
+      'status': 'absent',
+      'check_in': null,
+      'check_out': null,
+      'worked_hours': null,
+      'leave_type': leaveType,
+      'remarks': remarks,
+      'is_admin_override': false,
+      'override_reason': null,
+      'is_virtual': true,
+    };
   }
 
   @override
@@ -45,38 +451,49 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       children: [
         _buildFilterSection(),
         Expanded(
-          child: StreamBuilder<List<Map<String, dynamic>>>(
-            key: ValueKey('attendance_stream_${_selectedTeacherId}_${_filterType}_${_selectedDate.toIso8601String()}'),
-            stream: _attendanceStream,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator(color: Colors.orangeAccent));
-              }
-              final records = snapshot.data ?? [];
-              
-              if (records.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.event_busy_rounded, size: 64, color: Colors.white.withValues(alpha: 0.05)),
-                      const SizedBox(height: 16),
-                      Text('No attendance records found.', 
-                        style: GoogleFonts.outfit(color: Colors.white24)),
+          child: RefreshIndicator(
+            onRefresh: () => _refreshData(),
+            child: _isLoading
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(
+                        height: 320,
+                        child: Center(
+                          child: CircularProgressIndicator(color: Colors.orangeAccent),
+                        ),
+                      ),
                     ],
-                  ),
-                );
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.all(20),
-                itemCount: records.length,
-                itemBuilder: (context, index) {
-                  final rec = records[index];
-                  return _buildRecordCard(rec);
-                },
-              );
-            },
+                  )
+                : _attendanceRecords.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: 320,
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.event_busy_rounded, size: 64, color: Colors.white.withValues(alpha: 0.05)),
+                                  const SizedBox(height: 16),
+                                  Text('No attendance records found.', style: GoogleFonts.outfit(color: Colors.white24)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        key: ValueKey('attendance_list_${_selectedTeacherId}_${_filterType}_${_selectedDate.toIso8601String()}'),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(20),
+                        itemCount: _attendanceRecords.length,
+                        itemBuilder: (context, index) {
+                          final rec = _attendanceRecords[index];
+                          return _buildRecordCard(rec);
+                        },
+                      ),
           ),
         ),
       ],
@@ -95,35 +512,23 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       child: Column(
         children: [
           // Teacher Selector
-          StreamBuilder<List<Map<String, dynamic>>>(
-            stream: _teacherStream,
-            builder: (context, snapshot) {
-              final teachers = snapshot.data ?? [];
-              // Cache teacher names for cards
-              for (var t in teachers) {
-                if (t['id'] != null && t['full_name'] != null) {
-                  _teacherNames[t['id']] = t['full_name'];
-                }
-              }
-              return DropdownButtonFormField<String>(
-                dropdownColor: const Color(0xFF160D0B),
-                initialValue: _selectedTeacherId,
-                style: GoogleFonts.outfit(color: Colors.white),
-                decoration: _inputDecoration('Select Teacher', Icons.person_outline),
-                items: [
-                  DropdownMenuItem(value: null, child: Text('All Teachers', style: GoogleFonts.outfit())),
-                  ...teachers.map((t) => DropdownMenuItem(
-                    value: t['id'], 
-                    child: Text(t['full_name'] ?? 'Unknown', style: GoogleFonts.outfit())
-                  ))
-                ],
-                onChanged: (v) {
-                  setState(() {
-                    _selectedTeacherId = v;
-                    _refreshStream();
-                  });
-                },
-              );
+          DropdownButtonFormField<String>(
+            dropdownColor: const Color(0xFF160D0B),
+            initialValue: _selectedTeacherId,
+            style: GoogleFonts.outfit(color: Colors.white),
+            decoration: _inputDecoration('Select Teacher', Icons.person_outline),
+            items: [
+              DropdownMenuItem(value: null, child: Text('All Teachers', style: GoogleFonts.outfit())),
+              ..._teachers.map((t) => DropdownMenuItem(
+                value: t['id'],
+                child: Text(t['full_name'] ?? 'Unknown', style: GoogleFonts.outfit()),
+              ))
+            ],
+            onChanged: (v) {
+              setState(() {
+                _selectedTeacherId = v;
+              });
+              _refreshStream();
             },
           ),
           const SizedBox(height: 12),
@@ -143,8 +548,8 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   onChanged: (v) {
                     setState(() {
                       _filterType = v!;
-                      _refreshStream();
                     });
+                    _refreshStream();
                   },
                 ),
               ),
@@ -169,6 +574,20 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: _isExporting ? null : _exportData,
+            icon: _isExporting 
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+              : const Icon(Icons.description_outlined, size: 18),
+            label: Text(_isExporting ? 'EXPORTING...' : 'EXPORT REPORT TO CSV', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orangeAccent,
+              foregroundColor: Colors.black,
+              minimumSize: const Size(double.infinity, 45),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
         ],
       ),
     );
@@ -191,6 +610,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
     final rawStatus = rec['status']?.toString().toUpperCase() ?? 'PENDING';
     final String? leaveType = rec['leave_type'];
     final String? remarks = rec['remarks'];
+    final bool isVirtual = rec['is_virtual'] == true || rec['id'] == null;
     
     String status = rawStatus;
     Color statusColor = status == 'PRESENT' ? Colors.greenAccent : (status == 'HALF_DAY' ? Colors.orangeAccent : Colors.redAccent);
@@ -201,10 +621,10 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       String prefix = isFirst ? '1ST HALF ' : (isSecond ? '2ND HALF ' : '');
 
       if (leaveType == 'casual') {
-        status = prefix + 'ON_LEAVE';
+        status = '${prefix}ON_LEAVE';
         statusColor = Colors.lightBlueAccent;
       } else {
-        status = prefix + 'UNPAID APPROVED LEAVE';
+        status = '${prefix}UNPAID APPROVED LEAVE';
         statusColor = Colors.amberAccent;
       }
     }
@@ -270,16 +690,18 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton.icon(
-                      onPressed: () => _showOverrideDialog(rec, name),
+                      onPressed: _canEditAttendance ? () => _showOverrideDialog(rec, name) : null,
                       icon: const Icon(Icons.edit_note_rounded, color: Colors.orangeAccent, size: 18),
                       label: Text('MARK ATTENDANCE', style: GoogleFonts.outfit(color: Colors.orangeAccent, fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => _confirmDelete(rec),
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
-                      label: Text('DELETE', style: GoogleFonts.outfit(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
+                    if (!isVirtual && _canDeleteAttendance) ...[
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: () => _confirmDelete(rec),
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                        label: Text('DELETE', style: GoogleFonts.outfit(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12)),
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -320,43 +742,6 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
     }
   }
 
-  Stream<List<Map<String, dynamic>>> _getAttendanceStream() async* {
-    final profilesRes = await _supabase.from('profiles').select('id, full_name').neq('role', 'admin');
-    final profilesList = profilesRes as List;
-    final nonAdminIds = profilesList.map((e) => e['id'] as String).toSet();
-    
-    // Predopulate names
-    for (var p in profilesList) {
-      if (p['id'] != null && p['full_name'] != null) {
-        _teacherNames[p['id']] = p['full_name'];
-      }
-    }
-
-    // We fetch and filter locally to handle the dynamic filtering efficiently
-    yield* _supabase
-        .from('attendance')
-        .stream(primaryKey: ['id'])
-        .order('date', ascending: false)
-        .map((list) {
-          return list.where((item) {
-            if (!nonAdminIds.contains(item['user_id'])) return false;
-            final date = DateTime.parse(item['date']);
-            bool matchesTeacher = _selectedTeacherId == null || item['user_id'] == _selectedTeacherId;
-            bool matchesPeriod = false;
-            
-            if (_filterType == 'DAY') {
-              matchesPeriod = date.year == _selectedDate.year && date.month == _selectedDate.month && date.day == _selectedDate.day;
-            } else if (_filterType == 'MONTH') {
-              matchesPeriod = date.year == _selectedDate.year && date.month == _selectedDate.month;
-            } else {
-              matchesPeriod = date.year == _selectedDate.year;
-            }
-            
-            return matchesTeacher && matchesPeriod;
-          }).toList();
-        });
-  }
-
   String _formatTime(dynamic time, String backupDate) {
     if (time == null) return '--:--';
     final timeStr = time.toString();
@@ -383,6 +768,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
   }
 
   void _confirmDelete(Map<String, dynamic> rec) {
+    if (!_canDeleteAttendance) return;
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -415,6 +801,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Attendance record deleted successfully.'), backgroundColor: Colors.green)
                   );
+                  _refreshStream();
                 }
               } catch (e) {
                 if (mounted) {
@@ -446,8 +833,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
       final rows = <List<dynamic>>[];
 
       for (var r in records) {
-        final profile = await _supabase.from('profiles').select('full_name').eq('id', r['user_id']).single();
-        
+        final teacherName = _teacherNames[r['user_id']?.toString()] ?? 'Unknown';
         String status = r['status']?.toString().toUpperCase() ?? 'ABSENT';
         final String? leaveType = r['leave_type'];
         if (status == 'ABSENT' && leaveType != null) {
@@ -456,7 +842,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
 
         rows.add([
           r['date'],
-          profile['full_name'],
+          teacherName,
           r['check_in'],
           r['check_out'],
           status,
@@ -483,25 +869,8 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
   }
 
   Future<List<Map<String, dynamic>>> _getFilteredRecords() async {
-    final profilesRes = await _supabase.from('profiles').select('id').neq('role', 'admin');
-    final nonAdminIds = (profilesRes as List).map((e) => e['id'] as String).toSet();
-
-    // Re-implement stream filter logic for future fetching
-    final data = await _supabase.from('attendance').select().order('date', ascending: false);
-    return data.where((item) {
-        if (!nonAdminIds.contains(item['user_id'])) return false;
-        final date = DateTime.parse(item['date']);
-        bool matchesTeacher = _selectedTeacherId == null || item['user_id'] == _selectedTeacherId;
-        bool matchesPeriod = false;
-        if (_filterType == 'DAY') {
-          matchesPeriod = date.year == _selectedDate.year && date.month == _selectedDate.month && date.day == _selectedDate.day;
-        } else if (_filterType == 'MONTH') {
-          matchesPeriod = date.year == _selectedDate.year && date.month == _selectedDate.month;
-        } else {
-          matchesPeriod = date.year == _selectedDate.year;
-        }
-        return matchesTeacher && matchesPeriod;
-    }).toList();
+    final teachers = _teachers.isNotEmpty ? _teachers : await _loadTeachers();
+    return _buildAttendanceRecords(teachers);
   }
 
   void _showOverrideDialog(Map<String, dynamic> rec, String teacherName) async {
@@ -575,7 +944,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                   
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF241512),
-                    value: selectedStatus,
+                    initialValue: selectedStatus,
                     items: ['present', 'absent', 'half_day', 'late'].map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase(), style: GoogleFonts.outfit(color: Colors.white)))).toList(),
                     onChanged: (v) => setDialogState(() => selectedStatus = v!),
                     decoration: _inputDecoration('New Status', Icons.check_circle_outline),
@@ -646,7 +1015,7 @@ class _AdminAttendanceReportsScreenState extends State<AdminAttendanceReportsScr
                       manualCheckIn: checkIn,
                       manualCheckOut: checkOut,
                     );
-                    if (mounted) {
+                    if (context.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Attendance updated successfully.'), backgroundColor: Colors.green));
                       _refreshStream();

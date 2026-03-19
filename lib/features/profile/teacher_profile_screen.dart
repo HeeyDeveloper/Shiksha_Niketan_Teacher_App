@@ -314,7 +314,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 ],
               ),
             );
-          }).toList(),
+          }),
         ],
       ),
     );

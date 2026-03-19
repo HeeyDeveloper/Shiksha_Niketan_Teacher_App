@@ -1,9 +1,13 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/responsive_util.dart';
 import '../../data/repositories/hr_lifecycle_repository.dart';
 
 class HrManagementScreen extends StatefulWidget {
@@ -159,7 +163,7 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
         employmentStatus: _employmentStatus,
         reportingManager: _managerController.text.trim(),
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('HR profile updated.')),
       );
@@ -219,59 +223,63 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('Submit Resignation', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
           content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: reasonController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Resignation Reason'),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Preferred Last Working Date'),
-                  subtitle: Text(preferredDate.toIso8601String().split('T')[0]),
-                  trailing: const Icon(Icons.calendar_today_rounded),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: preferredDate,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      setDialogState(() => preferredDate = picked);
-                    }
-                  },
-                ),
-                TextField(
-                  controller: commentsController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Optional Comments'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
-                      allowMultiple: false,
-                      withData: true,
-                    );
-                    if (result != null && result.files.isNotEmpty) {
-                      setDialogState(() => pickedFile = result.files.single);
-                    }
-                  },
-                  icon: const Icon(Icons.attach_file_rounded),
-                  label: Text(
-                    pickedFile == null
-                        ? 'Upload Supporting Document'
-                        : pickedFile!.name,
+            width: ResponsiveUtil.dialogMaxWidth(context, preferred: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: reasonController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Resignation Reason'),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Preferred Last Working Date'),
+                    subtitle: Text(preferredDate.toIso8601String().split('T')[0]),
+                    trailing: const Icon(Icons.calendar_today_rounded),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: preferredDate,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => preferredDate = picked);
+                      }
+                    },
+                  ),
+                  TextField(
+                    controller: commentsController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Optional Comments'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final result = await FilePicker.platform.pickFiles(
+                        allowMultiple: false,
+                        withData: true,
+                      );
+                      if (result != null && result.files.isNotEmpty) {
+                        setDialogState(() => pickedFile = result.files.single);
+                      }
+                    },
+                    icon: const Icon(Icons.attach_file_rounded),
+                    label: Text(
+                      pickedFile == null
+                          ? 'Upload Supporting Document'
+                          : pickedFile!.name,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -318,9 +326,10 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('New Appraisal', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
           content: SizedBox(
-            width: 460,
+            width: ResponsiveUtil.dialogMaxWidth(context, preferred: 460),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -436,8 +445,13 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
               (_profileBundle!['full_name'] ?? 'Staff').toString(),
               style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
             ),
-            subtitle: Text(
-              '${_profileBundle!['employee_id'] ?? 'N/A'} | ${_profileBundle!['role'] ?? 'staff'} | ${_profileBundle!['phone'] ?? 'No phone'}',
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${_profileBundle!['employee_id'] ?? 'N/A'} | ${_profileBundle!['role'] ?? 'staff'} | ${_profileBundle!['phone'] ?? 'No phone'}'),
+                const SizedBox(height: 4),
+                _buildProbationBadge(),
+              ],
             ),
           ),
         ),
@@ -530,8 +544,30 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
                   Text('Request Date: ${latest['request_date'] ?? 'N/A'}'),
                   Text('Notice Period: ${latest['notice_period_days'] ?? 'N/A'} days'),
                   Text('Preferred Last Working Date: ${latest['preferred_last_working_date'] ?? 'N/A'}'),
+                  Text('Preferred Last Working Date: ${latest['preferred_last_working_date'] ?? 'N/A'}'),
                   Text('Reason: ${latest['resignation_reason'] ?? 'N/A'}'),
                   Text('HR Remarks: ${latest['hr_remarks'] ?? 'N/A'}'),
+                  if (latest['supporting_document_path'] != null && latest['supporting_document_path'].toString().isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () async {
+                        final path = latest['supporting_document_path'].toString();
+                        final signedUrl = await _repository.getSignedUrl(path);
+                        if (signedUrl.isNotEmpty) {
+                          final uri = Uri.parse(signedUrl);
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.description_outlined, size: 18),
+                      label: const Text('View Supporting Document'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.blueAccent,
+                        padding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -632,17 +668,106 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
           : _documents
               .map(
                 (doc) => Card(
+                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
-                    title: Text((doc['title'] ?? 'Document').toString()),
-                    subtitle: Text(
-                      '${doc['document_type'] ?? 'document'}\n${doc['public_url'] ?? ''}',
+                    leading: const CircleAvatar(
+                      backgroundColor: Colors.redAccent,
+                      child: Icon(Icons.picture_as_pdf_outlined, color: Colors.white),
                     ),
-                    isThreeLine: true,
+                    title: Text(
+                      (doc['title'] ?? 'Document').toString(),
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      'Type: ${(doc['document_type'] ?? 'Official').toString().replaceAll('_', ' ').toUpperCase()}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onTap: () async {
+                      final storagePath = (doc['storage_path'] ?? '').toString();
+                      if (storagePath.isNotEmpty) {
+                        final signedUrl = await _repository.getSignedUrl(storagePath);
+                        if (signedUrl.isNotEmpty) {
+                          final uri = Uri.parse(signedUrl);
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          } else {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Could not open document.')),
+                            );
+                          }
+                        } else {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Error generating secure link.')),
+                          );
+                        }
+                      }
+                    },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.download_rounded, size: 20, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                          onPressed: () => _confirmDeleteDocument(doc),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
               .toList(),
     );
+  }
+
+  Future<void> _confirmDeleteDocument(Map<String, dynamic> doc) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Document?'),
+        content: Text(
+          'Are you sure you want to permanently delete "${doc['title']}"? '
+          'This will remove it from both the database and cloud storage.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete Permanently'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && _selectedStaffId != null) {
+      setState(() => _isSaving = true);
+      try {
+        await _repository.deleteStaffDocument(
+          documentId: doc['id'].toString(),
+          storagePath: (doc['storage_path'] ?? '').toString(),
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Document deleted successfully.')),
+        );
+        await _loadSelectedStaff(_selectedStaffId!);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete document: $e')),
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _isSaving = false);
+        }
+      }
+    }
   }
 
   Widget _buildCommunicationTab() {
@@ -728,5 +853,47 @@ class _HrManagementScreenState extends State<HrManagementScreen> {
                   ],
                 ),
               );
+  }
+
+  Widget _buildProbationBadge() {
+    if (_profileBundle == null) return const SizedBox.shrink();
+    final profile = _profileBundle!['profile'] ?? _profileBundle!;
+    final joiningDateStr = profile['date_of_joining'];
+    if (joiningDateStr == null) return const SizedBox.shrink();
+
+    final joiningDate = DateTime.tryParse(joiningDateStr);
+    if (joiningDate == null) return const SizedBox.shrink();
+
+    final hrProfile = _profileBundle!['hr_profile'];
+    final int probationMonths = ((hrProfile?['probation_period_months'] ?? 6) as num).toInt();
+    final probationEndDate = DateTime(joiningDate.year, joiningDate.month + probationMonths, joiningDate.day);
+    
+    final isOnProbation = DateTime.now().isBefore(probationEndDate) && (hrProfile?['employment_status'] ?? 'active') == 'probation';
+
+    if (!isOnProbation) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.orange.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.orange),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_outlined, size: 12, color: Colors.orange),
+          const SizedBox(width: 4),
+          Text(
+            'ON PROBATION',
+            style: GoogleFonts.outfit(
+              color: Colors.orange,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

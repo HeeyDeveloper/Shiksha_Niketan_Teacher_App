@@ -1,14 +1,41 @@
+// ignore_for_file: provide_deprecation_message
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shiksha_niketan/core/utils/stream_resilience.dart';
+import 'access_control_service.dart';
+
+class BiometricAuthResult {
+  final bool success;
+  final String? message;
+
+  const BiometricAuthResult._({
+    required this.success,
+    this.message,
+  });
+
+  const BiometricAuthResult.success()
+      : this._(
+          success: true,
+        );
+
+  const BiometricAuthResult.failure(String message)
+      : this._(
+          success: false,
+          message: message,
+        );
+}
 
 class AuthService {
   final LocalAuthentication _auth = LocalAuthentication();
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final _supabase = Supabase.instance.client;
   static bool _isRefreshing = false;
+
+  User? get currentUser => _supabase.auth.currentUser;
 
   Future<void> _recordLoginEvent({
     required String authMethod,
@@ -81,7 +108,38 @@ class AuthService {
   }
 
   Future<bool> authenticateWithBiometrics() async {
+    final result = await authenticateWithBiometricsDetailed();
+    return result.success;
+  }
+
+  Future<BiometricAuthResult> authenticateWithBiometricsDetailed() async {
     try {
+      final isEnabled = await isBiometricEnabled();
+      if (!isEnabled) {
+        return const BiometricAuthResult.failure(
+          'Biometric login is not enabled yet. Please log in manually once first.',
+        );
+      }
+
+      final email = await _storage.read(key: 'user_email');
+      final password = await _storage.read(key: 'user_password');
+
+      if (email == null || password == null) {
+        return const BiometricAuthResult.failure(
+          'No saved credentials for biometric login. Please log in manually first.',
+        );
+      }
+
+      final canAuthenticateWithBiometrics = await _auth.canCheckBiometrics;
+      final canAuthenticate =
+          canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
+
+      if (!canAuthenticate) {
+        return const BiometricAuthResult.failure(
+          'Biometric authentication is not available on this device or emulator.',
+        );
+      }
+
       final bool didAuthenticate = await _auth.authenticate(
         localizedReason: 'Please authenticate to access Shiksha Niketan Portal',
         options: const AuthenticationOptions(
@@ -89,27 +147,71 @@ class AuthService {
           biometricOnly: false,
         ),
       );
-      
-      if (didAuthenticate) {
-        final email = await _storage.read(key: 'user_email');
-        final password = await _storage.read(key: 'user_password');
-        
-        if (email != null && password != null) {
-          final loginResponse = await _supabase.auth.signInWithPassword(
-            email: email,
-            password: password,
-          );
-          if (loginResponse.session != null) {
-            await _clearManualLogout();
-            await _recordLoginEvent(authMethod: 'biometric');
-            return true;
-          }
-        }
+
+      if (!didAuthenticate) {
+        return const BiometricAuthResult.failure(
+          'Biometric authentication was cancelled or not completed.',
+        );
       }
-      return false;
+
+      final loginResponse = await _supabase.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      if (loginResponse.session != null) {
+        await _clearManualLogout();
+        await _recordLoginEvent(authMethod: 'biometric');
+        return const BiometricAuthResult.success();
+      }
+
+      return const BiometricAuthResult.failure(
+        'Biometric verification succeeded, but login could not be completed. Please sign in manually once and try again.',
+      );
+    } on AuthException catch (e) {
+      return BiometricAuthResult.failure(_authErrorMessage(e));
+    } on PlatformException catch (e) {
+      return BiometricAuthResult.failure(_platformBiometricMessage(e));
     } catch (e) {
-      return false;
+      return BiometricAuthResult.failure(
+        'Biometric login error: ${e.toString()}',
+      );
     }
+  }
+
+  String _platformBiometricMessage(PlatformException error) {
+    switch (error.code.toLowerCase()) {
+      case 'notavailable':
+        return 'Biometric authentication is not available on this device or emulator.';
+      case 'notenrolled':
+        return 'No fingerprint or face unlock is enrolled on this device. Add one first and try again.';
+      case 'passcodenotset':
+        return 'Set a screen lock, PIN, or password on this device before using biometric login.';
+      case 'lockedout':
+        return 'Biometric authentication is temporarily locked. Wait a moment and try again.';
+      case 'permanentlylockedout':
+        return 'Biometric authentication is locked. Unlock the device with PIN, password, or pattern first.';
+      case 'auth_in_progress':
+        return 'A biometric check is already in progress. Please wait and try again.';
+      default:
+        return 'Biometric login error: ${error.message ?? error.code}';
+    }
+  }
+
+  String _authErrorMessage(AuthException error) {
+    final message = error.message.toLowerCase();
+
+    if (message.contains('invalid login credentials')) {
+      return 'Saved biometric credentials are no longer valid. Please log in manually once and then try biometrics again.';
+    }
+
+    if (message.contains('network') ||
+        message.contains('socket') ||
+        message.contains('host lookup') ||
+        message.contains('timed out')) {
+      return 'Biometric verification completed, but the login request failed due to a network issue.';
+    }
+
+    return 'Biometric login failed: ${error.message}';
   }
 
   Future<void> _clearManualLogout() async {
@@ -129,6 +231,7 @@ class AuthService {
     try {
       await _supabase.auth.signOut();
     } catch (_) {}
+    AccessControlService().clearCaches();
     await _storage.deleteAll();
   }
 
@@ -137,6 +240,7 @@ class AuthService {
       // Set flag so recovery layer doesn't immediately re-login
       await _storage.write(key: 'manual_logout', value: 'true');
       await _supabase.auth.signOut();
+      AccessControlService().clearCaches();
       debugPrint('AuthService: Manual logout successful.');
     } catch (e) {
       debugPrint('AuthService Logout Error: $e');

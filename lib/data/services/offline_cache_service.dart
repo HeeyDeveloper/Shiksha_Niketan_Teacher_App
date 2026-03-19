@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import './sync_service.dart';
 
 /// Caches key dashboard data locally so the app works in low connectivity.
 /// Data is automatically cached on every successful load, and served from
@@ -9,21 +11,54 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class OfflineCacheService {
   static const _prefix = 'offline_cache_';
   static const _timestampKey = 'offline_cache_timestamp';
+  static const Duration _onlineCheckCacheTtl = Duration(seconds: 60);
 
   static final OfflineCacheService _instance = OfflineCacheService._();
   factory OfflineCacheService() => _instance;
   OfflineCacheService._();
 
   final _supabase = Supabase.instance.client;
+  DateTime? _lastOnlineCheckAt;
+  bool? _lastOnlineStatus;
+  Future<bool>? _pendingOnlineCheck;
 
   /// Check if Supabase is reachable with a lightweight query.
   Future<bool> isOnline() async {
+    final now = DateTime.now();
+    if (_lastOnlineStatus != null &&
+        _lastOnlineCheckAt != null &&
+        now.difference(_lastOnlineCheckAt!) < _onlineCheckCacheTtl) {
+      return _lastOnlineStatus!;
+    }
+
+    if (_pendingOnlineCheck != null) {
+      return _pendingOnlineCheck!;
+    }
+
+    _pendingOnlineCheck = _runOnlineCheck();
     try {
-      await _supabase.from('school_settings').select('id').limit(1).timeout(
-        const Duration(seconds: 5),
-      );
+      return await _pendingOnlineCheck!;
+    } finally {
+      _pendingOnlineCheck = null;
+    }
+  }
+
+  Future<bool> _runOnlineCheck() async {
+    try {
+      await _supabase
+          .from('profiles')
+          .select('id')
+          .limit(1)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 3));
+      _lastOnlineStatus = true;
+      _lastOnlineCheckAt = DateTime.now();
+      // If we're online, try to flush the sync queue.
+      unawaited(SyncService().attemptSync());
       return true;
     } catch (_) {
+      _lastOnlineStatus = false;
+      _lastOnlineCheckAt = DateTime.now();
       return false;
     }
   }

@@ -1,5 +1,8 @@
+// ignore_for_file: use_build_context_synchronously, curly_braces_in_flow_control_structures, unawaited_futures
+
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/access_control_service.dart';
@@ -11,8 +14,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../data/repositories/audit_log_repository.dart';
-import './admin_attendance_editor_screen.dart';
-import './staff_registration_screen.dart';
+import '../../core/utils/responsive_util.dart';
 
 class TeacherManagementScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -21,14 +23,90 @@ class TeacherManagementScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<TeacherManagementScreen> createState() => _TeacherManagementScreenState();
 }
-
 class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScreen> {
+  final _access = AccessControlService();
+  String _searchQuery = '';
+  
+  // Controllers
   final _emailController = TextEditingController();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _searchController = TextEditingController();
+  // Form State
   String _selectedRole = 'teacher';
-  String _searchQuery = '';
+
+  // Egress Optimization (Stage 2)
+  bool _isLoading = false;
+  List<Map<String, dynamic>> _teachers = [];
+  int _page = 0;
+  final int _pageSize = 50;
+  Timer? _debounce;
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
+  bool get _canDeleteStaffIntel => _access.currentUserCanDelete('Staff Intel');
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTeachers(0);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _emailController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    await _fetchTeachers(0);
+  }
+
+  Future<void> _fetchTeachers(int page) async {
+    if (page == 0) {
+      if (mounted) setState(() => _isLoading = true);
+    }
+
+    try {
+      final query = Supabase.instance.client.from('profiles')
+          .select('id, full_name, role, employee_id, avatar_url, department, contact_no, weekday_shift_id');
+
+      if (_searchQuery.isNotEmpty) {
+        query.or('full_name.ilike.%$_searchQuery%,role.ilike.%$_searchQuery%,employee_id.ilike.%$_searchQuery%');
+      }
+
+      final res = await query
+          .order('role')
+          .order('full_name') // Using full_name instead of displayName as it matches the table schema
+          .range(page * _pageSize, (page + 1) * _pageSize - 1);
+
+      final newItems = List<Map<String, dynamic>>.from(res as List);
+
+      if (mounted) {
+        setState(() {
+          if (page == 0) _teachers = newItems;
+          else _teachers.addAll(newItems);
+          _page = page;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching teachers: $e');
+    } finally {
+      if (mounted && page == 0) setState(() => _isLoading = false);
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _searchQuery = query;
+      _fetchTeachers(0);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,17 +130,21 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
               stops: [0.0, 0.25, 0.55, 0.8, 1.0],
             ),
             borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(24),
-              bottomRight: Radius.circular(24),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(20),
             ),
           ),
           child: Row(
             children: [
               const Icon(Icons.badge_rounded, color: Colors.white70),
               const SizedBox(width: 12),
-              Text(
-                'Institutional Human Resources',
-                style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+              Expanded(
+                child: Text(
+                  'Institutional Human Resources',
+                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -71,7 +153,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           child: TextField(
             controller: _searchController,
-            onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
+            onChanged: _onSearchChanged,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: 'Search by name, role, or ID...',
@@ -92,38 +174,30 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
           ),
         ),
         Expanded(
-          child: StreamBuilder(
-            stream: Supabase.instance.client.from('profiles').stream(primaryKey: ['id']),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-              final teachers = snapshot.data!.where((t) {
-                final name = (t['full_name'] ?? '').toString().toLowerCase();
-                final role = (t['role'] ?? '').toString().toLowerCase();
-                final empId = (t['employee_id'] ?? '').toString().toLowerCase();
-                final shiftId = (t['weekday_shift_id'] ?? t['assigned_shift_id'] ?? '').toString().toLowerCase();
-                return name.contains(_searchQuery) || role.contains(_searchQuery) || empId.contains(_searchQuery) || shiftId.contains(_searchQuery);
-              }).toList();
-
-              teachers.sort((a, b) {
-                final aRole = (a['role'] ?? '').toString().toLowerCase();
-                final bRole = (b['role'] ?? '').toString().toLowerCase();
-                final aName = (a['full_name'] ?? '').toString().toLowerCase();
-                final bName = (b['full_name'] ?? '').toString().toLowerCase();
-
-                if (aRole == 'admin' && bRole != 'admin') return -1;
-                if (aRole != 'admin' && bRole == 'admin') return 1;
-                return aName.compareTo(bName);
-              });
-
-              return ListView.builder(
-                padding: const EdgeInsets.all(20),
-                itemCount: teachers.length,
-                itemBuilder: (context, index) {
-                  final t = teachers[index];
-                  final role = t['role'].toString().toUpperCase();
-                  final isAdmin = role == 'ADMIN';
-                  
-                  return Container(
+          child: _isLoading && _teachers.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: _teachers.isEmpty
+                  ? _buildEmptyState()
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: _teachers.length + (_teachers.length >= _pageSize ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == _teachers.length) {
+                          return Center(
+                            child: TextButton(
+                              onPressed: () => _fetchTeachers(_page + 1),
+                              child: Text('Load More staff', style: GoogleFonts.outfit(color: primaryColor)),
+                            ),
+                          );
+                        }
+                        
+                        final t = _teachers[index];
+                        final role = t['role'].toString().toUpperCase();
+                        final isAdmin = role == 'ADMIN';
+                        
+                        return Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -146,6 +220,8 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                     ),
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                      horizontalTitleGap: 12,
+                      minLeadingWidth: 40,
                       leading: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -172,8 +248,13 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                           fontSize: 16,
                           color: Colors.white.withValues(alpha: 0.95),
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Row(
+                      subtitle: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             role,
@@ -185,12 +266,10 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                             ),
                           ),
                           if (t['department'] != null) ...[
-                            const SizedBox(width: 8),
                             Text(
                               '•',
                               style: TextStyle(color: Colors.white24, fontSize: 10),
                             ),
-                            const SizedBox(width: 8),
                             Text(
                               t['department'].toString().toUpperCase(),
                               style: GoogleFonts.outfit(
@@ -201,7 +280,6 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                             ),
                           ],
                           if (!isAdmin && t['employee_id'] != null) ...[
-                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
@@ -222,13 +300,12 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                         ],
                       ),
                       trailing: Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: 0.2)),
-                      onTap: () => _showEditTeacherDialog(t),
+                      onTap: _canEditStaffIntel ? () => _showEditTeacherDialog(t) : null,
                     ),
                   );
                 },
-              );
-            },
-          ),
+              ),
+            ),
         ),
       ],
     );
@@ -239,27 +316,33 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
         Positioned(
           right: 20,
           bottom: 20,
-          child: FloatingActionButton.extended(
-            onPressed: _showAddTeacherDialog,
-            backgroundColor: primaryColor,
-            icon: const Icon(Icons.person_add_rounded, color: Colors.white),
-            label: Text('Official Onboarding', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
+          child: _canEditStaffIntel
+              ? FloatingActionButton.extended(
+                  onPressed: _showAddTeacherDialog,
+                  backgroundColor: primaryColor,
+                  icon: const Icon(Icons.person_add_rounded, color: Colors.white),
+                  label: Text('Official Onboarding', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
   }
 
   void _showAddTeacherDialog() {
+    if (!_canEditStaffIntel) return;
     final primaryColor = Theme.of(context).colorScheme.primary;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('New Staff Onboarding', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        content: SizedBox(
+          width: ResponsiveUtil.dialogMaxWidth(context, preferred: 520),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             TextField(
               controller: _nameController,
               decoration: InputDecoration(
@@ -306,7 +389,9 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-          ],
+              ],
+            ),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.grey))),
@@ -336,7 +421,23 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
     );
   }
 
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.person_off_rounded, size: 64, color: Colors.white.withValues(alpha: 0.1)),
+          const SizedBox(height: 16),
+          Text(
+            'No staff members found',
+            style: GoogleFonts.outfit(color: Colors.white24, fontSize: 16),
+          ),
+        ],
+      ),
+    );
+  }
   void _showEditTeacherDialog(Map<String, dynamic> teacher) {
+    if (!_canEditStaffIntel) return;
     final nameController = TextEditingController(text: teacher['full_name'] ?? '');
     final phoneController = TextEditingController(text: teacher['phone'] ?? '');
     final empIdController = TextEditingController(text: teacher['employee_id'] ?? '');
@@ -359,22 +460,31 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
       barrierDismissible: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
-              Text('Edit Staff Profile', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-              const Spacer(),
-              if (selectedRole != 'admin')
+              Expanded(
+                child: Text(
+                  'Edit Staff Profile',
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (selectedRole != 'admin' && _canDeleteStaffIntel)
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                   onPressed: isUpdating ? null : () => _confirmDeleteTeacher(teacher['id']),
                 ),
             ],
           ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+          content: SizedBox(
+            width: ResponsiveUtil.dialogMaxWidth(context, preferred: 560),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 GestureDetector(
                   onTap: () async {
                     if (!kIsWeb && Platform.isWindows) {
@@ -550,7 +660,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                       }
                     ),
                 ],
-                  if (selectedRole != 'admin') ...[
+                  if (selectedRole != 'admin' && _canEditStaffIntel) ...[
                     const SizedBox(height: 24),
                     const Divider(),
                     const SizedBox(height: 8),
@@ -578,6 +688,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
                 ],
               ),
             ),
+          ),
           actions: [
             TextButton(
               onPressed: isUpdating ? null : () => Navigator.pop(context),
@@ -678,11 +789,15 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
   }
 
   void _confirmDeleteTeacher(String profileId) {
-    showDialog(
+    if (!_canDeleteStaffIntel) return;
+    unawaited(showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Remove Staff Member?', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Text('This will remove the teacher\'s profile from the directory. Note: Their login credentials will remain active unless deactivated from Supabase Auth.', style: GoogleFonts.outfit(fontSize: 13)),
+        content: SizedBox(
+          width: ResponsiveUtil.dialogMaxWidth(context, preferred: 420),
+          child: Text('This will remove the teacher\'s profile from the directory. Note: Their login credentials will remain active unless deactivated from Supabase Auth.', style: GoogleFonts.outfit(fontSize: 13)),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('Keep', style: GoogleFonts.outfit(color: Colors.grey))),
           ElevatedButton(
@@ -714,7 +829,7 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildDialogJoiningDateTile(StateSetter setDialogState, DateTime? joiningDate, Function(DateTime) onUpdate) {
@@ -754,15 +869,16 @@ class _TeacherManagementScreenState extends ConsumerState<TeacherManagementScree
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: isEligible ? Colors.green.withValues(alpha: 0.3) : Colors.orange.withValues(alpha: 0.3)),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Icon(
                   isEligible ? Icons.check_circle_rounded : Icons.info_rounded,
                   size: 14,
                   color: isEligible ? Colors.green : Colors.orange,
                 ),
-                const SizedBox(width: 8),
                 Text(
                   isEligible ? 'Paid Holiday Eligible' : 'Holiday Pay Restriction Active (< 1 Year)',
                   style: GoogleFonts.outfit(

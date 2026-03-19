@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
 import '../services/notification_service.dart';
 import '../services/pdf_service.dart';
@@ -362,6 +362,44 @@ class HrLifecycleRepository {
     return List<Map<String, dynamic>>.from(response);
   }
 
+  Future<String> getSignedUrl(String storagePath) async {
+    try {
+      if (storagePath.isEmpty || storagePath.startsWith('http')) return storagePath;
+      return await _supabase.storage
+          .from('staff-documents')
+          .createSignedUrl(storagePath, 86400); // 24 hours expiry
+    } catch (e) {
+      debugPrint('Error generating signed URL: $e');
+      return '';
+    }
+  }
+
+  Future<void> deleteStaffDocument({
+    required String documentId,
+    required String storagePath,
+  }) async {
+    // 1. Delete from database
+    await _supabase.from('staff_documents').delete().eq('id', documentId);
+
+    // 2. Delete from storage if storagePath is provided
+    if (storagePath.trim().isNotEmpty) {
+      try {
+        await _supabase.storage.from('staff-documents').remove([storagePath]);
+      } catch (e) {
+        // Log storage deletion failure but don't block the UI
+        debugPrint('Storage deletion failed for $storagePath: $e');
+      }
+    }
+
+    // 3. Log the action
+    await _audit.logAction(
+      actionType: 'DELETE',
+      moduleName: 'STAFF_DOCUMENT',
+      recordId: documentId,
+      reason: 'Permanently deleted staff document and associated file',
+    );
+  }
+
   Future<List<Map<String, dynamic>>> fetchCommunicationLogs({
     String? staffId,
   }) async {
@@ -537,7 +575,7 @@ class HrLifecycleRepository {
           .toString(),
       joiningDate:
           _safeDateString(bundle['date_of_joining'], fallback: 'Not Provided'),
-      pdfUrl: resolvedDocumentUrl,
+      pdfUrl: await getSignedUrl(resolvedDocumentUrl),
       templateName: templateName,
       templateId: templateId,
       provider: provider,
@@ -714,7 +752,7 @@ class HrLifecycleRepository {
             'resignation_reason': reason,
             'optional_comments': comments,
             'supporting_document_path': upload?['storage_path'],
-            'supporting_document_url': upload?['public_url'],
+            'supporting_document_url': '', // Public URL is invalid for private buckets
             'submitted_by': _supabase.auth.currentUser?.id,
             'updated_at': DateTime.now().toIso8601String(),
           })
@@ -1204,8 +1242,7 @@ class HrLifecycleRepository {
 
     return {
       'storage_path': storagePath,
-      'public_url':
-          _supabase.storage.from('staff-documents').getPublicUrl(storagePath),
+      'public_url': '', // Public URL is no longer valid for private buckets
     };
   }
 

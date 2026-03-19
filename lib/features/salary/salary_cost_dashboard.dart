@@ -1,8 +1,11 @@
+// ignore_for_file: curly_braces_in_flow_control_structures
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
+import '../../core/utils/responsive_util.dart';
 
 /// Admin-only Salary Cost Dashboard
 /// Shows monthly + annual payroll expense, bonuses, advances, deductions, net cost
@@ -260,7 +263,11 @@ class _SalaryCostDashboardState extends State<SalaryCostDashboard>
             Text('$label Net Payroll', style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13)),
             const SizedBox(height: 8),
             Text('₹${fmt.format(net)}',
-                style: GoogleFonts.outfit(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold)),
+                style: GoogleFonts.outfit(
+                  color: Colors.white, 
+                  fontSize: ResponsiveUtil.isMobile(context) ? 28 : 34, 
+                  fontWeight: FontWeight.bold
+                )),
           ]),
         ),
         const SizedBox(height: 28),
@@ -310,9 +317,15 @@ class _SalaryCostDashboardState extends State<SalaryCostDashboard>
           child: Icon(icon, color: color, size: 22),
         ),
         const SizedBox(width: 16),
-        Expanded(child: Text(label, style: GoogleFonts.outfit(color: Colors.white70))),
-        Text('₹${fmt.format(value)}',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
+        Expanded(child: Text(label, style: GoogleFonts.outfit(color: Colors.white70), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text('₹${fmt.format(value)}',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ]),
     );
   }

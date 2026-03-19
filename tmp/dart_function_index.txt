@@ -1,0 +1,1236 @@
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:24: void main() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:98:   static State<MyApp> of(BuildContext context) =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:102:   State<MyApp> createState() => _MyAppState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:109:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:116:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:166:   ConsumerState<AuthWrapper> createState() => _AuthWrapperState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:177:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:200:   void _startSplashTimer() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:209:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:214:   Future<void> _initDeepLinks() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:229:   void _handleDeepLink(Uri uri) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:239:   Future<void> _checkAuth() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:303:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:324:   ConsumerState<LoginPage> createState() => _LoginPageState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:336:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:341:   Future<void> _checkBiometrics() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:364:   Future<void> _signIn() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:415:   Future<void> _handleBiometricLogin() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart:448:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:14:   static Future<void> saveState(ViewState state) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:25:   static Future<ViewState?> restoreState() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:115:   Map<String, dynamic> toJson();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:126:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:151:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:200:   ViewState copyWith({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:222:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:253:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:294:   AppNavigationState copyWith({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:317:   Future<NavigationGuardResult> canNavigate(ViewState destination, Ref ref);
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:323:   Future<NavigationGuardResult> canNavigate(ViewState destination, Ref ref) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:344:   Future<NavigationGuardResult> canNavigate(ViewState destination, Ref ref) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:372:   void registerGuard(NavigationGuard guard) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:377:   void navigateTo(ViewId viewId, {Map<String, dynamic>? arguments, bool clearHistory = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:393:   void navigateToViewState(ViewState viewState, {bool replace = false, bool clearStack = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:397:   Future<void> _executeNavigation(ViewState destination, {bool replace = false, bool clearStack = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:433:   Future<void> _performSync(ViewState destination, {bool replace = false, bool clearStack = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:454:   Future<void> restoreSession() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:462:   Future<void> handleDeepLink(Uri uri) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:472:   ViewState? tryParseDeepLink(Uri uri) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:501:   void goBack() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart:514:   void reset(ViewId initialView) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_arguments_provider.dart:6:   void setArguments(String viewId, Map<String, dynamic> args) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_arguments_provider.dart:10:   Map<String, dynamic>? getArgs(String viewId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_arguments_provider.dart:14:   void clearArgs(String viewId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_registry.dart:72:   static Widget getView(ViewId viewId, WidgetRef ref, String role) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_registry.dart:77:   static Widget getViewFromState(ViewState state, WidgetRef ref, String role) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\responsive_util.dart:7:   static bool isMobile(BuildContext context) =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\responsive_util.dart:10:   static bool isTablet(BuildContext context) =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\responsive_util.dart:14:   static bool isDesktop(BuildContext context) =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\stream_resilience.dart:13:     Stream<T> Function() factory, {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\stream_resilience.dart:54:     Future<T> Function() action, {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\stream_resilience.dart:100:   Stream<T> appResilientStream({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\mappers\salary_mapper.dart:5:   static SalaryRecord fromDto(SalaryDto dto) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\mappers\salary_mapper.dart:32:   static SalaryDto toDto(SalaryRecord domain, {String? id, String? academicYearId}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\mappers\salary_mapper.dart:58:   static SalaryStatus _parseStatus(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_balance_model.dart:35:   Map<String, dynamic> toJson() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_model.dart:76:   Map<String, dynamic> toJson() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_policy_model.dart:41:     bool safeBool(dynamic val, bool fallback) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_policy_model.dart:66:   Map<String, dynamic> toJson() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\material_model.dart:41:   Map<String, dynamic> toJson() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\purchase_request_model.dart:53:   Map<String, dynamic> toJson() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\resignation_model.dart:49:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\dto\salary_dto.dart:50:   Map<String, dynamic> toSupabase() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:13:   Future<Position> getCurrentPosition() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:37:   Future<bool> isWithinGeofence(Position pos, double centerLat, double centerLng, double radius) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:69:   DateTime parseShiftTime(String timeStr, DateTime reference) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:91:   Future<bool> isHoliday(DateTime date) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:129:   Future<Map<String, dynamic>?> resolveActiveShift(String userId, DateTime date) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:184:   Future<void> checkIn(String userId, String academicYearId, double lat, double lng) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:266:   Future<void> checkOut(String attendanceId, double lat, double lng) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:340:   Future<void> autoProcessNightlyAbsents() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:457:   Future<void> _applySandwichRule(String userId, DateTime absentDate) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:500:   Future<void> updateAttendanceRecord({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:580:   Future<Map<String, double>> calculateMonthlyMetrics(String userId, String monthYear) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:614:   Future<void> syncLeaveToAttendance(String userId, DateTime start, DateTime end, String leaveType, String reason, {bool isHalfDay = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart:642:   Future<void> _triggerNightlyProcessViaEdge() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\audit_log_repository.dart:6:   Future<void> logAction({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\audit_log_repository.dart:29:   Future<List<Map<String, dynamic>>> getLogs() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:7:   Future<List<Map<String, dynamic>>> getEventTypes() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:15:   Future<List<Map<String, dynamic>>> getEvents({DateTime? start, DateTime? end}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:34:   Future<List<Map<String, dynamic>>> checkConflicts(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:57:   Future<void> updateRSVP(String eventId, String status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:69:   Future<Map<String, dynamic>?> getUserRSVP(String eventId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:81:   Future<Map<String, int>> getRSVPStats(String eventId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:96:   Stream<List<Map<String, dynamic>>> watchEvents() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:108:   Future<void> createEvent(Map<String, dynamic> eventData) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:116:   Future<void> updateEvent(String id, Map<String, dynamic> eventData) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:120:   Future<void> deleteEvent(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:124:   Future<void> duplicateEvent(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:134:   Future<void> cancelEvent(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart:138:   Future<void> deleteAllEvents() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:106:   Future<Map<String, dynamic>> getModuleConfig() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:110:   Future<Map<String, dynamic>> getResignationPolicy() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:117:   Future<Map<String, dynamic>> getStatusCatalogs() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:121:   Future<Map<String, dynamic>> getAppraisalConfig() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:125:   Future<Map<String, dynamic>> getIncrementConfig() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:129:   Future<Map<String, dynamic>> getWhatsAppConfig() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:133:   Future<void> saveSystemSetting({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:144:   Future<List<Map<String, dynamic>>> fetchStaffDirectory() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:154:   Future<Map<String, dynamic>> fetchStaffProfileBundle(String staffId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:174:   Future<Map<String, dynamic>> ensureStaffHrProfile(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:228:   Future<void> saveStaffHrProfile({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:264:   Future<List<Map<String, dynamic>>> fetchTemplates({String? moduleKey}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:275:   Future<Map<String, dynamic>?> fetchDefaultTemplate(String moduleKey) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:289:   Future<Map<String, dynamic>> saveTemplate({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:356:   Future<List<Map<String, dynamic>>> fetchStaffDocuments(String staffId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:365:   Future<String> getSignedUrl(String storagePath) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:377:   Future<void> deleteStaffDocument({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:403:   Future<List<Map<String, dynamic>>> fetchCommunicationLogs({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:414:   Future<Map<String, dynamic>> generateAppointmentLetter({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:529:   Future<bool> sendAppointmentLetterOnWhatsApp({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:603:   Future<Map<String, dynamic>> processNewStaffOnboarding(String staffId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:632:   Future<List<Map<String, dynamic>>> fetchResignations({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:643:   Future<List<Map<String, dynamic>>> fetchExitClearanceItems(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:654:   Future<Map<String, dynamic>> fetchActiveExitClearanceTemplate() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:677:   Future<void> saveExitClearanceTemplate({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:710:   Future<Map<String, dynamic>> submitResignation({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:798:   Future<void> updateResignation({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:844:   Future<void> updateExitClearanceItem({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:860:   Future<List<Map<String, dynamic>>> fetchAppraisals({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:871:   Future<List<Map<String, dynamic>>> fetchIncrementHistory(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:882:   Future<Map<String, dynamic>> saveAppraisal({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:971:   Future<Map<String, dynamic>> approveAppraisalAndIncrement(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1142:   Future<Map<String, dynamic>> _getSystemSetting(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1161:   Map<String, dynamic> _mergeMaps(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1180:   Map<String, String> _buildTemplateVariables({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1207:   String _renderTemplate(String template, Map<String, String> variables) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1215:   Future<Map<String, dynamic>> _uploadManagedFile({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1249:   String _humanizeRole(String role) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1260:   String _safeDateString(dynamic raw, {String fallback = 'N/A'}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart:1271:   String _currency(double value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:13:   Future<Map<String, dynamic>> getInventoryKPIs() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:53:   Future<List<Material>> getMaterials({String? category, String? status}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:66:   Stream<List<Material>> getMaterialsStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:78:   Future<List<String>> getUniqueCategories() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:89:   Future<void> addMaterial(Map<String, dynamic> data, String adminId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:109:   Future<void> updateMaterial(String materialId, Map<String, dynamic> data) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:113:   Future<void> adjustStock(String materialId, int currentQty, int adjustQty, String actionType, String reason, String adminId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:134:   Future<void> deleteMaterial(String materialId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:142:   Future<List<StudentMaterialAllocation>> getPendingDistributions() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:150:   Stream<List<StudentMaterialAllocation>> getPendingDistributionsStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:161:   Future<void> markAsDelivered(String allocationId, String materialId, int quantity, String adminId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:196:   Future<List<MaterialTransaction>> getTransactions() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:204:   Stream<List<MaterialTransaction>> getTransactionsStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart:216:   Future<void> deleteAllTransactions() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:19:   Future<String> uploadLeaveDocument(File file) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:34:   Future<String> getSignedUrl(String path) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:45:   Future<List<LeavePolicyModel>> getLeavePolicies() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:52:   Future<bool> checkDuplicateLeave(String userId, DateTime startDate, DateTime endDate) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:67:   Future<void> applyForLeave(LeaveRequestModel leave) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:161:   Future<List<LeaveRequestModel>> getMyLeaves(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:171:   Future<List<Map<String, dynamic>>> getAllLeaves() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:180:   Future<void> updateLeaveStatus({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:325:   Future<void> updateLeavesStatusBulk({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:419:   Future<Map<String, List<String>>> applyBulkLeave({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:540:   Future<LeaveBalanceModel?> getLeaveBalance(String userId, String academicYearId, String leaveType) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:553:   Future<void> updateBalance({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:597:   Future<void> checkAndCreditMonthlyCL(String userId, String academicYearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:658:   Future<int> _countMonthHolidays(String monthKey) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:681:   Future<double> _countWorkedDays(String userId, String monthKey) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:700:   Future<void> _recordAccrualStatus(String userId, String academicYearId, String monthKey, String status, String reason, {double amount = 0.0}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:740:   Future<void> recalculateMonthlyEligibility(String userId, String academicYearId, String monthKey) async {}
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:742:   Future<double> calculateDailyRate(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:748:   Future<void> processYearEndCashOut({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:778:   Future<void> deleteLeaveRequest(String leaveId, String adminId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:842:   Future<void> cancelLeaveRequest(String leaveId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:864:   Future<void> _checkAndCreditMonthlyCLViaEdge(String userId, String academicYearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart:881:   Future<void> _processYearEndCashOutViaEdge(String userId, String academicYearId, String adminId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\profile_repository.dart:69:   Future<ProfileModel> getProfile(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\profile_repository.dart:77:   Future<void> updateProfile(ProfileModel profile) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:8:   Future<List<PurchaseRequest>> getMyRequests() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:18:   Future<List<PurchaseRequest>> getAllRequests() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:27:   Stream<List<PurchaseRequest>> getAdminRequestsStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:38:   Stream<List<PurchaseRequest>> getMyRequestsStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:50:   Future<void> submitRequest(PurchaseRequest request) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart:54:   Future<void> updateRequestStatus(String id, String status, {String? adminNotes}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart:7:   Future<void> submitResignation({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart:19:   Future<List<ResignationModel>> getAllResignations() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart:28:   Future<ResignationModel?> getResignationStatusForUser(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart:41:   Future<void> updateResignationStatus({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:11:   Future<void> addDeduction(String userId, double amount, String reason) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:60:   Future<void> calculateMonthlySalary(String userId, int year, int month) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:310:   Future<void> saveSalaryDraft({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:356:   Future<void> approveSalary(String salaryId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:371:   Future<void> processYearEndCLCashOut({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:441:   Future<Map<String, dynamic>> fetchRawProfile(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:445:   Future<Map<String, dynamic>?> fetchRawResignation(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:456:   Future<Map<String, dynamic>?> fetchActiveAcademicYear() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:460:   Future<List<String>> fetchHolidaysInRange({required String start, required String end}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:492:   Future<List<Map<String, dynamic>>> fetchAttendanceRecords({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:506:   Future<void> markAttendanceAsPaid(String attendanceId, String leaveType) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:513:   Future<SalaryDto?> fetchSalaryRecord(String userId, String monthYear) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:524:   Future<void> saveSalaryRecord(SalaryDto dto) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart:532:   Future<void> _calculateMonthlySalaryViaEdge(String userId, int year, int month) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:18:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:33:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:45:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:62:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:92:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:132:   static SalarySlipModel calculate({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:190:   Future<String> saveSalarySlip(SalarySlipModel slip) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:249:   Future<void> updatePdfUrl(String slipId, String pdfUrl) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:253:   Future<List<SalarySlipModel>> fetchSlipsByYear(String teacherId, String startDate, String endDate) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:269:   Future<List<SalarySlipModel>> fetchAllForTeacher(String teacherId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:282:   Future<void> deleteSalarySlip(String slipId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart:286:   Future<String> getSignedUrl(String path) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart:10:   Future<void> requestSwap({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart:40:   Future<List<Map<String, dynamic>>> getMyRequests(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart:49:   Future<List<Map<String, dynamic>>> getAllPendingRequests() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart:58:   Future<void> updateRequestStatus({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:25:   Future<void> initializePermissions() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:60:   bool hasPermission(String role, UserPermission permission) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:96:   bool checkPermission(String role, String module, String permissionType) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:146:   bool canView(String role, String module) => checkPermission(role, module, 'can_view');
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:147:   bool canEdit(String role, String module) => checkPermission(role, module, 'can_edit');
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:148:   bool canDelete(String role, String module) => checkPermission(role, module, 'can_delete');
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart:150:   List<String> getAllowedRoles() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart:14:   static Future<Map<String, dynamic>> loadSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart:41:   static Future<void> saveSettings(Map<String, dynamic> settings) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart:59:   static dynamic _getLocal(SharedPreferences prefs, String k) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart:64:   static dynamic _parseValue(String k, String? v) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:15:   Future<void> _recordLoginEvent({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:60:   Future<bool> canUseBiometrics() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:66:   Future<void> saveCredentials(String email, String password) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:72:   Future<void> recordPasswordLoginEvent() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:76:   Future<String?> getSavedEmail() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:80:   Future<bool> isBiometricEnabled() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:85:   Future<bool> authenticateWithBiometrics() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:117:   Future<void> _clearManualLogout() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:122:   Future<void> clearManualLogoutFlag() async => await _clearManualLogout();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:124:   Future<void> disableBiometrics() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:130:   Future<void> systemReset() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:137:   Future<void> signOut() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:148:   Future<void> resetPassword(String email) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:153:   Future<Map<String, dynamic>> requestOtp(String email) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:171:   Future<bool> verifyOtpAndLogin(String email, String otp) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart:217:   Future<bool> refreshSessionOrLogin({bool forceClear = false, bool force = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\export_service.dart:11:   Future<String?> exportToCsv({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\export_service.dart:77:   Future<String?> downloadFile({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\fee_service.dart:9:   Future<void> generateMonthlyFees(String academicYearId, DateTime monthDate) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\movement_service.dart:20:   Future<void> startTracking() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\movement_service.dart:57:   void stopTracking() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\movement_service.dart:62:   Future<void> _checkMovement(Position currentPos) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:38:   Future<void> initialize(GlobalKey<NavigatorState> navigatorKey) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:108:   void _listenToNotifications() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:151:   Future<void> showPushNotification({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:209:   Future<void> notifyAdmins({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:233:   Future<void> notifyUser({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:253:   Future<void> notifyRole({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:278:   Future<void> notifyAll({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:300:   Future<void> handleNotificationClick(String payload) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart:345:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart:21:   Future<bool> isOnline() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart:35:   Future<void> cacheData(String tableKey, List<Map<String, dynamic>> data) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart:47:   Future<List<Map<String, dynamic>>?> getCachedData(String tableKey) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart:61:   Future<String?> getLastCacheTime() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart:67:   Future<List<Map<String, dynamic>>> fetchWithCache({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\parent_import_service.dart:11:   Future<Map<String, int>> importParentsFromCsv(File file) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\parent_import_service.dart:70:   Future<void> downloadTemplate() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:12:   Future<File> generateOfficialLetter({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:198:   Future<File> generateFeeReceipt({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:280:             void addCategoryHeader(String title, double? sectionTotal) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:288:             void addItems(List<Map<String, dynamic>> items) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:514:   Future<File> generateStudentID({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:573:   Future<File> generateAuditReport({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:646:   Future<File> generateSalarySlip({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:941:   Future<File> generateFinancialReport({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:1089:   Future<File> generateFeeAcknowledgment({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:1220:                   void addCatHeader(String title, double total) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:1224:                   void addCatItems(List<Map<String, dynamic>> items) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart:1416:   String _cleanDescription(String text) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\quote_service.dart:24:   Future<String> getDailyQuote() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\quote_service.dart:66:   String _getRandomLocalQuote() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\school_settings_service.dart:41:   Future<SchoolSettingsModel> fetchSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\school_settings_service.dart:46:   Future<void> updateSettings(SchoolSettingsModel settings) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart:24:   Map<String, dynamic> toJson() => {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart:53:   Future<void> addToQueue({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart:82:   Future<void> attemptSync() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart:117:   Future<bool> _processTask(SyncTask task) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:12:   Future<bool> sendSalaryAlert({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:33:   Future<bool> sendFeeReceipt({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:49:   Future<bool> sendNewChargeAlert({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:67:   Future<bool> sendEnrollmentUpdate({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:83:   Future<bool> sendLeaveNotification({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:97:   Future<bool> sendStaffOnboarding({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:123:   Future<bool> sendClosureAlert({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:144:   Future<bool> sendNotification({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:182:   Future<bool> sendFeeDueReminder({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:204:   Future<bool> sendSystemAnnouncement({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:223:   Future<bool> sendFeeStatement({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:239:   Future<bool> sendStudentPromotionAlert({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:259:   Future<bool> _callUltraBypass(String action, Map<String, dynamic> data, {bool isRetry = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:324:   Future<void> broadcastToAdmins({required String message}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart:337:   Future<bool> sendMonthlyStatement({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\eligibility_engine.dart:3:   bool isEligibleForHolidayPay(DateTime? joiningDate, DateTime referenceDate) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\eligibility_engine.dart:14:   double calculateHolidayIneligibilityDeductions({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\eligibility_engine.dart:35:   int countIneligibleHolidays({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\penalty_engine.dart:3:   double calculateLateDeductions({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\penalty_engine.dart:21:   double calculatePhoneDeductions(int violationCount) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\penalty_engine.dart:25:   double calculateAbsentDeductions({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_calculator.dart:3:   double calculateProratedBase({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_calculator.dart:49:   int calculatePayableDays({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_service.dart:35:   Future<Result<SalaryRecord>> generateMonthlySalary(String userId, int year, int month) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_service.dart:246:   Future<Result<void>> approveSalary(String salaryId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_service.dart:255:   Future<Result<void>> saveSalaryDraft({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:12:   State<AcademicYearScreen> createState() => _AcademicYearScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:27:   Future<void> _loadSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:39:   Future<void> _updateStartMonth(int month) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:66:   Future<void> _toggleActive(String id, bool currentState) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:79:   Future<void> _deleteYear(Map<String, dynamic> year) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:129:   Future<void> _addYear() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:278:   Widget _datePreviewRow(String label, DateTime date) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:289:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart:449:   Widget _buildGlobalSettingsCard(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:16:   ConsumerState<AdminAttendanceCorrectionReviewScreen> createState() => _AdminAttendanceCorrectionReviewScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:25:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:30:   void _setupStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:37:   void _refreshData() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:43:   Future<void> _processCorrection(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:106:   Future<void> _selectTime(BuildContext context, TimeOfDay initialTime, Function(String) onTimeSelected) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:128:   void _showActionDialog(Map<String, dynamic> correction, bool approve) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:221:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:339:   Widget _buildManualEntryFab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:348:   void _showManualEntryDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:492:   InputDecoration _inputDecoration(String label, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:505:   Widget _displayField(String label, String value, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:529:   Widget _timeField(String label, String value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:548:   Widget _buildStatusChip(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart:567:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_editor_screen.dart:19:   ConsumerState<AdminAttendanceEditorScreen> createState() => _AdminAttendanceEditorScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_editor_screen.dart:30:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_editor_screen.dart:173:   Future<void> _submitCorrection() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:16:   State<AdminAttendanceReportsScreen> createState() => _AdminAttendanceReportsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:31:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:37:   void _refreshStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:44:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:87:   Widget _buildFilterSection() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:192:   InputDecoration _inputDecoration(String label, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:205:   Widget _buildRecordCard(Map<String, dynamic> rec) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:308:   Widget _infoItem(String label, String value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:318:   String _getFormattedPeriod() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:324:   void _selectPeriod() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:338:   Stream<List<Map<String, dynamic>>> _getAttendanceStream() async* {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:375:   String _formatTime(dynamic time, String backupDate) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:389:   String _formatHours(dynamic hours) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:400:   void _confirmDelete(Map<String, dynamic> rec) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:449:   void _exportData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:500:   Future<List<Map<String, dynamic>>> _getFilteredRecords() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:525:   void _showOverrideDialog(Map<String, dynamic> rec, String teacherName) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart:691:   Widget _timeField(String label, String value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:11:   State<AdminEmergencyOverrideScreen> createState() => _AdminEmergencyOverrideScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:27:   Future<void> _loadSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:49:   Future<void> _saveSandwichRule(bool enabled) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:62:   Future<void> _saveFreezeDate(DateTime? date) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:79:   Future<void> _updateOverride(String settingId, bool value) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:105:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart:179:   Widget _buildOverrideCard({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:13:   State<AdminLeaveBalanceManagementScreen> createState() => _AdminLeaveBalanceManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:31:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:37:   void _initTeachersStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:45:   Future<void> _loadInitialYear() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:72:   List<Map<String, dynamic>> _getFilteredTeachers(List<Map<String, dynamic>> allTeachers) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:80:   void _showAdjustmentDialog(String teacherId, String teacherName, String leaveType) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:158:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:203:   Widget _buildBody(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:231:   Widget _buildFilterBar() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:307:   Widget _buildTeacherCard(Map<String, dynamic> teacher) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:365:   void _confirmCashOut(String teacherId, String teacherName, double balance) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:398:   Widget _buildBalanceBadge(String label, double value, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:406:   void _showHistory(String teacherId, String teacherName, String leaveType) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart:484:   void _showGlobalAuditLog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:16:   ConsumerState<AdminLeaveManagementScreen> createState() => _AdminLeaveManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:25:   Future<void> _handleAction(String leaveId, LeaveStatus status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:114:   Future<void> _handleBulkAction(LeaveStatus status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:201:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:283:   Widget _buildBody(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:503:   Widget _buildStatusBadge(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:518:   void _showDeleteDialog(String leaveId, String teacherName) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart:578:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart:15:   ConsumerState<AdminResignationManagementScreen> createState() => _AdminResignationManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart:24:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart:29:   Future<void> _fetchResignations() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart:47:   Future<void> _handleStatusUpdate(ResignationModel resignation, ResignationStatus status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart:117:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:10:   ConsumerState<AdminSettingsScreen> createState() => _AdminSettingsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:27:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:32:   Future<void> _loadSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:50:   Future<void> _saveSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:63:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:67:   Widget _buildContent(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:200:   Widget _buildSectionHeader(String title) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart:215:   Widget _buildAdminTile(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart:11:   State<AssetChargesCenterMasterScreen> createState() => _AssetChargesCenterMasterScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart:18:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart:24:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart:30:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart:12:   State<AttendanceIntelligenceCenterScreen> createState() => _AttendanceIntelligenceCenterScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart:19:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart:25:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart:31:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:17:   State<AttendancePerformanceReport> createState() => _AttendancePerformanceReportState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:33:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:38:   Future<void> _loadInitialData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:43:   Future<void> _loadPolicies() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:57:   Future<void> _loadTeachers() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:62:   Future<void> _calculateMetrics() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:136:   Future<void> _exportToCSV() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:185:   Future<void> _exportToPDF() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:301:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:318:   Widget _buildFilters(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:376:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:389:   Widget _buildReport(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:407:   Widget _buildScoreCard(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:434:   Widget _buildTrendSection(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:465:   Widget _buildDetailsGrid() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:486:   Widget _DetailItem(String label, String value, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart:506:   Widget _buildExportButtons(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:15:   State<AuditLogScreen> createState() => _AuditLogScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:28:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:33:   Future<void> _cleanupOldLogs() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:46:   Future<void> _fetchModules() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:68:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:316:   Widget _filterChip(String? value, String label, {required bool isAction}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:346:   Future<void> _clearAllLogs(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:398:   Future<void> _confirmDeleteLog(BuildContext context, Map<String, dynamic> log) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:443:   Future<void> _exportAuditReport(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:480:   Future<void> _exportAuditCsv(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart:516:   Color _getActionColor(String action) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:9:   State<BillingSettingsScreen> createState() => _BillingSettingsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:28:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:34:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:40:   Future<void> _loadSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:85:   Future<void> _saveSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:132:   Future<void> _triggerManualReminder() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:163:   Future<void> _triggerManualBilling() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:195:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:331:   Widget _buildSectionHeader(String title) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:341:   Widget _buildToggleTile(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:359:   Widget _buildScheduleSelector() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:418:   Widget _buildBroadcastExpirySelector() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:462:   Widget _buildLateFeePicker() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:522:   Widget _buildGenerationDayPicker() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart:563:   Widget _buildGenerationTimePicker() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:19:   ConsumerState<BroadcastScreen> createState() => _BroadcastScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:40:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:46:   Future<void> _cleanupOldBroadcasts() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:63:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:69:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:101:   State<_ComposeTab> createState() => _ComposeTabState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:118:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:123:   Future<void> _loadExpiryConfig() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:132:   Future<void> _pickFile() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:147:   void _removeFile() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:151:   Future<String?> _uploadAttachment() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:177:   Future<void> _sendBroadcast() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:364:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:442:   Widget _inputField({required TextEditingController controller, required String label, required IconData icon}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:463:   Widget _buildLabel(String text) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:468:   Widget _buildSegmented(List<String> options, String selected, Function(String) onSelect) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:507:   Widget _buildAttachmentSelector() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:588:   Future<void> _deleteBroadcast(BuildContext context, String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:606:   Future<void> _executeDeleteBroadcast(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:614:   Future<void> _deleteAllBroadcasts(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:632:   Future<void> _executeDeleteAllBroadcasts() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart:641:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:13:   State<ChargesPanelScreen> createState() => _ChargesPanelScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:39:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:45:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:59:   Future<void> _logAction(String actionType, String module, String? recordId, String oldVal, String newVal) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:71:   Future<void> _updateClassFee() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:127:   Future<void> _addTransportLocation() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:147:   Future<void> _confirmAndDelete({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:198:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:245:   Widget _buildClassFeeTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:423:   void _editClassFeeFromCard(Map<String, dynamic> config) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:443:   Widget _buildTransportTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:492:   void _editTransportLocation(Map<String, dynamic> loc) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:528:   Widget _buildGlobalItemsTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:592:   void _editGlobalItem(Map<String, dynamic> item) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:621:   Future<void> _showAddGlobalItemDialog(Color primaryColor) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:715:   Future<void> _showAddClassFeeExtraDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:779:   Future<void> _showEditClassFeeExtraDialog(Map<String, dynamic> extra) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:849:   Widget _buildCustomCategoriesTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:892:   Widget _buildCategoryCard(Map<String, dynamic> cat, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:983:   void _showAddCategoryDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1036:   void _showAddItemDialog(Map<String, dynamic> category) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1082:   void _showEditItemDialog(Map<String, dynamic> item) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1128:   Widget _buildConfigHeader({required Widget child}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1142:   Widget _buildTextField(TextEditingController controller, String label, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1168:   Widget _buildActionButton(String label, VoidCallback onPressed, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart:1184:   Widget _buildDataCard({required String title, required String subtitle, Widget? trailing, VoidCallback? onEdit, VoidCallback? onDelete}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:12:   State<DataExportScreen> createState() => _DataExportScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:21:   Future<void> _exportWithFeedback(String label, Future<void> Function() exporter) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:44:   Future<void> _exportFeeReport() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:64:   Future<void> _exportAttendance() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:121:   Future<void> _exportSalary() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:140:   Future<void> _exportStudents() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:165:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart:242:   Widget _buildExportCard({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:12:   State<FeeStructureTemplatesScreen> createState() => _FeeStructureTemplatesScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:30:   Future<Map<String, dynamic>?> _getActiveYear() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:38:   Future<List<Map<String, dynamic>>> _loadTemplates(String academicYearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:48:   Future<Map<String, Map<String, dynamic>>> _loadFeeConfigs(String academicYearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:61:   Future<Map<String, int>> _loadStudentCounts(String academicYearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:77:   Future<int> _applyTemplate({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:215:   Future<void> _showTemplateEditor({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:428:   Widget _buildToggleRow({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:460:   Future<void> _confirmAndApply({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:532:   Future<void> _applyAllTemplates({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:613:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:774:   Widget? _buildApplyAllFab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:796:   Widget _buildClassCard({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:975:   Widget _buildFeeChip(String label, dynamic amount, String suffix, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:990:   Widget _buildFeeChipSimple(String label, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart:1005:   String _formatDate(String isoString) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart:12:   State<FinanceInsightsCenterMasterScreen> createState() => _FinanceInsightsCenterMasterScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart:19:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart:25:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart:31:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:20:   State<FinancialReportScreen> createState() => _FinancialReportScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:46:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:51:   Future<void> _fetchAnalytics({bool force = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:94:   void _buildChartSpots(Map<String, dynamic> monthlyRevenue) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:109:   Future<void> _loadOutstandingHeatmap() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:126:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:154:   Widget _buildNoDataState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:171:   Widget _buildShimmerLoading() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:194:   Widget _buildMainContent(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:253:   Widget _buildSectionHeader(String title, IconData icon, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:278:   Widget _buildSummaryCard(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:368:   Widget _buildChartSection(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:428:   void _buildMonthlyComparison(Map<String, dynamic> monthlyFees, Map<String, dynamic> monthlySalaries) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:449:   Widget _buildMonthlyComparisonChart(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:548:   Widget _buildSalaryRevenueRatio(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:640:   Widget _legendDot(String label, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:653:   Widget _buildOutstandingHeatmap(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:728:   Widget _buildEmptyCard(String message) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:740:   Widget _buildExpenseBreakdown(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:791:   Widget _buildExpenseItem(String title, String value, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:817:   Widget _buildExportActions() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:841:   Widget _buildActionButton(String label, IconData icon, Color color, VoidCallback onTap) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:873:   Future<Map<String, dynamic>> _getConsolidatedReportData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:915:       void addToMonth(String dateStr, String type, double amt) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:966:   Future<void> _downloadPdf() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:1004:   Future<void> _downloadCsv() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart:1083:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:10:   State<HrCompensationSettingsScreen> createState() => _HrCompensationSettingsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:19:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:28:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:34:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:72:   void _showAddRuleDialog(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:80:   Widget _buildIncrementRulesTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:89:   Widget _buildAttendanceRulesTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:98:   Widget _buildGeneralSettingsTab(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:125:   Widget _buildPredefinedSeedingOption(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:139:   Widget _buildEmptyGeneralContent(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:176:   Future<void> _seedDefaultSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:197:   Widget _buildEditableGeneralItem(Map<String, dynamic> s, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:222:   Widget _buildAddNewGeneralOption(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:245:   IconData _getIconForKey(String key) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:253:   void _editSetting(Map<String, dynamic>? s) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:302:   InputDecoration _inputDeco(String hint) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:327:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:381:   static void showFormDialog(BuildContext context, {required String table, Map<String, dynamic>? item, bool isAdd = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:467:   String _getRuleLabel(Map<String, dynamic> item, String table) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart:475:   String _getRuleValue(Map<String, dynamic> item, String table) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:21:   State<HrManagementScreen> createState() => _HrManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:49:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:55:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:63:   Future<void> _initialize() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:97:   Future<void> _loadSelectedStaff(String staffId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:151:   Future<void> _saveProfile() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:180:   Future<void> _generateAppointmentLetter({required bool sendWhatsApp}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:211:   Future<void> _showResignationDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:305:   Future<void> _showAppraisalDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:422:   Widget _buildOverviewTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:511:   Widget _buildResignationTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:593:   Widget _buildAppraisalTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:657:   Widget _buildDocumentsTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:719:   Future<void> _confirmDeleteDocument(Map<String, dynamic> doc) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:767:   Widget _buildCommunicationTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:793:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart:852:   Widget _buildProbationBadge() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:12:   ConsumerState<HrSettingsScreen> createState() => _HrSettingsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:44:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:50:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:69:   Future<void> _loadData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:138:   Future<void> _saveAll() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:206:   Future<void> _showTemplateDialog([Map<String, dynamic>? template]) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:303:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:348:   Widget _buildModulesTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:366:   Widget _buildResignationTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:380:   Widget _buildTemplatesTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:410:   Widget _buildAppraisalTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:417:   Widget _buildWhatsAppTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:437:   Widget _buildFormList(List<Widget> children) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:446:   Widget _buildTextField(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:459:   List<String> _parseCsv(String input) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:467:   List<String> _parseLineList(String input) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:475:   Map<String, int> _parseRoleMap(String input) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:486:   List<Map<String, dynamic>> _parseCriteria(String input) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart:497:   List<Map<String, dynamic>> _parseScoreBands(String input) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart:13:   State<LeaveMasterDashboardScreen> createState() => _LeaveMasterDashboardScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart:20:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart:26:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart:32:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:12:   State<LeavePolicyConfigurationScreen> createState() => _LeavePolicyConfigurationScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:21:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:26:   Future<void> _loadPolicies() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:44:   Future<void> _updatePolicy(LeavePolicyModel policy) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:62:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:76:   Widget _buildBody(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:103:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:269:   Widget _buildToggle(String label, bool value, Function(bool) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:276:   Widget _buildNumberField(String label, double value, Function(double) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart:304:   Widget _buildDropdown(String label, String value, List<String> options, Function(String?) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:17:   State<ParentManagementScreen> createState() => _ParentManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:37:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:45:   Future<void> _initData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:57:   Future<void> _fetchPage(int page) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:89:   void _onSearchChanged(String _) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:96:   Future<void> _refresh() async => _fetchPage(0);
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:99:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:107:   Future<void> _handleCsvImport() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:202:   Future<void> _deleteParent(String parentId, String parentName, int studentCount) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:229:   Future<void> _executeDeleteParent(String parentId, String parentName, int studentCount) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:289:   Future<void> _unlinkStudent(String studentId, String studentName) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:314:   Future<void> _executeUnlinkStudent(String studentId, String studentName) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:326:   Future<void> _showLinkStudentDialog(String parentId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:411:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:472:   Widget _buildActionHeader(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:539:   Widget _buildFilterBar(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:625:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:761:   State<_PulseIndicator> createState() => _PulseIndicatorState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:769:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:776:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart:782:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:13:   State<PenaltyAppealsScreen> createState() => _PenaltyAppealsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:19:   Future<void> _handleAppeal(Map<String, dynamic> appeal, String decision) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:38:   Future<void> _processDecision(Map<String, dynamic> appeal, String decision, String reason, double approvedAmount) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:119:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:199:   Widget _buildStatusBadge(String? status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:219:   State<_AppealDecisionDialog> createState() => _AppealDecisionDialogState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:228:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:238:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart:246:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:11:   State<PerformanceAnalyticsScreen> createState() => _PerformanceAnalyticsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:18:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:36:   Widget _buildQuickStats() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:57:   Widget _statCard(String title, String value, IconData icon, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:77:   Widget _buildRatingDistribution(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart:141:   Widget _buildTopPerformers(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:12:   State<PerformanceReviewScreen> createState() => _PerformanceReviewScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:33:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:40:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:46:   Future<void> _loadInitialData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:83:   Future<void> _fetchAttendanceStats(String teacherId, String yearId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:133:   Future<void> _loadReviews() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:146:   Future<void> _submitReview() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:224:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:272:   Widget _buildReviewForm(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:371:   Widget _statItem(String label, String value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:380:   Widget _buildIncrementPreview(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:432:   Widget _buildReviewsList() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart:488:   InputDecoration _inputDecoration(String label) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:10:   State<RealTimeAttendanceBoard> createState() => _RealTimeAttendanceBoardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:27:   Future<void> _initializeData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:51:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:64:   Widget _buildBoard(List<Map<String, dynamic>> profiles, List<Map<String, dynamic>> attendance, List<Map<String, dynamic>> leaves, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:119:   Widget _buildStatGrid(int p, int l, int lv, int a, int n) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:141:   Widget _statItem(String label, int value, Color color, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart:166:   Widget _buildCategoryList(String title, List<Map<String, dynamic>> items, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:11:   State<RolePermissionsScreen> createState() => _RolePermissionsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:43:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:48:   Future<void> _loadPermissionsForRole(String role) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:83:   Future<void> _updatePermission(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:142:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:207:   Widget _buildDesktopTable(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:268:   Widget _buildMobileCards(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:285:   Widget _buildTabletGrid(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:315:   Widget _buildInfoBox() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:338:   Widget _buildToggle(String module, String key, bool value, Color activeColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:364:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart:399:   Widget _buildMobileToggle(String label, bool value, Color color, Function(bool) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:10:   State<ShiftManagementScreen> createState() => _ShiftManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:27:   void _initShiftStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:32:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:193:   Future<void> _confirmDeleteShift(Map<String, dynamic> shift) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:233:   void _showShiftDialog({Map<String, dynamic>? shift}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart:308:   Widget _buildDialogField(TextEditingController controller, String label, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:11:   State<StaffActivityHistoryScreen> createState() => _StaffActivityHistoryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:29:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:34:   Future<void> _loadStaff() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:56:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:154:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart:256:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_finances_master_screen.dart:14:   State<StaffFinancesMasterScreen> createState() => _StaffFinancesMasterScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_finances_master_screen.dart:19:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart:18:   ConsumerState<StaffMasterDirectoryScreen> createState() => _StaffMasterDirectoryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart:25:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart:31:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart:37:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:29:   ConsumerState<StaffRegistrationScreen> createState() => _StaffRegistrationScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:53:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:67:   Future<void> _pickImage() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:88:   Future<void> _registerStaff() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:205:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:462:   Widget _buildInputCard(List<Widget> children) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:481:   Widget _buildTextField(TextEditingController controller, String label, IconData icon, {bool obscure = false, VoidCallback? toggleObscure, TextInputType? keyboardType}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:511:   Widget _buildDropdown(String label, String value, List<String> items, Function(String?) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart:530:   Widget _buildJoiningDateTile() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart:13:   State<StudentMasterDashboardScreen> createState() => _StudentMasterDashboardScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart:20:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart:26:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart:32:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:21:   ConsumerState<TeacherManagementScreen> createState() => _TeacherManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:42:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:48:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:57:   Future<void> _refresh() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:61:   Future<void> _fetchTeachers(int page) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:95:   void _onSearchChanged(String query) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:104:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:314:   void _showAddTeacherDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:400:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:415:   void _showEditTeacherDialog(Map<String, dynamic> teacher) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:756:   void _confirmDeleteTeacher(String profileId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:796:   Widget _buildDialogJoiningDateTile(StateSetter setDialogState, DateTime? joiningDate, Function(DateTime) onUpdate) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart:858:   Widget _buildDropdown(String label, String value, List<String> items, Function(String?) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart:17:   State<WhatsAppMessageLogsScreen> createState() =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart:29:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart:34:   Future<void> _loadData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart:61:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart:180:   Widget _detailRow(String label, String value) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:14:   ConsumerState<AddEditMaterialScreen> createState() => _AddEditMaterialScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:34:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:50:   Future<void> _fetchCategories() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:78:   Future<void> _save() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:119:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:243:   Widget _buildTextField(TextEditingController ctrl, String label, {bool isNumber = false, bool isRequired = false, bool enabled = true}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart:263:   Future<void> _showAddCategoryDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:12:   State<AdminPurchaseManagementScreen> createState() => _AdminPurchaseManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:21:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:72:   Widget _buildFilterBar(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:103:   Widget _buildRequestCard(PurchaseRequest request, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:202:   Color _getStatusColor(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:213:   Future<void> _handleStatusUpdate(PurchaseRequest request, String newStatus) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart:267:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:16:   ConsumerState<InventoryDashboardScreen> createState() => _InventoryDashboardScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:26:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:31:   void _initStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:49:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:122:   Widget _buildQuickActions(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:155:   Widget _buildKPIGrid(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:179:   Widget _buildCategoryBreakdown() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:207:   Widget _buildLowStockTable(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:279:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart:311:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart:14:   ConsumerState<InventoryTransactionsScreen> createState() => _InventoryTransactionsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart:21:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart:70:   Future<void> _showDeleteConfirmation(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart:112:   Widget _buildTransactionsTable(List<MaterialTransaction> transactions) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:16:   ConsumerState<MaterialsListScreen> createState() => _MaterialsListScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:30:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:74:   Widget _buildFilters() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:110:   Widget _buildDropdown(List<String> items, String value, Function(String?) onChanged) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:130:   Widget _buildMaterialsList(List<model.Material> filteredMaterials) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:153:   Future<void> _navigateToAddEdit([model.Material? m]) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:158:   void _showAdjustStockModal(model.Material m) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:165:   void _confirmDelete(model.Material m) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:216:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:284:   State<AdjustStockModal> createState() => _AdjustStockModalState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:292:   Future<void> _submit() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart:313:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart:15:   ConsumerState<PendingDistributionScreen> createState() => _PendingDistributionScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart:22:   Future<void> _markDelivered(StudentMaterialAllocation alloc) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart:43:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart:94:   Widget _buildList(List<StudentMaterialAllocation> pending) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:13:   State<BulkLeaveApplyView> createState() => _BulkLeaveApplyViewState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:40:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:45:   Future<void> _fetchStaffAndBalances() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:70:   Future<void> _checkConflicts() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:82:   void _onApply() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:145:   void _showSummaryDialog(Map<String, List<String>> summary) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:173:   Widget _summaryItem(String label, List<String> names, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:187:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:228:   Widget _buildInfoCard(double days) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:260:   Widget _buildDateSelectors() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:286:   Widget _datePickerTile(String label, DateTime date, Function(DateTime) onPicked) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:318:   Widget _buildWarningBar() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:332:   Widget _buildStaffSelection(double requestedDays) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:388:   Widget _buildFormFields() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart:444:   Widget _buildHalfDaySwitch() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:18:   State<AttendanceScreen> createState() => _AttendanceScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:47:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:53:   Future<void> _loadAdminSettings() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:65:   Future<bool> _isOnAllowedWifi() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:84:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:89:   void _startTimer() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:125:   Future<void> _fetchTodayStatus() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:211:   Future<Position?> _getCurrentAndVerifyLocation() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:248:   Future<bool> _refreshSession() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:258:   String _formatErrorMessage(Object e) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:269:   Future<void> _handleCheckIn() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:302:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:388:   Widget _buildBody(BuildContext context, Color primaryColor, bool canCheckIn, bool canCheckOut, String message, Map<String, dynamic>? todayAttendance) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:556:   Future<void> _handleCheckOutWithData(Map<String, dynamic>? todayAttendance) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:580:   Widget _buildLiveTimer() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart:581:     String twoDigits(int n) => n.toString().padLeft(2, '0');
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:17:   ConsumerState<LeaveApplicationScreen> createState() => _LeaveApplicationScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:35:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:42:   Future<void> _fetchUserGender() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:53:   Future<void> _loadActivePolicies() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:77:   Future<void> _fetchCLBalance() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:92:   Future<void> _submitRequest() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:149:   Future<void> _selectDateRange() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:166:   Future<void> _selectSingleDate() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:182:   Future<void> _pickFile() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart:196:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:15:   ConsumerState<LeavePortalScreen> createState() => _LeavePortalScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:27:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:32:   Future<void> _loadAllBalances() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:77:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:142:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:155:   Widget _buildBalanceGrid() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:238:   Color _getColorForType(String type) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:247:   Widget _buildTransactionHistory() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart:337:   Widget _buildEligibilityNotice(bool isRestricted) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart:11:   State<LeaveStatusScreen> createState() => _LeaveStatusScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart:19:   Future<void> _cancelLeave(String leaveId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart:62:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart:237:   Widget _buildStatusBadge(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:11:   State<TeacherAttendanceHistoryScreen> createState() => _TeacherAttendanceHistoryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:20:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:84:   Widget _buildFilterBar(Color primaryColor, Color darkCoffee) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:116:   void _selectDate() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:126:   void _selectMonth() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:138:   Stream<List<Map<String, dynamic>>> _getAttendanceStream(String userId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:165:   String _formatTime(dynamic time, String backupDate) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:181:   String _formatHours(dynamic hours) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:192:   Widget _buildAttendanceCard(Map<String, dynamic> rec, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:309:   Color _getCorrectionColor(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:318:   void _showCorrectionDialog(Map<String, dynamic> rec) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart:395:   Widget _buildTimeColumn(String label, String time, IconData icon, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\forgot_password_screen.dart:11:   ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\forgot_password_screen.dart:19:   Future<void> _handleReset() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\forgot_password_screen.dart:65:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:16:   State<Enterprise3DSplashUI> createState() => _Enterprise3DSplashUIState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:26:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:44:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:52:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:319:   State<ParticleLayer> createState() => _ParticleLayerState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:328:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:340:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:346:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:367:   void paint(Canvas canvas, Size size) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:389:   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:404:   State<_AnimatedAura> createState() => _AnimatedAuraState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:412:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:419:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart:425:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:15:   State<CalendarScreen> createState() => _CalendarScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:55:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:63:   void _initStreams() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:72:   Future<void> _fetchInitialData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:90:   Future<void> _checkAdmin() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:100:   Future<void> _syncHolidays() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:190:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:197:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:244:   Widget _buildCalendarView() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:396:   Widget _buildMonthGrid(Map<String, Map<String, dynamic>> entryMap, Map<String, List<Map<String, dynamic>>> leaveMap, Map<String, List<Map<String, dynamic>>> eventMap) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:565:   Widget _buildHolidayList() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:658:   Widget _buildCategorizedHolidayList(List<Map<String, dynamic>> events) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:751:   Future<void> _confirmDelete(Map<String, dynamic> holiday) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:802:   void _showAddDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:838:   void _showCalendarEntryDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:949:   Widget _buildEventList() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1053:   void _showBulkDeleteConfirmation() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1093:   void _showEventOptions(Map<String, dynamic> event) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1230:   Widget _buildDetailIcon(IconData icon, String label) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1240:   Widget _rsvpButton({required String label, required IconData icon, required Color color, required bool isSelected, required VoidCallback onTap}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1262:   Widget _buildStatBox(String label, int count, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1271:   Color _hexToColor(String? hex) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart:1279:   Color _getStatusColor(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:11:   State<EventManagementDialog> createState() => _EventManagementDialogState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:49:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:96:   TimeOfDay _parseTimeOfDay(String timeStr) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:108:   String _formatTimeOfDay(TimeOfDay tod) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:114:   Future<void> _loadEventTypes() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:130:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:143:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:222:   Widget _buildRecurrenceSection() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:296:   Widget _buildTextField(TextEditingController controller, String label, IconData icon, {int maxLines = 1}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:312:   Widget _buildTypeDropdown() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:336:   Widget _buildVisibilityDropdown() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:353:   Widget _buildDateRangePicker() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:401:   Widget _buildTimePicker(String label, TextEditingController controller, Function(TimeOfDay) onSelected) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:426:   Widget _buildReminderSection() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:480:   Color _hexToColor(String? hex) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart:488:   Future<void> _saveEvent() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:20:   State<BulkLeaveDialog> createState() => _BulkLeaveDialogState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:46:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:54:   Future<void> _fetchStaffAndBalances() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:80:   Future<void> _checkConflicts() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:92:   void _onApply() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:155:   void _showSummaryDialog(Map<String, List<String>> summary) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:186:   Widget _summaryItem(String label, List<String> names, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart:200:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart:18:   State<LeaveManagementDialog> createState() => _LeaveManagementDialogState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart:27:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart:32:   Future<void> _fetchUserNames() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart:53:   void _onDelete(String leaveId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart:100:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:31:   ConsumerState<AdminDashboard> createState() => _AdminDashboardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:60:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:68:   Future<void> _fetchDailyQuote() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:75:   Future<void> _handleManualRefresh() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:91:   Future<void> _loadUserRole() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:104:   Future<void> _fetchSummaryData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:148:   Future<void> _initDashboardStreams() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:187:   Future<void> _cleanupAttendance() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:195:   void _showEditMyProfileDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:314:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:318:   Widget _buildDashboardContent(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:330:   Widget _buildDashboardList(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:409:   Widget _buildStatCards({required bool isMobile}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:549:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:673:   Widget _buildAvatar(String? avatarUrl) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:704:   Widget build(BuildContext context, WidgetRef ref) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:824:   Widget _buildSectionHeader(String title) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:846:   Widget _buildGrid(BuildContext context, WidgetRef ref, List<_GridItemData> items, {List<Widget>? extraWidgets}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:898:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:989:   State<_HoverMenuCard> createState() => _HoverMenuCardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:999:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:1011:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart:1017:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:21:   ConsumerState<StaffDashboard> createState() => _StaffDashboardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:36:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:45:   Future<void> _fetchDailyQuote() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:52:   void _initStreams() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:65:   Future<void> _checkCredit() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:75:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:80:   void _initNotificationListener() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:100:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:105:   Widget _buildDashboardContent(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:125:   Widget _buildDashboardList(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:243:   List<Widget> _buildGridItems(String role, BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:346:   String _getHeaderTitle(String role) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:354:   Widget _buildWelcomeText(Map<String, dynamic>? profile) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:405:   Widget _buildShiftStatus(Map<String, dynamic>? profile) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:427:   Widget _buildShiftCard(String title, String subtitle) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:470:   Widget _buildLeaveBalanceCard() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:568:   State<_StaffHoverMenuCard> createState() => _StaffHoverMenuCardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:578:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:590:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart:596:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:13:   State<ShiftSwapScreen> createState() => _ShiftSwapScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:22:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:27:   Future<void> _loadData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:47:   Future<void> _showRequestDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:107:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart:172:   Future<void> _handleStatusChange(String requestId, String status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:16:   ThemeData appBarTheme(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:32:   List<Widget>? buildActions(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:43:   Widget? buildLeading(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:51:   Widget buildResults(BuildContext context) => _buildSearchResults(context);
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:54:   Widget buildSuggestions(BuildContext context) => _buildSearchResults(context);
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:56:   Widget _buildSearchResults(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:143:   Future<Map<String, List<Map<String, dynamic>>>> _performSearch(String q) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:188:   Widget _sectionHeader(String title, IconData icon, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart:218:   Widget _resultTile({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:13:   ConsumerState<UpcomingEventsWidget> createState() => _UpcomingEventsWidgetState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:24:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:29:   Future<void> _fetchTypes() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:43:   void _initStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:50:   Future<void> _fetchManualFallback() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:65:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:119:   Widget _buildEventsContent(List<Map<String, dynamic>> events, {bool isFallback = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:191:   Widget _buildEventCard(Map<String, dynamic> event) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart:250:   Color _hexToColor(String? hex) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:14:   State<ExpenseScreen> createState() => _ExpenseScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:47:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:53:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:61:   Future<void> _initialLoad() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:77:   Future<void> _fetchSummary() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:84:   Future<void> _fetchPage(int page) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:132:   void _onSearchChanged(String query) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:140:   Future<void> _addExpense() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:179:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:418:   Future<void> _confirmDelete(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:445:   void _showAddExpenseDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart:500:   Future<void> _exportExpenses() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:20:   ConsumerState<FeeManagementScreen> createState() => _FeeManagementScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:35:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:40:   Future<void> _fetchMissingStudents(List<String> studentIds) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:73:   Future<void> _sendBulkReminders() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:184:   Future<void> _sendBulkMonthlyStatements() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:312:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:598:   Widget buildHeader(String title) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:611:   Widget _buildSnapshotBox(String label, double value, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:638:   Widget _buildInvoiceItem(Map<String, dynamic> item, String studentName, String admissionNo, Map<String, dynamic>? student, String monthLabel, DateTime dateValue) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:686:   Widget _buildPaymentItem(Map<String, dynamic> item, String studentName, String admissionNo) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:715:   Future<void> _sendWhatsAppStatement({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:781:   Future<void> _deleteInvoice(Map<String, dynamic> item) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:816:   Widget _buildMiniAction({required IconData icon, required Color color, required VoidCallback onTap}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart:825:   Future<void> _exportFees() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart:12:   ConsumerState<MyPurchaseRequestsScreen> createState() => _MyPurchaseRequestsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart:19:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart:62:   Widget _buildRequestCard(PurchaseRequest request, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart:121:   Widget _buildStatusBadge(String status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart:153:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart:13:   ConsumerState<PurchaseRequestFormScreen> createState() => _PurchaseRequestFormScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart:27:   Future<void> _submit() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart:65:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart:152:   Widget _buildTextField({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart:158:     String? Function(String?)? validator,
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:15:   ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:28:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:33:   Future<void> _markAllAsRead() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:47:   Future<void> _deleteAllAlerts() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:96:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:191:   Future<List> _loadBroadcasts(String userId) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:205:   Widget _buildNotificationTile(Map<String, dynamic> n, String userId, BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:330:   Color _typeColor(String type) => switch (type) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart:341:   Widget _buildAttachmentView(Map<String, dynamic> b, BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\my_performance_screen.dart:10:   State<MyPerformanceScreen> createState() => _MyPerformanceScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\my_performance_screen.dart:18:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:16:   State<StaffDocumentsScreen> createState() => _StaffDocumentsScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:30:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:35:   Future<void> _fetchData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:85:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:122:   Widget _buildSectionHeader(String title, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:140:   Widget _buildOfficialDocCard(Map<String, dynamic> doc) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:188:   Widget _buildSalaryYearGroup(String yearName, List<SalarySlipModel> slips, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:208:   Widget _buildSalarySlipCard(SalarySlipModel slip, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:233:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart:247:   Future<void> _downloadSlip(SalarySlipModel slip) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart:12:   ConsumerState<SubmitResignationScreen> createState() => _SubmitResignationScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart:23:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart:28:   Future<void> _selectDate(BuildContext context) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart:54:   Future<void> _submit() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart:81:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_career_hub_screen.dart:10:   Widget build(BuildContext context, WidgetRef ref) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_career_hub_screen.dart:100:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:15:   ConsumerState<TeacherProfileScreen> createState() => _TeacherProfileScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:27:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:32:   Future<void> _loadProfile() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:59:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:127:   Widget _buildResignationSection() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:216:   Widget _buildInfoTile(String label, String value, IconData icon) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart:241:   Widget _buildLoginHistorySection() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\my_salary_history_screen.dart:10:   State<MySalaryHistoryScreen> createState() => _MySalaryHistoryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\my_salary_history_screen.dart:17:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\my_salary_history_screen.dart:111:   Widget _salaryDetail(String label, String value, {bool isPositive = false, bool isBold = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:12:   State<PenaltyAppealsStaffScreen> createState() => _PenaltyAppealsStaffScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:21:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:26:   Future<void> _fetchData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:44:   Future<void> _submitAppeal(String slipId, double amount, String reason, String type) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:77:   void _showAddAppealDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:185:   InputDecoration _inputDecoration(String label) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:195:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:235:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:250:   Widget _buildAppealsList(List<Map<String, dynamic>> appeals) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:311:   Widget _infoSection(String title, String content, {bool isHighlight = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart:322:   Widget _buildStatusIcon(String? status) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart:15:   State<SalaryAdvancesScreen> createState() => _SalaryAdvancesScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart:29:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart:89:   Future<void> _handleApproveReject(String advanceId, String status) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart:132:   void _showRequestDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart:217:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:15:   State<SalaryCostDashboard> createState() => _SalaryCostDashboardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:52:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:59:   void _setupRealtime() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:66:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:72:   Future<void> _loadData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:160:   void _resetTotals() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:166:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:238:   Widget _buildSummary({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:302:   Widget _buildMetricCard(String label, double value, NumberFormat fmt, IconData icon, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart:331:   Widget _summaryRow(String label, String value, {Color? color, TextStyle? style}) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:10:   State<SalaryPreviewScreen> createState() => _SalaryPreviewScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:20:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:25:   Future<void> _fetchPreviewData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:53:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:68:   Widget _buildNoPreview() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:89:   Widget _buildPreviewContent(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:238:   Widget _buildSalaryCard(Color primaryColor, double netAmount) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:273:   Widget _buildAttendanceDetails(Map<String, dynamic> meta) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:308:   Widget _buildDetailRow(String label, String value, IconData icon, Color labelColor, Color accentColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:323:   Widget _buildFinancialRow(String label, String value, Color color, {bool isTotal = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart:354:   Widget _buildDisputeNote(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:27:   ConsumerState<SalarySlipFormScreen> createState() => _SalarySlipFormScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:93:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:104:   Future<void> _fetchAcademicYears() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:124:   Future<void> _fetchHistory() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:152:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:166:   void _calculateResults() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:208:   void _onWorkingDaysChanged() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:223:   Future<void> _onTeacherSelected(String teacherId, List teachers) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:514:   Future<void> _submit() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:727:   Future<void> _saveDraft() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:801:   void _showExportDialog(SalarySlipModel slip, String slipId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:840:   void _addAdditionalDeduction() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:879:   void _editAdditionalDeduction(SalaryLineItem item) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:926:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:992:   Widget _buildGenerateTab(String monthHeading) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1189:   Widget _buildSectionHeader(String title) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1231:   Widget _buildCard({required Widget child}) => Container(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1241:   Widget _buildField(TextEditingController controller, String label, {bool isInt = false}) =>
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1258:   Widget _buildRow(List<Widget> children) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1263:   Widget _buildStaticValue(String label, String value) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1271:   Widget _buildAdditionalDeductions() => Column(children: [
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1316:   Widget _buildHistoryTab() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1403:   Widget _buildHistoryCard(SalarySlipModel slip) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1483:   Future<void> _deleteSlip(SalarySlipModel slip) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1521:   Widget _buildHistoryStat(String label, String value, {bool isHighlight = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1535:   Future<void> _openSlipPdf(SalarySlipModel slip, {bool isDownload = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1563:   InputDecoration _buildInputDecoration(String label) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1574:   Widget _buildTeacherDropdown({bool isHistory = false}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart:1605:   Widget _buildSummaryRow(String label, double amount) => Padding(
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:16:   ConsumerState<SalarySummaryScreen> createState() => _SalarySummaryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:25:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:32:   void _initStreams() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:39:   Future<void> _autoSyncPayroll() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:60:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:152:   Future<void> _runPayrollCalculation() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:178:   Future<void> _approveSalary(String id) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:227:   State<_SalaryCard> createState() => _SalaryCardState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:234:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:240:   void didUpdateWidget(_SalaryCard oldWidget) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:247:   void _initStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:256:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:366:   Widget _buildMiniStat(String label, String value, {Color color = Colors.white60}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart:375:   Widget _buildAmountInfo(String label, String amount, Color amountColor, {CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.start}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:22: String _humanizeFeeType(String type) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:41: String _cleanPaymentDescription(dynamic rawDesc) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:83:   ConsumerState<FeePaymentHistoryScreen> createState() => _FeePaymentHistoryScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:95:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:103:   void _initStream() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:126:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:132:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:281:   Widget _buildFilterBar() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:310:   Widget _buildBalanceHeader(Color color, double balance) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:378:   Future<void> _refreshBalance(Color primaryColor) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:403:   void _showPaymentDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:428:           void updateTotal() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:558:   Future<void> _sendDueReminder(Color primaryColor) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:678:   void _showAddChargeDialog() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:848:   Widget _buildSectionHeader(String title, IconData icon, {Widget? trailing}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:860:   Widget _buildSnapshotBox(String label, double amount, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:888:   Widget _buildUnpaidInvoicesSection(List<Map<String, dynamic>> allInvoices, Map<String, dynamic>? student) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:980:                         void addCategory(String title, List<Map<String, dynamic>> items, IconData icon, Color color) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1028:   Widget _buildPaymentsSection(List<Map<String, dynamic>> allPayments, Map<String, dynamic>? student) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1104:   Widget _buildPremiumHeader({
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1172:   Widget _buildHeaderAction(IconData icon, Color color, VoidCallback onTap) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1187:   Future<void> _processPayment(String amountStr, String mode, String desc, {List<Map<String, dynamic>>? selectedInvoices}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1409:   Future<String> _getSequentialInvoiceNumber(String invoiceId, String admissionNo) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1427:   Future<void> _handleDeleteInvoice(Map<String, dynamic> inv) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1467:   Future<void> _syncDuesWithPayments() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1558:   Future<void> _handlePdfDownload(File tempFile, String fileName) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1624:   Future<void> _generateConsolidatedInvoicePdf(List<Map<String, dynamic>> invoices, Map<String, dynamic>? student) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1665:   Future<void> _generateInvoicePdf(Map<String, dynamic> inv, Map<String, dynamic>? student) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1684:   Future<void> _sendInvoiceWhatsApp(Map<String, dynamic> inv, Map<String, dynamic>? student) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1742:   Map<String, dynamic> _createConsolidatedPayment(List<Map<String, dynamic>> monthPayments, String monthLabel) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1814:   Future<void> _deletePayment(Map<String, dynamic> payment) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:1865:   Future<void> _reShareReceipt(Map<String, dynamic> p) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2010:   Future<void> _downloadReceipt(Map<String, dynamic> p) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2096:   Future<File> _buildStandardFeeReceipt(Map<String, dynamic> inv, Map<String, dynamic> student, Map<String, dynamic>? parent) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2116:   Future<void> _sendConsolidatedWhatsApp(List<Map<String, dynamic>> invoices, Map<String, dynamic>? student) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2165:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2259:   Widget _buildMiniAction(IconData icon, Color color, VoidCallback onTap) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart:2290:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:19:   ConsumerState<StudentListScreen> createState() => _StudentListScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:45:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:51:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:57:   Future<void> _refresh() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:61:   Future<void> _fetchPage(int page, {bool force = false}) async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:92:   void _onSearchChanged(String query) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:100:   Future<void> _fetchSessions() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:136:   Future<void> _sendBulkReminders() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:241:   Future<void> _addStudent() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:343:     Map<String, dynamic> getClassConfig(String cls) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:396:           void nextStep() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:403:           void prevStep() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:409:           Widget buildHeader() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:453:           Widget buildStep1() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:549:           Widget buildStep2() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:651:           Widget buildStep3() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:752:           Widget buildSummaryRow(String label, double amount) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:765:           Widget buildStep4() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1255:   Widget _buildDialogField(TextEditingController controller, String label, IconData icon, {bool isPhone = false, Function(String)? onChanged}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1271:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1447:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1468:   void _confirmDelete(BuildContext context, Map<String, dynamic> student) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1549:   void _showStudentID(BuildContext context, Map<String, dynamic> student) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart:1612:   Widget build(BuildContext context, WidgetRef ref) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:23:   ConsumerState<StudentProfileScreen> createState() => _StudentProfileScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:31:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:37:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:43:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:145:   Future<Map<String, dynamic>> _fetchFullStudentData() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:176:   Widget _buildOverviewTab(Map<String, dynamic> student, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:204:   Widget _buildParentTab(Map<String, dynamic>? parent, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:251:   Widget _buildAcademicTab(List<dynamic> records, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:298:   Widget _buildInfoSection(String title, List<Widget> children, Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:317:   Widget _infoTile(IconData icon, String label, String value, {Widget? trailing}) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:339:   Future<void> _showEditProfileDialog() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart:512:   void _confirmDelete() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:15:   State<StudentPromotionScreen> createState() => _StudentPromotionScreenState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:35:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:40:   Future<void> _fetchDynamicClasses() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:66:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:118:   Widget _buildYearDropdowns() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:157:   Widget _buildClassDropdowns() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:185:   InputDecoration _dropdownDecoration(String label) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:196:   Future<void> _fetchStudents() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:218:   Widget _buildEmptyState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:232:   Widget _buildStudentList() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:306:   Widget _buildPromotionBar(Color primaryColor) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart:335:   Future<void> _promoteStudents() async {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\blinking_badge.dart:9:   State<BlinkingBadge> createState() => _BlinkingBadgeState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\blinking_badge.dart:17:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\blinking_badge.dart:27:   void dispose() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\blinking_badge.dart:33:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:15:   ConsumerState<AppShell> createState() => _AppShellState();
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:25:   void initState() {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:32:   void _updateCache(ViewState state) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:53:   int _getViewIndex(ViewState state) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:57:   String _getViewTitle(ViewId viewId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:177:   Widget build(BuildContext context) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart:333:   Widget _buildDrawerTile(IconData icon, String title, ViewId viewId) {
+C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\shared\safe_responsive_wrapper.dart:17:   Widget build(BuildContext context) {

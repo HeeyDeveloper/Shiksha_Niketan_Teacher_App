@@ -1,8 +1,13 @@
+import 'dart:async';
+// ignore_for_file: curly_braces_in_flow_control_structures, unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/services/export_service.dart';
+import '../../core/utils/responsive_util.dart';
+import '../../data/services/access_control_service.dart';
 
 class ExpenseScreen extends StatefulWidget {
   final bool showAppBar;
@@ -14,11 +19,21 @@ class ExpenseScreen extends StatefulWidget {
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   final _amountController = TextEditingController();
   final _descController = TextEditingController();
   final _searchController = TextEditingController();
   String? _selectedCategory;
   String _searchQuery = "";
+  
+  // Egress Optimization (Stage 2)
+  bool _isLoading = false;
+  Map<String, dynamic>? _summary;
+  List<Map<String, dynamic>> _items = [];
+  int _page = 0;
+  final int _pageSize = 50;
+  String? _activeYearId;
+  Timer? _debounce;
 
   final List<String> _categories = [
     'Infrastructure',
@@ -32,40 +47,140 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     'General'
   ];
 
-  Future<void> _addExpense() async {
+  bool get _canEditFinanceInsights => _access.currentUserCanEdit('Finance & Insights');
+  bool get _canDeleteFinanceInsights => _access.currentUserCanDelete('Finance & Insights');
+
+  @override
+  void initState() {
+    super.initState();
+    _initialLoad();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _amountController.dispose();
+    _descController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initialLoad() async {
+    setState(() => _isLoading = true);
     try {
-      final activeYear = await _supabase.from('academic_years').select('id').eq('is_active', true).single();
-      
+      if (_activeYearId == null) {
+        final yearRes = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
+        if (yearRes != null) _activeYearId = yearRes['id'];
+      }
+      await Future.wait([
+        _fetchSummary(),
+        _fetchPage(0),
+      ]);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _fetchSummary() async {
+    final summary = await _supabase.rpc('rpc_get_financial_summary', params: {
+      'p_academic_year_id': _activeYearId,
+    });
+    if (mounted) setState(() => _summary = summary as Map<String, dynamic>);
+  }
+
+  Future<void> _fetchPage(int page) async {
+    try {
+      // 1. Fetch Expenses (Strict Columns + Range)
+      final expenseRes = await _supabase.from('expenses')
+          .select('id, amount, description, date, category_id')
+          .eq('academic_year_id', _activeYearId!)
+          .or('is_deleted.is.null,is_deleted.is.false')
+          .ilike('description', '%$_searchQuery%')
+          .order('date', ascending: false)
+          .range(page * _pageSize, (page + 1) * _pageSize - 1);
+
+      // 2. Fetch Salaries (Strict Columns + Range)
+      final salaryRes = await _supabase.from('salary_slips')
+          .select('id, net_pay, created_at, profiles(full_name)')
+          .eq('academic_year_id', _activeYearId!)
+          .ilike('profiles.full_name', '%$_searchQuery%')
+          .order('created_at', ascending: false)
+          .range(page * _pageSize, (page + 1) * _pageSize - 1);
+
+      final List<Map<String, dynamic>> rawExp = List<Map<String, dynamic>>.from(expenseRes);
+      final List<Map<String, dynamic>> rawSal = List<Map<String, dynamic>>.from(salaryRes as List);
+
+      final newItems = [
+        ...rawExp.map((e) => {...e, 'is_salary': false}),
+        ...rawSal.map((s) => {
+          'id': s['id'],
+          'description': 'Salary: ${s['profiles']?['full_name'] ?? 'Staff'}',
+          'amount': s['net_pay'],
+          'date': s['created_at'],
+          'category': 'Salary',
+          'is_salary': true,
+        }),
+      ];
+
+      newItems.sort((a, b) => b['date'].toString().compareTo(a['date'].toString()));
+
+      if (mounted) {
+        setState(() {
+          if (page == 0) _items = newItems;
+          else _items.addAll(newItems);
+          _page = page;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching expense page: $e');
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _searchQuery = query;
+      _fetchPage(0);
+    });
+  }
+
+  Future<void> _addExpense() async {
+    if (!_canEditFinanceInsights) return;
+    try {
+      if (_isLoading) return;
+      setState(() => _isLoading = true);
+
       await _supabase.from('expenses').insert({
-        'academic_year_id': activeYear['id'],
+        'academic_year_id': _activeYearId,
         'amount': double.parse(_amountController.text),
         'description': _descController.text,
         'category_id': _selectedCategory,
         'created_by': _supabase.auth.currentUser?.id,
+        'is_deleted': false,
       });
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Expense successfully recorded!'),
+          const SnackBar(
+            content: Text('Expense successfully recorded!'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           )
         );
         _amountController.clear();
         _descController.clear();
+        _initialLoad(); // Full refresh of summary and first page
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          )
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red, behavior: SnackBarBehavior.floating)
         );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -93,10 +208,18 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               Row(
                 children: [
                   const Icon(Icons.outbox_rounded, color: Colors.white70),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Institutional Spending Logs',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Institutional Spending Logs',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white, 
+                        fontSize: ResponsiveUtil.isMobile(context) ? 14 : 16, 
+                        fontWeight: FontWeight.w500
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   const Spacer(),
                   IconButton(
@@ -106,48 +229,45 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              // Unified Total Card
-              StreamBuilder(
-                stream: _supabase.from('expenses').stream(primaryKey: ['id']),
-                builder: (context, expSnapshot) {
-                  return FutureBuilder(
-                    future: _supabase.from('salary_slips').select('net_pay'),
-                    builder: (context, salSnapshot) {
-                      double totalEx = 0;
-                      if (expSnapshot.hasData) {
-                        totalEx += (expSnapshot.data as List).fold(0.0, (sum, e) => sum + ((e['amount'] ?? 0) as num).toDouble());
-                      }
-                      if (salSnapshot.hasData) {
-                        totalEx += (salSnapshot.data as List).fold(0.0, (sum, s) => sum + ((s['net_pay'] ?? 0) as num).toDouble());
-                      }
-                      
-                      return Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('TOTAL EXPENDITURE', 
-                                  style: GoogleFonts.outfit(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                                const SizedBox(height: 4),
-                                Text('₹${NumberFormat('#,##,##0', 'en_IN').format(totalEx)}', 
-                                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-                              ],
+              // Unified Total Card (Egress Optimized)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('TOTAL EXPENDITURE', 
+                          style: GoogleFonts.outfit(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                        const SizedBox(height: 4),
+                        Flexible(
+                          child: Text(
+                            _summary != null 
+                              ? '₹${NumberFormat('#,##,##0', 'en_IN').format(_summary!['total_expenses'])}'
+                              : '₹...',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white, 
+                              fontSize: ResponsiveUtil.isMobile(context) ? 20 : 24, 
+                              fontWeight: FontWeight.w900,
                             ),
-                            Icon(Icons.analytics_rounded, color: Colors.white.withValues(alpha: 0.5), size: 32),
-                          ],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      );
-                    },
-                  );
-                }
+                      ],
+                    ),
+                    if (_isLoading)
+                      const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    else
+                      Icon(Icons.analytics_rounded, color: Colors.white.withValues(alpha: 0.5), size: ResponsiveUtil.isMobile(context) ? 24 : 32),
+                  ],
+                ),
               ),
             ],
           ),
@@ -156,75 +276,55 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: TextField(
             controller: _searchController,
-            onChanged: (v) => setState(() => _searchQuery = v.toLowerCase()),
+            onChanged: _onSearchChanged,
             decoration: InputDecoration(
               hintText: 'Search spending logs...',
               prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isNotEmpty 
+                ? IconButton(icon: const Icon(Icons.clear), onPressed: () {
+                    _searchController.clear();
+                    _onSearchChanged("");
+                  })
+                : null,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
           ),
         ),
         Expanded(
-          child: StreamBuilder(
-            stream: _supabase.from('expenses').stream(primaryKey: ['id']),
-            builder: (context, expSnapshot) {
-              return FutureBuilder(
-                future: _supabase.from('salary_slips').select('*, profiles(full_name)').order('created_at', ascending: false),
-                builder: (context, salarySnapshot) {
-                  if (!expSnapshot.hasData || !salarySnapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final List<Map<String, dynamic>> rawExpenses = List<Map<String, dynamic>>.from(expSnapshot.data!);
-                  final List<Map<String, dynamic>> rawSalaries = List<Map<String, dynamic>>.from(salarySnapshot.data as List);
-
-                  // Map salaries to expense format
-                  final mappedSalaries = rawSalaries.map((s) => {
-                    'id': s['id'],
-                    'description': 'Salary: ${s['profiles']?['full_name'] ?? 'Staff Member'}',
-                    'amount': s['net_pay'],
-                    'date': s['created_at'],
-                    'category': 'Staff Salary',
-                    'is_salary': true,
-                    'status': 'active',
-                  }).toList();
-
-                  final allItems = [
-                    ...rawExpenses.map((e) => {...e, 'is_salary': false}),
-                    ...mappedSalaries,
-                  ];
-
-                  // Client-side filtering
-                  final filteredItems = allItems.where((e) {
-                    final desc = (e['description'] ?? "").toString().toLowerCase();
-                    final cat = (e['category'] ?? "").toString().toLowerCase();
-                    final matchesSearch = desc.contains(_searchQuery) || cat.contains(_searchQuery);
-                    final isNotDeleted = e['status'] != 'deleted' && e['is_deleted'] != true;
-                    return matchesSearch && isNotDeleted;
-                  }).toList();
-                  
-                  // Sort by date descending
-                  filteredItems.sort((a, b) => b['date'].toString().compareTo(a['date'].toString()));
-                  
-                  if (filteredItems.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.receipt_long_rounded, size: 64, color: Colors.black12),
-                          const SizedBox(height: 16),
-                          Text('No expenditure records found', style: GoogleFonts.outfit(color: Colors.black26)),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
+          child: _items.isEmpty && _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _items.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.receipt_long_rounded, size: 64, color: Colors.black12),
+                      const SizedBox(height: 16),
+                      Text('No expenditure records found', style: GoogleFonts.outfit(color: Colors.black26)),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _initialLoad,
+                  child: ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    itemCount: filteredItems.length,
+                    itemCount: _items.length + 1,
                     itemBuilder: (context, index) {
-                      final e = filteredItems[index];
+                      if (index == _items.length) {
+                        return _items.length >= _pageSize 
+                          ? Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Center(
+                                child: ElevatedButton(
+                                  onPressed: () => _fetchPage(_page + 1),
+                                  child: const Text('Load More Records'),
+                                ),
+                              ),
+                            )
+                          : const SizedBox(height: 80);
+                      }
+                      final e = _items[index];
                       final isSalary = e['is_salary'] == true;
                       
                       return Container(
@@ -260,7 +360,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                                 style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
                               ),
                               Text(
-                                (e['category'] ?? 'General').toString().toUpperCase(),
+                                (e['category'] ?? (isSalary ? 'Staff Salary' : 'General')).toString().toUpperCase(),
                                 style: GoogleFonts.outfit(
                                   color: (isSalary ? Colors.blueAccent : primaryColor).withValues(alpha: 0.5), 
                                   fontSize: 10, 
@@ -272,42 +372,42 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '₹${e['amount']}',
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 18,
-                                  color: Colors.white,
+                              Flexible(
+                                child: Text(
+                                  '₹${e['amount']}',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: ResponsiveUtil.isMobile(context) ? 16 : 18,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              if (!isSalary)
+                              if (!isSalary && _canDeleteFinanceInsights)
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline_rounded, color: Colors.white24, size: 20),
-                                  onPressed: () async {
-                                    await _confirmDelete(e['id']);
-                                    if (context.mounted) setState(() {});
-                                  },
+                                  onPressed: () => _confirmDelete(e['id']),
                                 ),
                             ],
                           ),
                         ),
                       );
                     },
-                  );
-                },
-              );
-            },
-          ),
+                  ),
+                ),
         ),
       ],
     );
 
-    final fab = FloatingActionButton.extended(
-      onPressed: _showAddExpenseDialog,
-      backgroundColor: Colors.redAccent,
-      icon: const Icon(Icons.add, color: Colors.white),
-      label: Text('Record Expense', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-    );
+    final fab = _canEditFinanceInsights
+        ? FloatingActionButton.extended(
+            onPressed: _showAddExpenseDialog,
+            backgroundColor: Colors.redAccent,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: Text('Record Expense', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+          )
+        : null;
 
     if (!widget.showAppBar) {
       return Scaffold(
@@ -327,11 +427,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   Future<void> _confirmDelete(String id) async {
+    if (!_canDeleteFinanceInsights) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Expense?'),
-        content: const Text('This will move the record to deleted state and exclude it from reports.'),
+        content: const Text('This record will be excluded from reports and logs.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           TextButton(
@@ -343,11 +444,18 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
 
     if (confirmed == true) {
-      await _supabase.from('expenses').delete().eq('id', id);
+      setState(() => _isLoading = true);
+      try {
+        await _supabase.from('expenses').update({'is_deleted': true}).eq('id', id);
+        await _initialLoad();
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
+      }
     }
   }
 
   void _showAddExpenseDialog() {
+    if (!_canEditFinanceInsights) return;
     final primaryColor = Theme.of(context).colorScheme.primary;
     showDialog(
       context: context,
@@ -404,8 +512,19 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
   Future<void> _exportExpenses() async {
     try {
-      final expData = await _supabase.from('expenses').select().eq('is_deleted', false).order('date', ascending: false);
-      final salaryData = await _supabase.from('salary_slips').select('*, profiles(full_name)').order('created_at', ascending: false);
+      setState(() => _isLoading = true);
+      
+      // Strict column selection for export (Egress Optimization)
+      final expData = await _supabase.from('expenses')
+          .select('id, amount, description, date, category_id')
+          .eq('academic_year_id', _activeYearId!)
+          .or('is_deleted.is.null,is_deleted.is.false')
+          .order('date', ascending: false);
+
+      final salaryData = await _supabase.from('salary_slips')
+          .select('net_pay, created_at, profiles(full_name)')
+          .eq('academic_year_id', _activeYearId!)
+          .order('created_at', ascending: false);
       
       final List<Map<String, dynamic>> expenses = List<Map<String, dynamic>>.from(expData);
       final List<Map<String, dynamic>> salaries = (salaryData as List).map((s) => {
@@ -421,7 +540,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       final headers = ['Date', 'Category', 'Description', 'Amount'];
       final rows = allItems.map((e) => [
         DateFormat('yyyy-MM-dd HH:mm').format(DateTime.parse(e['date'])),
-        e['category'],
+        e['category'] ?? 'General',
         e['description'],
         e['amount'],
       ]).toList();
@@ -439,6 +558,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e'), backgroundColor: Colors.red));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 }

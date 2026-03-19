@@ -1,10 +1,18 @@
+// ignore_for_file: deprecated_member_use, unnecessary_cast, unused_import
+
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:shiksha_niketan/data/services/salary/salary_providers.dart';
+import 'package:shiksha_niketan/core/utils/result.dart';
+import 'package:shiksha_niketan/data/models/domain/salary_domain.dart';
 import '../../data/repositories/salary_slip_repository.dart';
 import '../../data/repositories/salary_repository.dart';
 import '../../data/repositories/audit_log_repository.dart';
@@ -12,20 +20,22 @@ import '../../data/services/pdf_service.dart';
 import '../../data/services/school_settings_service.dart';
 import '../../data/services/whatsapp_service.dart';
 import '../../data/services/notification_service.dart';
+import '../../data/services/access_control_service.dart';
 
-class SalarySlipFormScreen extends StatefulWidget {
+class SalarySlipFormScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
   const SalarySlipFormScreen({super.key, this.showAppBar = true});
 
   @override
-  State<SalarySlipFormScreen> createState() => _SalarySlipFormScreenState();
+  ConsumerState<SalarySlipFormScreen> createState() => _SalarySlipFormScreenState();
 }
 
-class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
+class _SalarySlipFormScreenState extends ConsumerState<SalarySlipFormScreen> {
   final _supabase = Supabase.instance.client;
   final _repository = SalarySlipRepository();
   final _pdfService = PdfService();
   final _whatsappService = WhatsAppService();
+  final _access = AccessControlService();
 
   String? _selectedTeacherId;
   String? _selectedTeacherName;
@@ -63,6 +73,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   List<Map<String, dynamic>> _academicYears = [];
   List<SalarySlipModel> _historySlips = [];
   bool _isHistoryLoading = false;
+  late final Stream<List<Map<String, dynamic>>> _teachersStream;
 
   // Calculated
   double _incentiveAmount = 0;
@@ -70,6 +81,9 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   double _totalEarnings   = 0;
   double _totalDeductions = 0;
   double _netPay          = 0;
+
+  bool get _canEditStaffFinances => _access.currentUserCanEdit('Staff Finances');
+  bool get _canDeleteStaffFinances => _access.currentUserCanDelete('Staff Finances');
 
   // ── Gradients ──────────────────────────────────────────────────────────────
   static const _headerGradient = LinearGradient(
@@ -86,6 +100,11 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   @override
   void initState() {
     super.initState();
+    _teachersStream = _supabase
+        .from('profiles')
+        .stream(primaryKey: ['id'])
+        .neq('role', 'admin')
+        .asBroadcastStream();
     for (final c in [_basicSalaryController, _referredStudentsController,
         _unpaidLeavesController,
         _advanceMoneyController, _bonusController, _miscellaneousController]) {
@@ -97,7 +116,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
   Future<void> _fetchAcademicYears() async {
     try {
-      final data = await _supabase.from('academic_years').select().order('start_date', ascending: false);
+      final data = await _supabase.from('academic_years').select('id, start_date, end_date, is_active').order('start_date', ascending: false);
       if (!mounted) return;
       setState(() {
         _academicYears = List<Map<String, dynamic>>.from(data);
@@ -123,7 +142,9 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
     setState(() => _isHistoryLoading = true);
     try {
-      final selectedYear = _academicYears.firstWhere((y) => y['id'] == _historyAcademicYearId);
+      final selectedYear = _academicYears.firstWhere(
+        (y) => y['id']?.toString() == _historyAcademicYearId,
+      );
       final startRange = selectedYear['start_date'];
       final endRange = selectedYear['end_date'];
 
@@ -139,6 +160,27 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('History fetch failed: $e')));
     } finally {
       if (mounted) setState(() => _isHistoryLoading = false);
+    }
+  }
+
+  String _academicYearLabel(Map<String, dynamic> year) {
+    final explicitLabel = (year['year_name'] ?? year['name'] ?? '').toString().trim();
+    if (explicitLabel.isNotEmpty && explicitLabel.toLowerCase() != 'null') {
+      return explicitLabel;
+    }
+
+    final startRaw = year['start_date']?.toString();
+    final endRaw = year['end_date']?.toString();
+    if (startRaw == null || endRaw == null) {
+      return 'Academic Year';
+    }
+
+    try {
+      final start = DateTime.parse(startRaw);
+      final end = DateTime.parse(endRaw);
+      return '${start.year}-${end.year}';
+    } catch (_) {
+      return '$startRaw - $endRaw';
     }
   }
 
@@ -289,7 +331,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       // 2. Check for existing Salary Slip for this teacher/month
       try {
         final existingSlip = await _supabase.from('salary_slips')
-            .select('*, salary_earnings(*), salary_deductions(*)')
+            .select('id, basic_salary, start_date, employee_id, salary_earnings(id, category, amount), salary_deductions(id, category, amount)')
             .eq('employee_id', teacherId)
             .eq('start_date', startStr)
             .maybeSingle();
@@ -311,80 +353,81 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
       double attendanceAbsences = 0;
       int paidLeavesCount = 0; // Legacy display only
+      Map<String, dynamic>? savedMeta;
 
-      Map<String, dynamic>? meta;
       try {
-        // 3. Force accurate calculation from authoritative source
-        await SalaryRepository().calculateMonthlySalary(teacherId, _startDate.year, _startDate.month);
+        final salaryService = ref.read(salaryServiceProvider);
+        final result = await salaryService.generateMonthlySalary(teacherId, _startDate.year, _startDate.month);
         
-        final salaryRow = await _supabase.from('salaries')
-            .select('metadata, deductions, adjustment_amount, adjustment_remarks')
-            .eq('user_id', teacherId)
-            .eq('month_year', startStr)
-            .maybeSingle();
-
-        if (salaryRow != null && salaryRow['metadata'] != null) {
-          meta = salaryRow['metadata'] as Map<String, dynamic>;
+        if (result is Success<SalaryRecord>) {
+          final record = (result as Success<SalaryRecord>).data;
+          final metrics = record.metrics;
           
-          final aD = (meta['absent_days'] as num?)?.toDouble() ?? 0;
-          final hD = (meta['half_days'] as num?)?.toDouble() ?? 0;
-          final lD = (meta['late_days'] as num?)?.toInt() ?? 0;
+          attendanceAbsences = metrics.absentDays + (metrics.halfDays * 0.5) + (metrics.lateDays ~/ 3);
           
-          // Total exact days to deduct = absent + half/2 + late/3
-          attendanceAbsences = aD + (hD * 0.5) + (lD ~/ 3);
-          
-          final latePenaltyApplied = (meta['late_penalty_applied'] as num?)?.toDouble() ?? 0.0;
-          if (latePenaltyApplied > 0.01) {
-             _additionalDeductions.add(SalaryLineItem(
-              category: 'Late Penalty (Remaining Lates: ${lD % 3})',
-              amount: latePenaltyApplied,
-            ));
-          }
-          final phoneViolations = (meta['phone_violations'] as num?)?.toInt() ?? 0;
-          if (phoneViolations > 0) {
-            _additionalDeductions.add(SalaryLineItem(
-              category: 'Phone Usage Penalty ($phoneViolations)',
-              amount: (meta['phone_penalty_applied'] as num?)?.toDouble() ?? (phoneViolations * 50.0),
-            ));
-          }
+          final salaryRow = await _supabase.from('salaries')
+              .select('metadata, deductions, adjustment_amount, adjustment_remarks')
+              .eq('user_id', teacherId)
+              .eq('month_year', startStr)
+              .maybeSingle();
 
-          final ineligibleHolidays = (meta['ineligible_holiday_count'] as num?)?.toInt() ?? 0;
-          if (ineligibleHolidays > 0) {
-            _additionalDeductions.add(SalaryLineItem(
-              category: 'Holiday Ineligibility ($ineligibleHolidays)',
-              amount: (meta['holiday_ineligibility_deductions'] as num?)?.toDouble() ?? 0.0,
-            ));
-          }
-
-          final adj = (salaryRow['adjustment_amount'] as num?)?.toDouble() ?? 0;
-          if (adj != 0) {
-              _additionalDeductions.add(SalaryLineItem(
-                category: adj < 0 ? 'Adjustment (Deduction)' : 'Adjustment (Addition)',
-                amount: adj.abs(),
+          if (salaryRow != null && salaryRow['metadata'] != null) {
+            savedMeta = salaryRow['metadata'] as Map<String, dynamic>;
+            
+            final latePenaltyApplied = (savedMeta['late_penalty_applied'] as num?)?.toDouble() ?? 0.0;
+            if (latePenaltyApplied > 0.01) {
+               _additionalDeductions.add(SalaryLineItem(
+                category: 'Late Penalty (Remaining Lates: ${metrics.lateDays % 3})',
+                amount: latePenaltyApplied,
               ));
-          }
-
-          // --- Load Custom Draft Items ---
-          final draftEarnings = (meta['draft_earnings_list'] as List?)?.cast<Map<String, dynamic>>();
-          if (draftEarnings != null) {
-            for (var e in draftEarnings) {
-              final cat = e['category'] as String;
-              final amt = (e['amount'] as num).toDouble();
-              // Skip standard items that are already handled by other controllers/logic
-              if (['Basic Salary', 'Incentive (Ref. Students)', 'Bonus', 'Adjustment (Addition)'].contains(cat)) continue;
-              _additionalDeductions.add(SalaryLineItem(category: cat, amount: amt));
             }
-          }
+            
+            final phoneViolations = metrics.phoneViolations;
+            if (phoneViolations > 0) {
+              _additionalDeductions.add(SalaryLineItem(
+                category: 'Phone Usage Penalty ($phoneViolations)',
+                amount: (savedMeta['phone_penalty_applied'] as num?)?.toDouble() ?? (phoneViolations * 50.0),
+              ));
+            }
 
-          final draftDeductions = (meta['draft_deductions_list'] as List?)?.cast<Map<String, dynamic>>();
-          if (draftDeductions != null) {
-            for (var d in draftDeductions) {
-              final cat = d['category'] as String;
-              final amt = (d['amount'] as num).toDouble();
-              // Skip standard items that are already handled by other controllers/logic
-              if (['Advance Money Recovery', 'Leave/Absent Deduction', 'Miscellaneous', 'Adjustment (Deduction)', 
-                   'Phone Usage Penalty', 'Holiday Ineligibility', 'Late Penalty'].any((s) => cat.startsWith(s))) continue;
-              _additionalDeductions.add(SalaryLineItem(category: cat, amount: amt));
+            final ineligibleHolidays = metrics.ineligibleHolidayCount;
+            if (ineligibleHolidays > 0) {
+              _additionalDeductions.add(SalaryLineItem(
+                category: 'Holiday Ineligibility ($ineligibleHolidays)',
+                amount: (savedMeta['holiday_ineligibility_deductions'] as num?)?.toDouble() ?? 0.0,
+              ));
+            }
+
+            final adj = (salaryRow['adjustment_amount'] as num?)?.toDouble() ?? 0;
+            if (adj != 0) {
+                _additionalDeductions.add(SalaryLineItem(
+                  category: adj < 0 ? 'Adjustment (Deduction)' : 'Adjustment (Addition)',
+                  amount: adj.abs(),
+                ));
+            }
+
+            // --- Load Custom Draft Items ---
+            final draftEarnings = (savedMeta['draft_earnings_list'] as List?)?.cast<Map<String, dynamic>>();
+            if (draftEarnings != null) {
+              for (var e in draftEarnings) {
+                final cat = e['category'] as String;
+                final amt = (e['amount'] as num).toDouble();
+                if (['Basic Salary', 'Incentive (Ref. Students)', 'Bonus', 'Adjustment (Addition)'].contains(cat)) continue;
+                _additionalDeductions.add(SalaryLineItem(category: cat, amount: amt));
+              }
+            }
+
+            final draftDeductions = (savedMeta['draft_deductions_list'] as List?)?.cast<Map<String, dynamic>>();
+            if (draftDeductions != null) {
+              for (var d in draftDeductions) {
+                final cat = d['category'] as String;
+                final amt = (d['amount'] as num).toDouble();
+                if (['Advance Money Recovery', 'Leave/Absent Deduction', 'Miscellaneous', 'Adjustment (Deduction)', 
+                     'Phone Usage Penalty', 'Holiday Ineligibility', 'Late Penalty'].any((s) => cat.startsWith(s))) {
+                  continue;
+                }
+                _additionalDeductions.add(SalaryLineItem(category: cat, amount: amt));
+              }
             }
           }
         }
@@ -436,21 +479,21 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       _workingDaysController.text = payableDays.toString();
 
           // --- Load Draft Overrides into Controllers ---
-          if (meta?['draft_bonus'] != null) {
-            _bonusController.text = (meta!['draft_bonus'] as num).toStringAsFixed(0);
+          if (savedMeta?['draft_bonus'] != null) {
+            _bonusController.text = (savedMeta!['draft_bonus'] as num).toStringAsFixed(0);
           }
-          if (meta?['draft_misc'] != null) {
-            _miscellaneousController.text = (meta!['draft_misc'] as num).toStringAsFixed(0);
+          if (savedMeta?['draft_misc'] != null) {
+            _miscellaneousController.text = (savedMeta!['draft_misc'] as num).toStringAsFixed(0);
           }
-          if (meta?['draft_advance_recovery'] != null) {
-            _advanceMoneyController.text = (meta!['draft_advance_recovery'] as num).toStringAsFixed(0);
+          if (savedMeta?['draft_advance_recovery'] != null) {
+            _advanceMoneyController.text = (savedMeta!['draft_advance_recovery'] as num).toStringAsFixed(0);
           } else {
             // Fallback to fresh advance fetch if no draft override exists
             double totalAdvance = 0;
             try {
               final res = await _supabase
                   .from('salary_advances')
-                  .select()
+                  .select('id, amount, status, deducted_at, requested_at')
                   .eq('teacher_id', teacherId);
               
               final allAdvances = res as List;
@@ -505,6 +548,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_canEditStaffFinances) return;
     if (_selectedTeacherId == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a teacher')));
       return;
@@ -522,7 +566,11 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final teacherData = await _supabase.from('profiles').select().eq('id', _selectedTeacherId!).single();
+      final teacherData = await _supabase
+          .from('profiles')
+          .select('id, employee_id, first_name, last_name, full_name, position, role')
+          .eq('id', _selectedTeacherId!)
+          .single();
       
       final slip = SalarySlipModel.calculate(
         employee: EmployeeInfo(
@@ -548,7 +596,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
 
       // ── Generate and Upload PDF ──────────────────────────────
       try {
-        final settings = await _supabase.from('school_settings').select().single();
+        final settings = await _supabase.from('school_settings').select('school_name, address, email, phone, logo_url, registration_no').single();
         final school = SchoolSettingsModel.fromJson(settings);
         final file = await _pdfService.generateSalarySlip(
           slip: SalarySlipModel(
@@ -568,11 +616,8 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         final fileName = "slip_${slipId}_${DateTime.now().millisecondsSinceEpoch}.pdf";
         await _supabase.storage.from('salary-slips').upload(fileName, file);
         
-        // Get Public URL
-        final pdfUrl = _supabase.storage.from('salary-slips').getPublicUrl(fileName);
-        
-        // Update database with URL
-        await _repository.updatePdfUrl(slipId, pdfUrl);
+        // Update database with filename (storage path) instead of public URL
+        await _repository.updatePdfUrl(slipId, fileName);
 
         final monthStr = DateFormat('MMMM yyyy').format(slip.payPeriod.startDate);
 
@@ -591,13 +636,16 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         // ── Auto-WhatsApp Alert ──────────────────────────────────
         debugPrint('Attempting WhatsApp auto-send for $monthStr...');
         try {
+          // Generate a signed URL for WhatsApp sharing (valid for 24 hours)
+          final signedPdfUrl = await _repository.getSignedUrl(fileName);
+          
           await _whatsappService.sendSalaryAlert(
             userId: _selectedTeacherId!,
             salaryId: slipId,
             teacherName: _selectedTeacherName ?? "Teacher",
             month: monthStr,
             amount: slip.totals.netPay.toStringAsFixed(2),
-            pdfUrl: pdfUrl,
+            pdfUrl: signedPdfUrl,
           );
           debugPrint('WhatsApp auto-send completed successfully.');
         } catch (waErr) {
@@ -632,7 +680,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         // Fetch all approved advances for this teacher, ordered by oldest first
         final advances = await _supabase
             .from('salary_advances')
-            .select()
+            .select('id, amount, status, deducted_at, requested_at')
             .eq('teacher_id', _selectedTeacherId!)
             .eq('status', 'approved')
             .order('requested_at', ascending: true);
@@ -714,6 +762,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   }
 
   Future<void> _saveDraft() async {
+    if (!_canEditStaffFinances) return;
     if (_selectedTeacherId == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a teacher')));
       return;
@@ -724,7 +773,11 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
       final monthYearStr = DateTime(_startDate.year, _startDate.month, 1).toIso8601String().split('T')[0];
       
       // 1. Pre-calculate slip data for detailed line item storage
-      final teacherData = await _supabase.from('profiles').select().eq('id', _selectedTeacherId!).single();
+      final teacherData = await _supabase
+          .from('profiles')
+          .select('id, employee_id, first_name, last_name, full_name, position, role')
+          .eq('id', _selectedTeacherId!)
+          .single();
       final slip = SalarySlipModel.calculate(
         employee: EmployeeInfo(
           id: _selectedTeacherId!,
@@ -744,8 +797,9 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         additionalDeductions: _additionalDeductions,
       );
 
-      // 2. Save values to salaries metadata for staff preview
-      await SalaryRepository().saveSalaryDraft(
+      // 2. Save values to salaries metadata for staff preview via SalaryService
+      final salaryService = ref.read(salaryServiceProvider);
+      await salaryService.saveSalaryDraft(
         userId: _selectedTeacherId!,
         monthYearStr: monthYearStr,
         baseSalary: double.tryParse(_basicSalaryController.text) ?? 0,
@@ -807,14 +861,14 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 school: school,
               );
 
-              if (Platform.isWindows || Platform.isAndroid) {
+              if (!kIsWeb && (Platform.isWindows || Platform.isAndroid)) {
                 await OpenFilex.open(file.path);
               } else {
                 await Share.shareXFiles([XFile(file.path)], text: 'Salary Slip - ${slip.employee.firstName}');
               }
             },
-            icon: Icon((Platform.isWindows || Platform.isAndroid) ? Icons.open_in_new : Icons.picture_as_pdf, color: Colors.black),
-            label: Text((Platform.isWindows || Platform.isAndroid) ? 'Open PDF' : 'Download PDF', style: const TextStyle(color: Colors.black)),
+            icon: Icon((!kIsWeb && (Platform.isWindows || Platform.isAndroid)) ? Icons.open_in_new : Icons.picture_as_pdf, color: Colors.black),
+            label: Text((!kIsWeb && (Platform.isWindows || Platform.isAndroid)) ? 'Open PDF' : 'Download PDF', style: const TextStyle(color: Colors.black)),
           ),
         ],
       ),
@@ -822,12 +876,14 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   }
 
   void _addAdditionalDeduction() {
+    if (!_canEditStaffFinances) return;
     final catController = TextEditingController();
     final amtController = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF3A1204),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Add Deduction', style: GoogleFonts.outfit(color: Colors.white)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: catController,
@@ -860,13 +916,14 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   }
 
   void _editAdditionalDeduction(SalaryLineItem item) {
-    if (_isLocked) return;
+    if (_isLocked || !_canEditStaffFinances) return;
     final catController = TextEditingController(text: item.category);
     final amtController = TextEditingController(text: item.amount.toStringAsFixed(2));
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF3A1204),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Edit Deduction', style: GoogleFonts.outfit(color: Colors.white)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: catController,
@@ -981,7 +1038,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(gradient: _headerGradient, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(gradient: _headerGradient, borderRadius: BorderRadius.circular(20)),
                   child: Text('PAYSLIP FOR $monthHeading',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
@@ -994,7 +1051,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.red.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
                     ),
                     child: Column(
@@ -1099,7 +1156,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: _headerGradient,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     boxShadow: [BoxShadow(color: const Color(0xFFF2A23A).withValues(alpha: 0.3), blurRadius: 15)],
                   ),
                   child: Row(
@@ -1113,7 +1170,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 ),
                 const SizedBox(height: 32),
 
-                if (!_isLocked)
+                if (!_isLocked && _canEditStaffFinances)
                   Column(
                     children: [
                       SizedBox(
@@ -1177,7 +1234,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
           shaderCallback: (b) => _headerGradient.createShader(b),
           child: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
         ),
-        if (!_isLocked)
+        if (!_isLocked && _canEditStaffFinances)
           Row(
             children: [
               IconButton(
@@ -1214,7 +1271,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       gradient: _cardGradient,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(20),
       border: Border.all(color: Colors.white10),
     ),
     child: child,
@@ -1225,7 +1282,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: TextField(
           controller: controller,
-          enabled: !_isLocked,
+          enabled: !_isLocked && _canEditStaffFinances,
           keyboardType: TextInputType.number,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
@@ -1263,7 +1320,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!_isLocked) ...[
+            if (!_isLocked && _canEditStaffFinances) ...[
               IconButton(
                 icon: const Icon(Icons.edit_outlined, color: Colors.white54, size: 18),
                 onPressed: () => _editAdditionalDeduction(d),
@@ -1287,7 +1344,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         ),
       );
     }),
-    if (!_isLocked)
+    if (!_isLocked && _canEditStaffFinances)
       TextButton.icon(
         onPressed: _addAdditionalDeduction,
         icon: const Icon(Icons.add, color: Color(0xFFF2A23A)),
@@ -1304,7 +1361,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
           margin: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: _cardGradient,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white10),
           ),
           child: Column(
@@ -1315,13 +1372,16 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _historyAcademicYearId,
+                      initialValue: _historyAcademicYearId,
                       dropdownColor: const Color(0xFF3A1204),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: _buildInputDecoration('Academic Year'),
                       items: _academicYears.map((y) => DropdownMenuItem(
                         value: y['id'].toString(),
-                        child: Text(y['year_name'], style: const TextStyle(color: Colors.white)),
+                        child: Text(
+                          _academicYearLabel(y),
+                          style: const TextStyle(color: Colors.white),
+                        ),
                       )).toList(),
                       onChanged: (v) => setState(() => _historyAcademicYearId = v),
                     ),
@@ -1329,7 +1389,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<int>(
-                      value: _historyMonth,
+                      initialValue: _historyMonth,
                       dropdownColor: const Color(0xFF3A1204),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: _buildInputDecoration('Month (Optional)'),
@@ -1405,17 +1465,19 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
                     child: Text('GENERATED', style: GoogleFonts.outfit(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
-                    onPressed: () => _deleteSlip(slip),
-                    tooltip: 'Delete Salary Slip',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
+                  if (_canDeleteStaffFinances) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                      onPressed: () => _deleteSlip(slip),
+                      tooltip: 'Delete Salary Slip',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
                 ],
               ),
             ],
@@ -1434,7 +1496,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _openSlipPdf(slip),
+                  onPressed: () => unawaited(_openSlipPdf(slip)),
                   icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
                   label: const Text('VIEW'),
                   style: OutlinedButton.styleFrom(
@@ -1446,7 +1508,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () => _openSlipPdf(slip, isDownload: true),
+                  onPressed: () => unawaited(_openSlipPdf(slip, isDownload: true)),
                   icon: const Icon(Icons.download_rounded, size: 16),
                   label: const Text('DOWNLOAD'),
                   style: ElevatedButton.styleFrom(
@@ -1463,6 +1525,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
   }
 
   Future<void> _deleteSlip(SalarySlipModel slip) async {
+    if (!_canDeleteStaffFinances) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1489,7 +1552,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         await _repository.deleteSalarySlip(slip.id!);
         if (mounted) {
            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salary slip deleted successfully.')));
-           _fetchHistory(); // Refresh the list
+           unawaited(_fetchHistory()); // Refresh the list
         }
       } catch (e) {
         debugPrint('Delete failed: $e');
@@ -1526,7 +1589,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         );
 
         if (isDownload) {
-           if (Platform.isWindows || Platform.isAndroid) {
+           if (!kIsWeb && (Platform.isWindows || Platform.isAndroid)) {
               await OpenFilex.open(file.path);
            } else {
               await Share.shareXFiles([XFile(file.path)], text: 'Salary Slip - ${slip.employee.firstName}');
@@ -1546,16 +1609,16 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: Colors.white54, fontSize: 11),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: Colors.white24)),
     );
   }
 
   Widget _buildTeacherDropdown({bool isHistory = false}) {
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase.from('profiles').stream(primaryKey: ['id']).neq('role', 'admin'),
+      stream: _teachersStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const LinearProgressIndicator();
         final teachers = snapshot.data!;
@@ -1563,7 +1626,7 @@ class _SalarySlipFormScreenState extends State<SalarySlipFormScreen> {
         final initialValue = isHistory ? _historyTeacherId : _selectedTeacherId;
         
         return DropdownButtonFormField<String>(
-          value: initialValue,
+          initialValue: initialValue,
           dropdownColor: const Color(0xFF3A1204),
           style: const TextStyle(color: Colors.white),
           decoration: _buildInputDecoration(isHistory ? 'Select Staff' : 'Select Teacher'),

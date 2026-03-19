@@ -1,3 +1,6 @@
+// ignore_for_file: deprecated_member_use, use_build_context_synchronously, curly_braces_in_flow_control_structures, unawaited_futures, unused_field, unused_import
+
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,9 +11,8 @@ import 'package:rxdart/rxdart.dart';
 import '../../data/services/whatsapp_service.dart';
 import '../../core/constants/school_constants.dart';
 import '../../core/navigation/app_navigation_provider.dart';
-import 'fee_payment_history_screen.dart';
-import 'student_profile_screen.dart';
 import '../../data/repositories/audit_log_repository.dart';
+import '../../data/services/access_control_service.dart';
 
 class StudentListScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -22,6 +24,7 @@ class StudentListScreen extends ConsumerStatefulWidget {
 
 class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   // Session State
   String? _activeYearId;
   String? _activeYearName;
@@ -33,12 +36,70 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   String _searchQuery = '';
   
   // Cache for student parent data to enable searching by parent details
-  Map<String, Map<String, dynamic>> _studentDetailsCache = {};
+  final Map<String, Map<String, dynamic>> _studentDetailsCache = {};
+  
+  // Egress Optimization (Stage 2)
+  bool _isLoadingItems = false;
+  List<Map<String, dynamic>> _items = [];
+  int _page = 0;
+  final int _pageSize = 50;
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _fetchSessions();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    await _fetchPage(0, force: true);
+  }
+
+  Future<void> _fetchPage(int page, {bool force = false}) async {
+    if (_activeYearId == null) return;
+    if (page == 0) {
+      if (mounted) setState(() => _isLoadingItems = true);
+    }
+
+    try {
+      final res = await _supabase.rpc('rpc_get_student_list', params: {
+        'p_academic_year_id': _activeYearId,
+        'p_class_name': _selectedClass,
+        'p_search_query': _searchQuery,
+        'p_limit': _pageSize,
+        'p_offset': page * _pageSize,
+      });
+
+      final newItems = List<Map<String, dynamic>>.from(res as List);
+
+      if (mounted) {
+        setState(() {
+          if (page == 0) _items = newItems;
+          else _items.addAll(newItems);
+          _page = page;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching students: $e');
+    } finally {
+      if (mounted && page == 0) setState(() => _isLoadingItems = false);
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _searchQuery = query;
+      _fetchPage(0);
+    });
   }
 
   Future<void> _fetchSessions() async {
@@ -66,6 +127,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             final active = _availableSessions.first;
             _activeYearId = active['id'].toString();
             _activeYearName = active['year_name'];
+            _fetchPage(0);
           }
         });
       }
@@ -76,7 +138,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   bool _isLoading = false;
 
+  bool get _canEditStudents => _access.currentUserCanEdit('Students');
+  bool get _canDeleteStudents => _access.currentUserCanDelete('Students');
+
   Future<void> _sendBulkReminders() async {
+    if (!_canEditStudents) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -182,6 +248,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Future<void> _addStudent() async {
+    if (!_canEditStudents) return;
     final nameController = TextEditingController();
     final admissionController = TextEditingController();
 
@@ -322,64 +389,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    // Local helper to show add/edit custom charge dialog
-    void showCustomChargeDialog(Function(String, double) onSave, {String? initialName, double? initialPrice}) {
-      final chargeNameCtrl = TextEditingController(text: initialName);
-      final chargePriceCtrl = TextEditingController(text: initialPrice?.toString());
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('${initialName == null ? 'Add' : 'Edit'} Custom Charge', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: chargeNameCtrl, 
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Charge Name', hintText: 'e.g. Admission Fee, ID Card', labelStyle: TextStyle(color: Colors.white70), hintStyle: TextStyle(color: Colors.white24))
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: chargePriceCtrl, 
-                keyboardType: TextInputType.number, 
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Price (₹)', labelStyle: TextStyle(color: Colors.white70))
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: () {
-                if (chargeNameCtrl.text.isNotEmpty && chargePriceCtrl.text.isNotEmpty) {
-                  onSave(chargeNameCtrl.text, double.tryParse(chargePriceCtrl.text) ?? 0);
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Local helper for charge preview row
-    Widget chargeChip(IconData icon, String label) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Row(
-          children: [
-            Icon(icon, size: 14, color: Colors.blue),
-            const SizedBox(width: 6),
-            Text(label, style: GoogleFonts.outfit(fontSize: 12, color: Colors.blue.shade700)),
-          ],
-        ),
-      );
-    }
 
     int currentStep = 1;
-    final totalSteps = 4;
+    const totalSteps = 4;
     bool isEnrolling = false;
 
     if (!mounted) return;
@@ -388,7 +400,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       barrierDismissible: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final primaryColor = Theme.of(context).colorScheme.primary;
+  
 
           // Helper to go to next step
           void nextStep() {
@@ -418,7 +430,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: primaryColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text('Step $currentStep of $totalSteps', style: GoogleFonts.outfit(fontSize: 12, color: primaryColor, fontWeight: FontWeight.bold)),
                         ),
@@ -438,7 +450,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   value: currentStep / totalSteps,
                   backgroundColor: Colors.white.withValues(alpha: 0.05),
                   color: primaryColor,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -548,18 +560,18 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             return Column(
               children: [
                 DropdownButtonFormField<String>(
-                  value: selectedGender,
+                  initialValue: selectedGender,
                   items: ['Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
                   onChanged: (v) => setDialogState(() => selectedGender = v),
                   decoration: InputDecoration(
                     labelText: 'Gender',
                     prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: selectedClass,
+                  initialValue: selectedClass,
                   items: dynamicClasses.map((c) => DropdownMenuItem(value: c, child: Text(c, style: GoogleFonts.outfit()))).toList(),
                   onChanged: (v) {
                     setDialogState(() {
@@ -575,7 +587,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     labelText: 'Class Assignment',
                     labelStyle: GoogleFonts.outfit(fontSize: 14),
                     prefixIcon: Icon(Icons.class_outlined, color: primaryColor),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -606,10 +618,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.orange.withValues(alpha: 0.1)),
-                  ),
+                  color: Colors.orange.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.orange.withValues(alpha: 0.1)),
+                ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -663,14 +675,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 if (isTransportApplicable) ...[
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: selectedTransportId,
+                    initialValue: selectedTransportId,
                     hint: Text('Select Location', style: GoogleFonts.outfit(fontSize: 14)),
                     items: transportLocations.map((l) => DropdownMenuItem(value: l['id'].toString(), child: Text('${l['location_name']} (₹${l['monthly_fee']})', style: GoogleFonts.outfit()))).toList(),
                     onChanged: (v) => setDialogState(() => selectedTransportId = v),
                     decoration: InputDecoration(
                       labelText: 'Location',
                       prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -679,19 +691,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 const SizedBox(height: 24),
 
                 // INVENTORY & EXTRAS
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
                     Text('Inventory & Extra Charges', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: primaryColor)),
-                    TextButton.icon(
-                      onPressed: () => showCustomChargeDialog((name, price) {
-                        setDialogState(() => customCharges.add({'name': name, 'price': price}));
-                      }),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text('Manual Charge', style: GoogleFonts.outfit(fontSize: 12)),
-                    ),
-                  ],
-                ),
                 
                 if (classExtras.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -759,7 +759,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             );
           }
 
-          Widget _buildSummaryRow(String label, double amount) {
+          Widget buildSummaryRow(String label, double amount) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4.0),
               child: Row(
@@ -781,7 +781,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 ? (cfg['readmission_charge'] as num? ?? 0).toDouble()
                 : (cfg['annual_charge'] as num? ?? 0).toDouble();
             subtotal += double.tryParse(previousBalanceController.text) ?? 0;
-            for (var c in customCharges) subtotal += (c['price'] as num).toDouble();
+            for (var c in customCharges) {
+              subtotal += (c['price'] as num).toDouble();
+            }
             for (var catEntry in feeCategories) {
               for (var item in catEntry['items'] as List<Map<String, dynamic>>) {
                 if (categoryItemSelections[item['id']] == true) subtotal += (item['amount'] as num).toDouble();
@@ -818,8 +820,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                   child: Column(
                     children: [
-                      _buildSummaryRow('Academic Charges', subtotal - (double.tryParse(previousBalanceController.text) ?? 0)),
-                      _buildSummaryRow('Legacy Balance', double.tryParse(previousBalanceController.text) ?? 0),
+                      buildSummaryRow('Academic Charges', subtotal - (double.tryParse(previousBalanceController.text) ?? 0)),
+                      buildSummaryRow('Legacy Balance', double.tryParse(previousBalanceController.text) ?? 0),
                       const Divider(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -835,7 +837,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Colors.green.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1218,13 +1220,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           await _supabase.from('students').update({'current_balance': totalInitial}).eq('id', studentId);
                           
                           // 7. Non-blocking Notification
-                          WhatsAppService().sendEnrollmentUpdate(
+                          unawaited(WhatsAppService().sendEnrollmentUpdate(
                             studentId: studentId,
                             admissionNo: admissionController.text.trim(),
                             className: selectedClass,
                             academicYear: "2026-27", // Simplified or dynamic
                             enrollmentDate: DateFormat('dd MMM yyyy').format(selectedEnrollmentDate),
-                          ).catchError((e) => debugPrint('WhatsApp Notification Error: $e'));
+                          ).catchError((e) {
+                            debugPrint('WhatsApp Notification Error: $e');
+                            return false;
+                          }));
 
                           // 8. Audit Log
                           await AuditLogRepository().logAction(
@@ -1235,11 +1240,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           );
                         }
 
-                        if (mounted) Navigator.pop(context);
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                        }
                       } catch (e) {
-                         debugPrint('Enrollment Error: $e');
-                         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
-                         setDialogState(() => isEnrolling = false);
+                        debugPrint('Enrollment Error: $e');
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+                        }
+                        setDialogState(() => isEnrolling = false);
                       }
                     },
                   child: isEnrolling 
@@ -1263,7 +1272,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         labelText: label,
         labelStyle: GoogleFonts.outfit(fontSize: 14),
         prefixIcon: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );
   }
@@ -1328,6 +1337,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               setState(() {
                                 _activeYearId = id;
                                 _activeYearName = session['year_name'];
+                                _fetchPage(0);
                               });
                             }
                           },
@@ -1337,31 +1347,33 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                   const SizedBox(width: 12),
                   // Bulk Reminder Button
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      onPressed: _isLoading ? null : _sendBulkReminders,
-                      icon: const Icon(Icons.notification_add_rounded, color: Colors.white, size: 20),
-                      tooltip: 'Bulk Reminder',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.15),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  if (_canEditStudents)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        onPressed: _isLoading ? null : _sendBulkReminders,
+                        icon: const Icon(Icons.notification_add_rounded, color: Colors.white, size: 20),
+                        tooltip: 'Bulk Reminder',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.15),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                       ),
                     ),
-                  ),
                   // Add Student Button
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      onPressed: _addStudent,
-                      icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 20),
-                      tooltip: 'Enroll New Student',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.15),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  if (_canEditStudents)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        onPressed: _addStudent,
+                        icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 20),
+                        tooltip: 'Enroll New Student',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.15),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                       ),
                     ),
-                  ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
@@ -1378,7 +1390,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           value: c,
                           child: Text(c),
                         )).toList(),
-                        onChanged: (v) => setState(() => _selectedClass = v!),
+                        onChanged: (v) {
+                          setState(() => _selectedClass = v!);
+                          _fetchPage(0);
+                        },
                       ),
                     ),
                   ),
@@ -1387,10 +1402,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: _searchController,
-                onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+                onChanged: _onSearchChanged,
                 style: GoogleFonts.outfit(color: Colors.white, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search by Name, Class, ADM, or Parent...',
+                  hintText: 'Search by Name or Admission No...',
                   hintStyle: GoogleFonts.outfit(color: Colors.white60, fontSize: 14),
                   prefixIcon: const Icon(Icons.search_rounded, color: Colors.white, size: 20),
                   filled: true,
@@ -1405,337 +1420,66 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             ],
           ),
         ),
-          // We fetch all students in the background to build a search index for parent details
-          StreamBuilder<List<Map<String, dynamic>>>(
-            stream: _supabase.from('students').stream(primaryKey: ['id']),
-            builder: (context, studentSnapshot) {
-              if (studentSnapshot.hasData) {
-                for (var s in studentSnapshot.data!) {
-                  _studentDetailsCache[s['id']] = s;
-                }
-              }
-
-              return Expanded(
-                child: _activeYearId == null 
-                  ? const Center(child: CircularProgressIndicator())
-                  : StreamBuilder<List<Map<String, dynamic>>>(
-                      stream: _supabase.from('student_academic_records')
-                          .stream(primaryKey: ['id'])
-                          .eq('academic_year_id', _activeYearId!),
-                      builder: (context, snapshot) {
-                        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                        
-                        var records = snapshot.data!;
-                        
-                        // Apply Class Filter
-                        if (_selectedClass != 'All') {
-                          records = records.where((r) => r['class_name'] == _selectedClass).toList();
-                        }
-                        
-                        // Apply Text Search Filter
-                        if (_searchQuery.isNotEmpty) {
-                          records = records.where((rec) {
-                            final s = _studentDetailsCache[rec['student_id']];
-                            if (s == null) return false;
-                            
-                            final fullName = (s['full_name'] ?? '').toString().toLowerCase();
-                            final admNo = (s['admission_no'] ?? '').toString().toLowerCase();
-                            final className = (rec['class_name'] ?? '').toString().toLowerCase();
-                            final fatherName = (s['father_name'] ?? '').toString().toLowerCase();
-                            final phone = (s['contact_no'] ?? '').toString().toLowerCase();
-                            
-                            return fullName.contains(_searchQuery) || 
-                                   admNo.contains(_searchQuery) || 
-                                   className.contains(_searchQuery) ||
-                                   fatherName.contains(_searchQuery) ||
-                                   phone.contains(_searchQuery);
-                          }).toList();
-                        }
-
-                        if (records.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.person_off_rounded, size: 64, color: Colors.white10),
-                            const SizedBox(height: 16),
-                            Text('No students in current session', style: GoogleFonts.outfit(color: Colors.white24)),
-                            const SizedBox(height: 24),
-                            ElevatedButton.icon(
-                              onPressed: _addStudent,
-                              icon: const Icon(Icons.add),
-                              label: Text('Enroll Student', style: GoogleFonts.outfit()),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                        return ListView.builder(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: records.length,
-                          itemBuilder: (context, index) {
-                            final rec = records[index];
-                            return _StudentCard(rec: rec, primaryColor: primaryColor);
-                          },
-                        );
-                      },
-                    ),
-              );
-            },
-          ),
-        ],
-      );
-  }
-}
-
-class _StudentCard extends ConsumerWidget {
-  final Map<String, dynamic> rec;
-  final Color primaryColor;
-
-  const _StudentCard({required this.rec, required this.primaryColor});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final client = Supabase.instance.client;
-    
-    return StreamBuilder<Map<String, dynamic>>(
-      stream: Rx.combineLatest3(
-        client.from('students').stream(primaryKey: ['id']).eq('id', rec['student_id']),
-        client.from('fee_payments').stream(primaryKey: ['id']).eq('student_id', rec['student_id']),
-        client.from('fee_invoices').stream(primaryKey: ['id']).eq('student_id', rec['student_id']),
-        (students, payments, invoices) => {
-          'student': students.isNotEmpty ? students.first : null,
-          'totalPaid': payments.fold(0.0, (curr, next) => curr + (next['amount_paid'] as num).toDouble()),
-          'netBalance': invoices.fold(0.0, (curr, next) => curr + (next['due_amount'] as num).toDouble()),
-        },
-      ),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData || snapshot.data!['student'] == null) return const SizedBox();
-        final s = snapshot.data!['student'] as Map<String, dynamic>;
-        final totalPaid = snapshot.data!['totalPaid'] as double;
-        final netBalance = snapshot.data!['netBalance'] as double;
-        
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFF160D0B),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-          ),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            leading: CircleAvatar(
-              radius: 24,
-              backgroundColor: primaryColor.withValues(alpha: 0.1),
-              child: Text(
-                s['full_name']?[0] ?? 'S',
-                style: GoogleFonts.outfit(color: primaryColor, fontWeight: FontWeight.bold),
-              ),
-            ),
-            title: Text(
-              s['full_name'] ?? 'No Name',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
-            ),
-            subtitle: Text(
-              'CL: ${rec['class_name']} | ADM: ${s['admission_no']}',
-              style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '₹${totalPaid.toStringAsFixed(0)}',
-                      style: GoogleFonts.outfit(
-                        color: Colors.greenAccent,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
+        Expanded(
+          child: _activeYearId == null 
+            ? const Center(child: CircularProgressIndicator())
+            : _isLoadingItems && _items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: _items.isEmpty
+                    ? _buildEmptyState()
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(20),
+                        itemCount: _items.length + (_items.length >= _pageSize ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == _items.length) {
+                            return Center(
+                              child: TextButton(
+                                onPressed: () => _fetchPage(_page + 1),
+                                child: Text('Load More Students', style: GoogleFonts.outfit(color: primaryColor)),
+                              ),
+                            );
+                          }
+                          final rec = _items[index];
+                          return _StudentCard(
+                            rec: rec, 
+                            primaryColor: primaryColor,
+                            onShowID: _showStudentID,
+                            onDelete: _canDeleteStudents ? _confirmDelete : null,
+                          );
+                        },
                       ),
-                    ),
-                    Text(
-                      'PAID',
-                      style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                    ),
-                  ],
                 ),
-                const SizedBox(width: 16),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '₹${netBalance.toStringAsFixed(0)}',
-                      style: GoogleFonts.outfit(
-                        color: netBalance > 0 ? Colors.redAccent : Colors.greenAccent,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(
-                      'NET BALANCE',
-                      style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                IconButton(
-                  icon: Icon(Icons.qr_code_2_rounded, color: primaryColor.withValues(alpha: 0.6)),
-                  onPressed: () => _showStudentID(context, s),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                  onPressed: () => _confirmDelete(context, s),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white12),
-              ],
-            ),
-                onTap: () {
-                  ref.read(appNavigationProvider.notifier).navigateTo(
-                    ViewId.studentProfile,
-                    arguments: {'studentId': s['id'], 'studentName': s['full_name']},
-                  );
-                },
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _showEditDialog(BuildContext context, Map<String, dynamic> student) async {
-    final supabase = Supabase.instance.client;
-    final nameController = TextEditingController(text: student['full_name']);
-    final fatherController = TextEditingController(text: student['father_name']);
-    final phoneController = TextEditingController(text: student['contact_no']);
-    final transportOverrideController = TextEditingController(text: student['transport_fee_override']?.toString() ?? '');
-    final dobController = TextEditingController(text: student['dob'] ?? '');
-    final addressController = TextEditingController(text: student['address'] ?? '');
-    String? selectedGender = student['gender'];
-    
-    List<Map<String, dynamic>> transportLocations = [];
-    final results = await Future.wait([
-      supabase.from('transport_locations').select().neq('status', 'inactive'),
-    ]);
-    
-    transportLocations = List<Map<String, dynamic>>.from(results[0] as List);
-
-    bool isTransportApplicable = student['is_transport_applicable'] ?? false;
-    String? selectedTransportId = student['transport_location_id']?.toString();
-    if (selectedTransportId != null && !transportLocations.any((l) => l['id'].toString() == selectedTransportId)) {
-      selectedTransportId = null;
-    }
-
-
-    if (!context.mounted) return;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Edit Student Details', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: nameController, decoration: InputDecoration(labelText: 'Full Name')),
-              const SizedBox(height: 12),
-              TextField(controller: fatherController, decoration: InputDecoration(labelText: 'Parent Name')),
-              const SizedBox(height: 12),
-              TextField(controller: phoneController, decoration: InputDecoration(labelText: 'WhatsApp #')),
-              const SizedBox(height: 12),
-              
-              StatefulBuilder(builder: (context, setDialogState) => Column(
-                children: [
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.tryParse(dobController.text) ?? DateTime.now().subtract(const Duration(days: 365 * 4)),
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime.now(),
-                      );
-                      if (picked != null) {
-                        setDialogState(() => dobController.text = DateFormat('yyyy-MM-dd').format(picked));
-                      }
-                    },
-                    child: IgnorePointer(
-                      child: TextField(controller: dobController, decoration: const InputDecoration(labelText: 'Date of Birth', prefixIcon: Icon(Icons.calendar_today_outlined))),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: ['Male', 'Female', 'Other'].contains(selectedGender) ? selectedGender : null,
-                    items: ['Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-                    onChanged: (v) => setDialogState(() => selectedGender = v),
-                    decoration: const InputDecoration(labelText: 'Gender', prefixIcon: Icon(Icons.person_outline)),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(controller: addressController, decoration: const InputDecoration(labelText: 'Address', prefixIcon: Icon(Icons.home_outlined))),
-                ],
-              )),
-              const SizedBox(height: 24),
-              
-              StatefulBuilder(
-                builder: (context, setDialogState) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Transportation', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: primaryColor)),
-                    SwitchListTile(
-                      title: Text('Apply Transport', style: GoogleFonts.outfit(fontSize: 14)),
-                      value: isTransportApplicable,
-                      onChanged: (v) => setDialogState(() => isTransportApplicable = v),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    if (isTransportApplicable) ...[
-                      DropdownButtonFormField<String>(
-                        initialValue: selectedTransportId,
-                        items: transportLocations.map((l) => DropdownMenuItem(value: l['id'].toString(), child: Text(l['location_name']))).toList(),
-                        onChanged: (v) => setDialogState(() => selectedTransportId = v),
-                        decoration: InputDecoration(labelText: 'Location'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(controller: transportOverrideController, decoration: InputDecoration(labelText: 'Override Fee (Optional)')),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              await supabase.from('students').update({
-                'full_name': nameController.text,
-                'father_name': fatherController.text,
-                'contact_no': phoneController.text,
-                'is_transport_applicable': isTransportApplicable,
-                'transport_location_id': selectedTransportId,
-                'transport_fee_override': transportOverrideController.text.isEmpty ? null : double.tryParse(transportOverrideController.text),
-                'dob': dobController.text.isEmpty ? null : dobController.text,
-                'gender': selectedGender,
-                'address': addressController.text.isEmpty ? null : addressController.text,
-              }).eq('id', student['id']);
-              
-              // Audit Log
-              await AuditLogRepository().logAction(
-                actionType: 'UPDATE',
-                moduleName: 'STUDENT_LIST',
-                recordId: student['id'],
-                reason: 'Updated student details for ${student['full_name']}',
-              );
+      ],
+    );
+  }
 
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text('Update Details'),
-          ),
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.person_off_rounded, size: 64, color: Colors.white10),
+          const SizedBox(height: 16),
+          Text('No students found', style: GoogleFonts.outfit(color: Colors.white24)),
+          const SizedBox(height: 24),
+          if (_canEditStudents)
+            ElevatedButton.icon(
+              onPressed: _addStudent,
+              icon: const Icon(Icons.add),
+              label: Text('Enroll Student', style: GoogleFonts.outfit()),
+            ),
         ],
       ),
     );
   }
+  
+
 
   void _confirmDelete(BuildContext context, Map<String, dynamic> student) {
+    if (!_canDeleteStudents) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1863,47 +1607,281 @@ class _StudentCard extends ConsumerWidget {
       ),
     );
   }
-  void _showAddCustomChargeDialog(BuildContext context, Function(String, double) onSave, {String? initialName, double? initialPrice}) {
-    final nameController = TextEditingController(text: initialName);
-    final priceController = TextEditingController(text: initialPrice?.toString());
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('${initialName == null ? 'Add' : 'Edit'} Custom Charge', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Charge Name', hintText: 'e.g. Admission Fee, ID Card')),
-            const SizedBox(height: 16),
-            TextField(controller: priceController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (₹)')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              if (nameController.text.isNotEmpty && priceController.text.isNotEmpty) {
-                onSave(nameController.text, double.tryParse(priceController.text) ?? 0);
-                Navigator.pop(context);
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
+}
 
-  Widget _chargeChip(IconData icon, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: Colors.blue),
-          const SizedBox(width: 6),
-          Text(label, style: GoogleFonts.outfit(fontSize: 12, color: Colors.blue.shade700)),
-        ],
+class _StudentCard extends ConsumerWidget {
+  final Map<String, dynamic> rec;
+  final Color primaryColor;
+  final Function(BuildContext, Map<String, dynamic>) onShowID;
+  final Function(BuildContext, Map<String, dynamic>)? onDelete;
+
+  const _StudentCard({
+    required this.rec,
+    required this.primaryColor,
+    required this.onShowID,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = rec['student'] as Map<String, dynamic>?;
+    if (s == null) return const SizedBox();
+    
+    final totalPaid = (rec['total_paid'] as num? ?? 0).toDouble();
+    final netBalance = (rec['net_balance'] as num? ?? 0).toDouble();
+    void openProfile() {
+      ref.read(appNavigationProvider.notifier).navigateTo(
+        ViewId.studentProfile,
+        arguments: {'studentId': s['id'], 'studentName': s['full_name']},
+      );
+    }
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF160D0B),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompactMobile = constraints.maxWidth < 430;
+
+          if (!isCompactMobile) {
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              leading: CircleAvatar(
+                radius: 24,
+                backgroundColor: primaryColor.withValues(alpha: 0.1),
+                child: Text(
+                  s['full_name']?[0] ?? 'S',
+                  style: GoogleFonts.outfit(color: primaryColor, fontWeight: FontWeight.bold),
+                ),
+              ),
+              title: Text(
+                s['full_name'] ?? 'No Name',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+              ),
+              subtitle: Text(
+                'CL: ${rec['class_name']} | ADM: ${s['admission_no']}',
+                style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '₹${totalPaid.toStringAsFixed(0)}',
+                        style: GoogleFonts.outfit(
+                          color: Colors.greenAccent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        'PAID',
+                        style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '₹${netBalance.toStringAsFixed(0)}',
+                        style: GoogleFonts.outfit(
+                          color: netBalance > 0 ? Colors.redAccent : Colors.greenAccent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        'NET BALANCE',
+                        style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  IconButton(
+                    icon: Icon(Icons.qr_code_2_rounded, color: primaryColor.withValues(alpha: 0.6)),
+                    onPressed: () => onShowID(context, s),
+                  ),
+                  if (onDelete != null)
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                      onPressed: () => onDelete!(context, s),
+                    ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white12),
+                ],
+              ),
+              onTap: openProfile,
+            );
+          }
+
+          Widget metricBox({
+            required String label,
+            required String amount,
+            required Color amountColor,
+          }) {
+            return Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white24,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      amount,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: amountColor,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          Widget metaChip(String text) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+              ),
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(
+                  color: Colors.white60,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            );
+          }
+
+          return InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: openProfile,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: primaryColor.withValues(alpha: 0.1),
+                        child: Text(
+                          s['full_name']?[0] ?? 'S',
+                          style: GoogleFonts.outfit(color: primaryColor, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s['full_name'] ?? 'No Name',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                                color: Colors.white,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                metaChip('Class ${rec['class_name'] ?? '--'}'),
+                                metaChip('ADM: ${s['admission_no'] ?? '--'}'),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                            icon: Icon(Icons.qr_code_2_rounded, color: primaryColor.withValues(alpha: 0.72)),
+                            onPressed: () => onShowID(context, s),
+                          ),
+                          if (onDelete != null)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                              onPressed: () => onDelete!(context, s),
+                            ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(Icons.chevron_right_rounded, color: Colors.white12),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      metricBox(
+                        label: 'PAID',
+                        amount: '₹${totalPaid.toStringAsFixed(0)}',
+                        amountColor: Colors.greenAccent,
+                      ),
+                      const SizedBox(width: 10),
+                      metricBox(
+                        label: 'NET BALANCE',
+                        amount: '₹${netBalance.toStringAsFixed(0)}',
+                        amountColor: netBalance > 0 ? Colors.redAccent : Colors.greenAccent,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

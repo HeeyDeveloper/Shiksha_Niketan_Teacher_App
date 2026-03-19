@@ -6,9 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/material_model.dart' as model;
-import 'materials_list_screen.dart';
-import 'pending_distribution_screen.dart';
-import 'inventory_transactions_screen.dart';
+import '../../../core/utils/responsive_util.dart';
 
 class InventoryDashboardScreen extends ConsumerStatefulWidget {
   final bool showAppBar;
@@ -50,7 +48,6 @@ class _InventoryDashboardScreenState extends ConsumerState<InventoryDashboardScr
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFFF2C94C); // Gold/Amber accent
-    const bgColor = Color(0xFF1A1210);      // Very Dark Brown Main BG
 
     final bodyContent = StreamBuilder<Map<String, dynamic>>(
         stream: _inventoryStream,
@@ -159,14 +156,25 @@ class _InventoryDashboardScreenState extends ConsumerState<InventoryDashboardScr
     final fmtVal = '${_kpis['totalValue']?.toStringAsFixed(2) ?? '0.00'}';
     return LayoutBuilder(
       builder: (context, constraints) {
-        int crossAxisCount = constraints.maxWidth > 800 ? 5 : constraints.maxWidth > 500 ? 3 : 2;
+        final crossAxisCount = ResponsiveUtil.adaptiveGridCount(
+          constraints.maxWidth,
+          minTileWidth: 220,
+          minCount: 1,
+          maxCount: 5,
+        );
+        final childAspectRatio = ResponsiveUtil.adaptiveCardAspectRatio(
+          constraints.maxWidth,
+          crossAxisCount: crossAxisCount,
+          minHeight: crossAxisCount == 1 ? 90 : 120,
+          maxRatio: 3.2,
+        );
         return GridView.count(
           crossAxisCount: crossAxisCount,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
-          childAspectRatio: 1.2,
+          childAspectRatio: childAspectRatio,
           children: [
             _KpiCard(title: 'Total Items', value: '${_kpis['totalMaterials'] ?? 0}', icon: Icons.category_rounded, color: Colors.blueAccent),
             _KpiCard(title: 'In Stock', value: '${_kpis['inStock'] ?? 0}', icon: Icons.check_circle_rounded, color: Colors.green),
@@ -230,8 +238,10 @@ class _InventoryDashboardScreenState extends ConsumerState<InventoryDashboardScr
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingTextStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white70),
-          dataTextStyle: GoogleFonts.outfit(color: Colors.white),
+          headingTextStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white70, fontSize: 12),
+          dataTextStyle: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+          columnSpacing: ResponsiveUtil.isMobile(context) ? 12 : 24,
+          horizontalMargin: ResponsiveUtil.isMobile(context) ? 8 : 16,
           columns: const [
             DataColumn(label: Text('Material')),
             DataColumn(label: Text('Category')),

@@ -351,7 +351,7 @@ class _BillingSettingsScreenState extends State<BillingSettingsScreen> {
         subtitle: Text(subtitle, style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
         value: value,
         onChanged: onChanged,
-        activeColor: Colors.greenAccent,
+        activeThumbColor: Colors.greenAccent,
       ),
     );
   }

@@ -13,39 +13,50 @@ class RealTimeAttendanceBoard extends StatefulWidget {
 class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
   final _supabase = Supabase.instance.client;
   final _today = DateTime.now().toIso8601String().split('T')[0];
+  
+  List<Map<String, dynamic>>? _profiles;
+  List<Map<String, dynamic>>? _activeLeaves;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    try {
+      final results = await Future.wait([
+        _supabase.from('profiles').select().neq('role', 'admin'),
+        _supabase.from('leave_requests')
+            .select()
+            .eq('status', 'approved')
+            .lte('start_date', _today)
+            .gte('end_date', _today),
+      ]);
+
+      if (mounted) {
+        setState(() {
+          _profiles = List<Map<String, dynamic>>.from(results[0] as List);
+          _activeLeaves = List<Map<String, dynamic>>.from(results[1] as List);
+          _initialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error initializing attendance board: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (!_initialized) return const Center(child: CircularProgressIndicator());
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase.from('profiles').stream(primaryKey: ['id']),
-      builder: (context, profileSnapshot) {
-        if (!profileSnapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final profiles = profileSnapshot.data!.where((p) => p['role'] != 'admin').toList();
-
-        return StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _supabase.from('attendance').stream(primaryKey: ['id']).eq('date', _today),
-          builder: (context, attendanceSnapshot) {
-            final attendanceData = attendanceSnapshot.data ?? [];
-            
-            return StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase.from('leave_requests')
-                  .stream(primaryKey: ['id'])
-                  .eq('status', 'approved'),
-              builder: (context, leaveSnapshot) {
-                final allApprovedLeaves = leaveSnapshot.data ?? [];
-                final leaves = allApprovedLeaves.where((l) {
-                  final start = l['start_date'] as String;
-                  final end = l['end_date'] as String;
-                  return start.compareTo(_today) <= 0 && end.compareTo(_today) >= 0;
-                }).toList();
-                
-                return _buildBoard(profiles, attendanceData, leaves, primaryColor);
-              },
-            );
-          },
-        );
+      stream: _supabase.from('attendance').stream(primaryKey: ['id']).eq('date', _today),
+      builder: (context, snapshot) {
+        final attendanceData = snapshot.data ?? [];
+        return _buildBoard(_profiles!, attendanceData, _activeLeaves!, primaryColor);
       },
     );
   }
@@ -109,17 +120,17 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
     return Column(
       children: [
         Row(children: [
-          Expanded(child: _StatItem('Present', p, Colors.green, Icons.check_circle_outline)),
+          Expanded(child: _statItem('Present', p, Colors.green, Icons.check_circle_outline)),
           const SizedBox(width: 16),
-          Expanded(child: _StatItem('Late', l, Colors.orange, Icons.history_rounded)),
+          Expanded(child: _statItem('Late', l, Colors.orange, Icons.history_rounded)),
           const SizedBox(width: 16),
-          Expanded(child: _StatItem('On Leave', lv, Colors.blue, Icons.event_busy_rounded)),
+          Expanded(child: _statItem('On Leave', lv, Colors.blue, Icons.event_busy_rounded)),
         ]),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: _StatItem('Absent', a, Colors.redAccent, Icons.cancel_outlined)),
+          Expanded(child: _statItem('Absent', a, Colors.redAccent, Icons.cancel_outlined)),
           const SizedBox(width: 16),
-          Expanded(child: _StatItem('Pending', n, Colors.grey, Icons.hourglass_empty_rounded)),
+          Expanded(child: _statItem('Pending', n, Colors.grey, Icons.hourglass_empty_rounded)),
           const Spacer(flex: 1),
           const SizedBox(width: 16),
         ]),
@@ -127,7 +138,7 @@ class _RealTimeAttendanceBoardState extends State<RealTimeAttendanceBoard> {
     );
   }
 
-  Widget _StatItem(String label, int value, Color color, IconData icon) {
+  Widget _statItem(String label, int value, Color color, IconData icon) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:local_notifier/local_notifier.dart';
@@ -12,7 +13,7 @@ import '../../features/attendance/leave_status_screen.dart';
 import '../../features/attendance/teacher_attendance_history_screen.dart';
 import '../../features/fee/fee_management_screen.dart';
 import '../../features/salary/salary_advances_screen.dart';
-import '../../features/salary/teacher_salary_slips_screen.dart';
+import '../../features/profile/staff_documents_screen.dart';
 import '../../features/calendar/calendar_screen.dart';
 import '../../core/utils/stream_resilience.dart';
 import '../../features/admin/admin_attendance_correction_review_screen.dart';
@@ -39,7 +40,8 @@ class NotificationService {
     _sessionStart = DateTime.now();
 
     // 1. Initialize Desktop Notifier (Windows/Linux)
-    if (Platform.isWindows || Platform.isLinux) {
+    // 1. Initialize Desktop Notifier (Windows/Linux)
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
       await localNotifier.setup(
         appName: 'Shiksha Niketan',
         shortcutPolicy: ShortcutPolicy.ignore,
@@ -47,7 +49,8 @@ class NotificationService {
     }
 
     // 2. Initialize Mobile & macOS Notifier
-    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    // 2. Initialize Mobile & macOS Notifier
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: true,
@@ -70,12 +73,13 @@ class NotificationService {
       );
 
       // Request Android 13+ notification permission
-      if (Platform.isAndroid) {
+      // Request Android 13+ notification permission
+      if (!kIsWeb && Platform.isAndroid) {
         final androidPlugin = _mobileNotifier
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
         await androidPlugin?.requestNotificationsPermission();
       }
-      if (Platform.isIOS) {
+      if (!kIsWeb && Platform.isIOS) {
         final iosPlugin = _mobileNotifier
             .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
         await iosPlugin?.requestPermissions(alert: true, badge: true, sound: true);
@@ -111,7 +115,9 @@ class NotificationService {
       () => _supabase
           .from('notifications')
           .stream(primaryKey: ['id'])
-          .eq('user_id', userId),
+          .eq('user_id', userId)
+          .order('created_at', ascending: false)
+          .limit(20),
       debugLabel: 'PushNotifications',
     ).listen((List<Map<String, dynamic>> data) {
           if (data.isEmpty) return;
@@ -149,7 +155,7 @@ class NotificationService {
     String? type,
   }) async {
     try {
-      if (Platform.isWindows || Platform.isLinux) {
+      if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
         final notification = LocalNotification(
           title: title,
           body: body,
@@ -163,7 +169,7 @@ class NotificationService {
         };
 
         await notification.show();
-      } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+      } else if (!kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
         const androidDetails = AndroidNotificationDetails(
           'campus_alerts',
           'Campus Alerts',
@@ -313,7 +319,7 @@ class NotificationService {
       } else if (type == 'attendance_correction' || typeLower.contains('correction')) {
         target = (role == 'admin') ? AdminAttendanceCorrectionReviewScreen() : const TeacherAttendanceHistoryScreen();
       } else if (type == 'salary_alert' || typeLower.contains('salary')) {
-        target = (role == 'admin') ? const FinancialReportScreen() : const TeacherSalarySlipsScreen();
+        target = (role == 'admin') ? const FinancialReportScreen() : const StaffDocumentsScreen();
       } else if (type == 'attendance_alert' || typeLower.contains('attendance')) {
         target = (role == 'admin') ? const AdminAttendanceReportsScreen() : const TeacherAttendanceHistoryScreen();
       } else if (type == 'advance_status' || type == 'advance_request' || typeLower.contains('advance')) {

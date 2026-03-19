@@ -9,6 +9,7 @@ import './leave_master_dashboard_screen.dart';
 import './performance_review_screen.dart';
 import './staff_activity_history_screen.dart';
 import './admin_resignation_management_screen.dart';
+import 'package:shiksha_niketan/features/dashboard/widgets/shift_swap_screen.dart';
 
 class StaffMasterDirectoryScreen extends ConsumerStatefulWidget {
   const StaffMasterDirectoryScreen({super.key});
@@ -23,7 +24,7 @@ class _StaffMasterDirectoryScreenState extends ConsumerState<StaffMasterDirector
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 7, vsync: this);
+    _tabController = TabController(length: 8, vsync: this);
   }
 
   @override
@@ -75,6 +76,7 @@ class _StaffMasterDirectoryScreenState extends ConsumerState<StaffMasterDirector
               Tab(text: 'Shift Management', icon: Icon(Icons.timer_rounded, size: 20)),
               Tab(text: 'Governance', icon: Icon(Icons.gavel_rounded, size: 20)),
               Tab(text: 'Leave Console', icon: Icon(Icons.admin_panel_settings_rounded, size: 20)),
+              Tab(text: 'Shift Swaps', icon: Icon(Icons.swap_horiz_rounded, size: 20)),
               Tab(text: 'Resignations', icon: Icon(Icons.exit_to_app_rounded, size: 20)),
               Tab(text: 'Activity Log', icon: Icon(Icons.manage_search_rounded, size: 20)),
             ],
@@ -83,14 +85,15 @@ class _StaffMasterDirectoryScreenState extends ConsumerState<StaffMasterDirector
         Expanded(
           child: TabBarView(
             controller: _tabController,
-            children: const [
-              TeacherManagementScreen(showAppBar: false),
-              PerformanceReviewScreen(showAppBar: false),
-              ShiftManagementScreen(showAppBar: false),
-              AdminEmergencyOverrideScreen(showAppBar: false),
-              LeaveMasterDashboardScreen(showAppBar: false),
-              AdminResignationManagementScreen(showAppBar: false),
-              StaffActivityHistoryScreen(showAppBar: false),
+            children: [
+              const TeacherManagementScreen(showAppBar: false),
+              const PerformanceReviewScreen(showAppBar: false),
+              const ShiftManagementScreen(showAppBar: false),
+              const AdminEmergencyOverrideScreen(showAppBar: false),
+              const LeaveMasterDashboardScreen(showAppBar: false),
+              const ShiftSwapScreen(isAdmin: true, showAppBar: false),
+              const AdminResignationManagementScreen(showAppBar: false),
+              const StaffActivityHistoryScreen(showAppBar: false),
             ],
           ),
         ),

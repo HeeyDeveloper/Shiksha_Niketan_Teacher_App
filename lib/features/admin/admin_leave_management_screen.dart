@@ -1,3 +1,6 @@
+// ignore_for_file: use_build_context_synchronously
+
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/app_navigation_provider.dart';
@@ -5,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/leave_model.dart';
 import '../../data/repositories/leave_repository.dart';
+import '../../data/services/access_control_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AdminLeaveManagementScreen extends ConsumerStatefulWidget {
@@ -18,10 +22,71 @@ class AdminLeaveManagementScreen extends ConsumerStatefulWidget {
 class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagementScreen> {
   final _leaveRepo = LeaveRepository();
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   final Set<String> _selectedLeaveIds = {};
+  final Map<String, Map<String, dynamic>> _profilesById = {};
+  final Set<String> _pendingProfileIds = {};
   bool _isSelectionMode = false;
 
+  late final Stream<List<Map<String, dynamic>>> _leaveRequestsStream;
+  StreamSubscription<List<Map<String, dynamic>>>? _leaveRequestsSubscription;
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
+  bool get _canDeleteStaffIntel => _access.currentUserCanDelete('Staff Intel');
+
+  @override
+  void initState() {
+    super.initState();
+    _leaveRequestsStream = _supabase
+        .from('leave_requests')
+        .stream(primaryKey: ['id'])
+        .asBroadcastStream();
+    _leaveRequestsSubscription = _leaveRequestsStream.listen((leaves) {
+      unawaited(_primeProfiles(leaves));
+    });
+  }
+
+  @override
+  void dispose() {
+    _leaveRequestsSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _primeProfiles(List<Map<String, dynamic>> leaves) async {
+    final missingIds = leaves
+        .map((leave) => leave['user_id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty && !_profilesById.containsKey(id) && !_pendingProfileIds.contains(id))
+        .toSet()
+        .toList();
+
+    if (missingIds.isEmpty) return;
+
+    _pendingProfileIds.addAll(missingIds);
+    try {
+      final profiles = await _supabase
+          .from('profiles')
+          .select('id, full_name')
+          .inFilter('id', missingIds);
+
+      if (!mounted) return;
+      setState(() {
+        for (final profile in profiles) {
+          final id = profile['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            _profilesById[id] = Map<String, dynamic>.from(profile);
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Error preloading leave profiles: $e');
+    } finally {
+      _pendingProfileIds.removeAll(missingIds);
+    }
+  }
+
   Future<void> _handleAction(String leaveId, LeaveStatus status) async {
+    if (!_canEditStaffIntel) return;
     final remarksController = TextEditingController();
     bool isSubmitting = false;
 
@@ -111,6 +176,7 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
   }
 
   Future<void> _handleBulkAction(LeaveStatus status) async {
+    if (!_canEditStaffIntel) return;
     if (_selectedLeaveIds.isEmpty) return;
     final remarksController = TextEditingController();
     bool isSubmitting = false;
@@ -236,7 +302,7 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
         Expanded(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            bottomNavigationBar: _selectedLeaveIds.isEmpty ? null : SafeArea(
+            bottomNavigationBar: (_selectedLeaveIds.isEmpty || !_canEditStaffIntel) ? null : SafeArea(
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -281,9 +347,7 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
 
   Widget _buildBody(BuildContext context) {
     return StreamBuilder<List<Map<String, dynamic>>>(
-        stream: _supabase
-            .from('leave_requests')
-            .stream(primaryKey: ['id']),
+        stream: _leaveRequestsStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -328,154 +392,158 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
               final String? userId = leave['user_id'];
               
               if (userId == null) return const SizedBox.shrink();
+              final fullName = _profilesById[userId]?['full_name'] ?? 'Loading...';
+              final bool isHalfDay = leave['is_half_day'] ?? false;
+              final dateText = isHalfDay
+                  ? leave['start_date']
+                  : '${leave['start_date']} to ${leave['end_date']}';
 
-              return StreamBuilder<List<Map<String, dynamic>>>(
-                stream: _supabase.from('profiles').stream(primaryKey: ['id']).eq('id', userId),
-                builder: (context, profileSnapshot) {
-                  final profile = profileSnapshot.hasData && profileSnapshot.data!.isNotEmpty ? profileSnapshot.data!.first : null;
-                  final fullName = profile?['full_name'] ?? 'Loading...';
-                  
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    color: const Color(0xFF231815),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Builder(
-                        builder: (context) {
-                          final bool isHalfDay = leave['is_half_day'] ?? false;
-                          final dateText = isHalfDay 
-                              ? leave['start_date']
-                              : '${leave['start_date']} to ${leave['end_date']}';
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+              return Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                color: const Color(0xFF231815),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                children: [
-                                  if (status == 'pending')
-                                    Checkbox(
-                                      value: _selectedLeaveIds.contains(leaveId),
-                                      onChanged: (val) {
-                                        setState(() {
-                                          if (val == true) {
-                                            _selectedLeaveIds.add(leaveId);
-                                            _isSelectionMode = true;
-                                          } else {
-                                            _selectedLeaveIds.remove(leaveId);
-                                            if (_selectedLeaveIds.isEmpty) _isSelectionMode = false;
-                                          }
-                                        });
-                                      },
-                                      activeColor: Colors.green,
-                                      side: const BorderSide(color: Colors.white38),
-                                    ),
-                                  Text(fullName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
-                                ],
-                              ),
-                              _buildStatusBadge(status),
+                              if (status == 'pending' && _canEditStaffIntel)
+                                Checkbox(
+                                  value: _selectedLeaveIds.contains(leaveId),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      if (val == true) {
+                                        _selectedLeaveIds.add(leaveId);
+                                        _isSelectionMode = true;
+                                      } else {
+                                        _selectedLeaveIds.remove(leaveId);
+                                        if (_selectedLeaveIds.isEmpty) _isSelectionMode = false;
+                                      }
+                                    });
+                                  },
+                                  activeColor: Colors.green,
+                                  side: const BorderSide(color: Colors.white38),
+                                ),
+                              Text(fullName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          _InfoRow(icon: Icons.calendar_today_rounded, text: dateText),
-                          const SizedBox(height: 4),
-                          _InfoRow(
-                            icon: Icons.category_rounded, 
-                            text: 'Type: ${leave['leave_type'].toString().toUpperCase()}${isHalfDay ? " (HALF DAY)" : ""}',
+                          _buildStatusBadge(status),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoRow(icon: Icons.calendar_today_rounded, text: dateText),
+                      const SizedBox(height: 4),
+                      _InfoRow(
+                        icon: Icons.category_rounded,
+                        text: 'Type: ${leave['leave_type'].toString().toUpperCase()}${isHalfDay ? " (HALF DAY)" : ""}',
+                      ),
+                      const SizedBox(height: 12),
+                      Text(leave['reason'] ?? 'No reason provided', style: GoogleFonts.outfit(color: Colors.white, fontSize: 14)),
+                      if (leave['document_url'] != null) ...[
+                        const SizedBox(height: 16),
+                        InkWell(
+                          onTap: () async {
+                            final path = leave['document_url'].toString();
+                            String urlToLaunch = path;
+                            if (!path.startsWith('http')) {
+                              final signedUrl = await _leaveRepo.getSignedUrl(path);
+                              if (signedUrl.isNotEmpty) {
+                                urlToLaunch = signedUrl;
+                              } else {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Error generating secure link.')),
+                                );
+                                return;
+                              }
+                            }
+
+                            final uri = Uri.parse(urlToLaunch);
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.description_outlined, color: Colors.blue, size: 16),
+                                const SizedBox(width: 8),
+                                Text('View Document Proof', style: GoogleFonts.outfit(color: Colors.blue, fontSize: 13, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(leave['reason'] ?? 'No reason provided', style: GoogleFonts.outfit(color: Colors.white, fontSize: 14)),
-                          
-                          if (leave['document_url'] != null) ...[
-                            const SizedBox(height: 16),
-                            InkWell(
-                              onTap: () async {
-                                final url = Uri.parse(leave['document_url']);
-                                if (await canLaunchUrl(url)) {
-                                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                        ),
+                      ],
+                      if (status == 'pending' && _canEditStaffIntel) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _handleAction(leaveId, LeaveStatus.rejected),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.red,
+                                  side: const BorderSide(color: Colors.red),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.description_outlined, color: Colors.blue, size: 16),
-                                    const SizedBox(width: 8),
-                                    Text('View Document Proof', style: GoogleFonts.outfit(color: Colors.blue, fontSize: 13, fontWeight: FontWeight.w600)),
-                                  ],
+                                child: Text('Reject', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () => _handleAction(leaveId, LeaveStatus.approved),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
+                                child: Text('Approve', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
                               ),
                             ),
                           ],
-                          
-                          if (status == 'pending') ...[
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () => _handleAction(leaveId, LeaveStatus.rejected),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.red,
-                                      side: const BorderSide(color: Colors.red),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                    child: Text('Reject', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: () => _handleAction(leaveId, LeaveStatus.approved),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                    child: Text('Approve', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ] else ...[
-                            if (leave['admin_remarks'] != null) ...[
-                              const Divider(color: Colors.white10, height: 24),
-                              Text('Admin Remarks:', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12)),
-                              Text(leave['admin_remarks'], style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14, fontStyle: FontStyle.italic)),
-                            ],
-                            const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
+                        ),
+                      ] else ...[
+                        if (leave['admin_remarks'] != null) ...[
+                          const Divider(color: Colors.white10, height: 24),
+                          Text('Admin Remarks:', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12)),
+                          Text(leave['admin_remarks'], style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14, fontStyle: FontStyle.italic)),
+                        ],
+                        const SizedBox(height: 16),
+                        if (_canEditStaffIntel || _canDeleteStaffIntel)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (_canEditStaffIntel)
                                 TextButton.icon(
                                   onPressed: () => _handleAction(leaveId, status == 'approved' ? LeaveStatus.rejected : LeaveStatus.approved),
                                   icon: const Icon(Icons.edit_note_rounded, color: Colors.blueAccent, size: 18),
                                   label: Text('Edit Status to ${status == 'approved' ? 'REJECT' : 'APPROVE'}', style: GoogleFonts.outfit(color: Colors.blueAccent, fontSize: 13, fontWeight: FontWeight.bold)),
                                 ),
+                              if (_canDeleteStaffIntel)
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
                                   tooltip: 'Delete Record',
                                   onPressed: () => _showDeleteDialog(leaveId, fullName),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      );
-                    },
+                            ],
+                          ),
+                      ],
+                    ],
                   ),
                 ),
-              );
-                },
               );
             },
           );
@@ -499,8 +567,9 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
   }
 
   void _showDeleteDialog(String leaveId, String teacherName) {
+    if (!_canDeleteStaffIntel) return;
     bool isDeleting = false;
-    showDialog(
+    unawaited(showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
@@ -524,7 +593,7 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
                   setDialogState(() => isDeleting = true);
                   try {
                     await _leaveRepo.deleteLeaveRequest(leaveId, _supabase.auth.currentUser!.id);
-                    if (mounted) {
+                    if (context.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Leave record successfully deleted and balances restored.'), backgroundColor: Colors.green)
@@ -547,7 +616,7 @@ class _AdminLeaveManagementScreenState extends ConsumerState<AdminLeaveManagemen
           );
         }
       )
-    );
+    ));
   }
 }
 

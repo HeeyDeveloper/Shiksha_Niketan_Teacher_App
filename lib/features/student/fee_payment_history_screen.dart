@@ -1,3 +1,6 @@
+// ignore_for_file: curly_braces_in_flow_control_structures, unused_local_variable, unawaited_futures, unnecessary_import, unused_field
+
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/app_navigation_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,12 +12,14 @@ import 'package:rxdart/rxdart.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import '../../data/services/whatsapp_service.dart';
 import '../../data/services/pdf_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/stream_resilience.dart';
+import '../../data/services/access_control_service.dart';
 
 /// Converts a DB fee_type or raw description string to a human-readable label
 String _humanizeFeeType(String type) {
@@ -83,39 +88,53 @@ class FeePaymentHistoryScreen extends ConsumerStatefulWidget {
 
 class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   bool _isLoading = false;
   bool _isSyncing = false;
   final _searchController = TextEditingController();
   
+  late Stream<Map<String, dynamic>> _combinedStream;
+
+  bool get _canEditStudents => _access.currentUserCanEdit('Students');
+  bool get _canDeleteStudents => _access.currentUserCanDelete('Students');
+
   @override
   void initState() {
     super.initState();
+    _initStream();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncDuesWithPayments();
+      if (_canEditStudents) {
+        unawaited(_syncDuesWithPayments());
+      }
     });
   }
-  
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
 
-  Stream<Map<String, dynamic>> _getCombinedStream() {
-    final invStream = _supabase.from('fee_invoices').stream(primaryKey: ['id']).eq('student_id', widget.studentId);
-    final payStream = _supabase.from('fee_payments').stream(primaryKey: ['id']).eq('student_id', widget.studentId);
-    final studentStream = _supabase.from('students').stream(primaryKey: ['id']).eq('id', widget.studentId);
-    
-    return Rx.combineLatest3<List<Map<String, dynamic>>, List<Map<String, dynamic>>, List<Map<String, dynamic>>, Map<String, dynamic>>(
-      invStream.appResilientStream(debugLabel: 'InvoicesHistory'), 
-      payStream.appResilientStream(debugLabel: 'PaymentsHistory'), 
-      studentStream.appResilientStream(debugLabel: 'StudentHistory'),
+  void _initStream() {
+    _combinedStream = Rx.combineLatest3<List<Map<String, dynamic>>, List<Map<String, dynamic>>, List<Map<String, dynamic>>, Map<String, dynamic>>(
+      StreamResilience.resilientStream(
+        () => _supabase.from('fee_invoices').stream(primaryKey: ['id']).eq('student_id', widget.studentId),
+        debugLabel: 'InvoicesHistory'
+      ),
+      StreamResilience.resilientStream(
+        () => _supabase.from('fee_payments').stream(primaryKey: ['id']).eq('student_id', widget.studentId),
+        debugLabel: 'PaymentsHistory'
+      ),
+      StreamResilience.resilientStream(
+        () => _supabase.from('students').stream(primaryKey: ['id']).eq('id', widget.studentId),
+        debugLabel: 'StudentHistory'
+      ),
       (inv, pay, stu) => {
         'invoices': inv,
         'payments': pay,
         'student': stu.isNotEmpty ? stu.first : null,
       }
-    );
+    ).asBroadcastStream();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -123,7 +142,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return StreamBuilder<Map<String, dynamic>>(
-      stream: _getCombinedStream(),
+      stream: _combinedStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -192,25 +211,27 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                   _buildSectionHeader(
                     'BILLS DUE', 
                     Icons.receipt_long_rounded,
-                    trailing: GestureDetector(
-                      onTap: _showAddChargeDialog,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.orange.withValues(alpha: 0.2)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.add_circle_outline_rounded, size: 14, color: Colors.orange),
-                            const SizedBox(width: 4),
-                            Text('ADD CHARGES', style: GoogleFonts.outfit(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ),
+                    trailing: _canEditStudents
+                        ? GestureDetector(
+                            onTap: _showAddChargeDialog,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.orange.withValues(alpha: 0.2)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.add_circle_outline_rounded, size: 14, color: Colors.orange),
+                                  const SizedBox(width: 4),
+                                  Text('ADD CHARGES', style: GoogleFonts.outfit(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                            ),
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   _buildUnpaidInvoicesSection(invoices, student),
@@ -251,12 +272,12 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                   IconButton(
                     icon: const Icon(Icons.sync_rounded),
                     tooltip: 'Refresh Balance',
-                    onPressed: () => _refreshBalance(primaryColor),
+                    onPressed: _canEditStudents ? () => _refreshBalance(primaryColor) : null,
                   ),
                   IconButton(
                     icon: const Icon(Icons.campaign_rounded),
                     tooltip: 'Send Due Balance Reminder',
-                    onPressed: () => _sendDueReminder(primaryColor),
+                    onPressed: _canEditStudents ? () => _sendDueReminder(primaryColor) : null,
                   ),
                 ],
               ),
@@ -334,31 +355,33 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
             child: IconButton(
               icon: const Icon(Icons.sync_rounded, color: Colors.white54),
               tooltip: 'Sync & Fix Auto-Allocation',
-              onPressed: () => _refreshBalance(color),
+              onPressed: _canEditStudents ? () => _refreshBalance(color) : null,
             ),
           ),
           Positioned(
             right: 0,
             top: 0,
-            child: GestureDetector(
-              onTap: _showPaymentDialog,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white24, width: 1.5),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add_card_rounded, color: Colors.white, size: 18),
-                    const SizedBox(width: 10),
-                    Text('RECORD PAYMENT', style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
-                  ],
-                ),
-              ),
-            ),
+            child: _canEditStudents
+                ? GestureDetector(
+                    onTap: _showPaymentDialog,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white24, width: 1.5),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add_card_rounded, color: Colors.white, size: 18),
+                          const SizedBox(width: 10),
+                          Text('RECORD PAYMENT', style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -366,6 +389,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _refreshBalance(Color primaryColor) async {
+    if (!_canEditStudents) return;
     try {
       setState(() => _isLoading = true);
       await _syncDuesWithPayments(); // Retroactively sync unallocated payments
@@ -391,6 +415,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   void _showPaymentDialog() async {
+    if (!_canEditStudents) return;
     final amountController = TextEditingController();
     final modeController = TextEditingController(text: 'Cash');
     final descController = TextEditingController();
@@ -398,7 +423,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
     setState(() => _isLoading = true);
     final unpaidRes = await _supabase
         .from('fee_invoices')
-        .select('*')
+        .select('id, student_id, month_year, total_amount, due_amount, status, fee_type, remarks')
         .eq('student_id', widget.studentId)
         .or('status.eq.unpaid,status.eq.partial')
         .order('month_year', ascending: true);
@@ -415,7 +440,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
         builder: (context, setDialogState) {
           String selectedMode = 'Cash'; // Default dropdown value
           
-          void _updateTotal() {
+          void updateTotal() {
             double total = 0;
             for (var inv in unpaidInvoices) {
               if (selectedMap[inv['id'].toString()] == true) {
@@ -427,7 +452,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
           return AlertDialog(
             backgroundColor: const Color(0xFF1E110C),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text('New Fee Payment', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
             content: SizedBox(
               width: double.maxFinite,
@@ -469,12 +494,12 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                             onChanged: (val) {
                               setDialogState(() {
                                 selectedMap[id] = val ?? false;
-                                _updateTotal();
+                                updateTotal();
                               });
                             },
                           ),
                         );
-                      }).toList(),
+                      }),
                     
                     const Divider(height: 32, color: Colors.white10),
                     
@@ -490,7 +515,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: selectedMode,
+                      initialValue: selectedMode,
                       dropdownColor: const Color(0xFF2A1F1A),
                       style: GoogleFonts.outfit(color: Colors.white),
                       decoration: const InputDecoration(
@@ -546,7 +571,12 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _sendDueReminder(Color primaryColor) async {
-    final studentRes = await _supabase.from('students').select('current_balance, parents(*)').eq('id', widget.studentId).single();
+    if (!_canEditStudents) return;
+    final studentRes = await _supabase
+        .from('students')
+        .select('current_balance, parents(id, parent_name, phone_number)')
+        .eq('id', widget.studentId)
+        .single();
     final balance = (studentRes['current_balance'] as num).toDouble();
     
     // Supabase join can return a single object or a list of 1 object
@@ -570,12 +600,16 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
       setState(() => _isLoading = true);
       
       // 1. Fetch academic info for PDF
-      final studentInfo = await _supabase.from('students').select('*, student_academic_records(class_name)').eq('id', widget.studentId).single();
+      final studentInfo = await _supabase
+          .from('students')
+          .select('id, full_name, admission_no, student_academic_records(class_name)')
+          .eq('id', widget.studentId)
+          .single();
       final String className = (studentInfo['student_academic_records'] as List?)?.first?['class_name'] ?? 'General';
       
       // 2. Fetch unpaid invoices for breakdown
       final unpaidInvoices = await _supabase.from('fee_invoices')
-          .select('*')
+          .select('id, total_amount, due_amount, status, month_year, remarks, fee_type, created_at')
           .eq('student_id', widget.studentId)
           .neq('status', 'paid')
           .order('month_year', ascending: true)
@@ -583,7 +617,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
       // 3. Fetch recent payments to include in calculation
       final recentPayments = await _supabase.from('fee_payments')
-          .select('*')
+          .select('id, amount_paid, payment_mode, description, payment_date')
           .eq('student_id', widget.studentId)
           .gte('payment_date', DateTime.now().subtract(const Duration(days: 30)).toIso8601String());
 
@@ -658,6 +692,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   void _showAddChargeDialog() {
+    if (!_canEditStudents) return;
     final amountController = TextEditingController();
     final descController = TextEditingController();
     DateTime selectedDate = DateTime.now();
@@ -737,7 +772,11 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                   // Reconcile dues immediately
                   await _syncDuesWithPayments();
 
-                  final studentData = await _supabase.from('students').select('*, parents(*), student_academic_records(class_name)').eq('id', widget.studentId).single();
+                  final studentData = await _supabase
+                      .from('students')
+                      .select('id, full_name, admission_no, current_balance, parents(id, parent_name, phone_number), student_academic_records(class_name)')
+                      .eq('id', widget.studentId)
+                      .single();
                   final double newBal = (studentData['current_balance'] as num).toDouble(); 
                   final String className = (studentData['student_academic_records'] as List?)?.first?['class_name'] ?? 'N/A';
                   final Map<String, dynamic>? parent = (studentData['parents'] is List && (studentData['parents'] as List).isNotEmpty)
@@ -925,11 +964,11 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                     _generateConsolidatedInvoicePdf(monthInvoices, student);
                   }
                 },
-                onWhatsApp: () {
+                onWhatsApp: _canEditStudents ? () {
                   if (monthInvoices.isNotEmpty) {
                     _sendConsolidatedWhatsApp(monthInvoices, student);
                   }
-                },
+                } : null,
               ),
               children: [
                 Padding(
@@ -980,9 +1019,9 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                           ));
                           rows.addAll(items.map((inv) => _InvoiceCard(
                             invoice: inv,
-                            onDelete: () => _handleDeleteInvoice(inv),
+                            onDelete: _canDeleteStudents ? () => _handleDeleteInvoice(inv) : null,
                             onPdf: () => _generateInvoicePdf(inv, student),
-                            onWhatsApp: () => _sendInvoiceWhatsApp(inv, student),
+                            onWhatsApp: _canEditStudents ? () => _sendInvoiceWhatsApp(inv, student) : null,
                           )));
                         }
 
@@ -1048,12 +1087,12 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                     _downloadReceipt(consolidatedPayment);
                   }
                 },
-                onWhatsApp: () {
+                onWhatsApp: _canEditStudents ? () {
                    if (monthPayments.isNotEmpty) {
                     final consolidatedPayment = _createConsolidatedPayment(monthPayments, monthLabel);
                     _reShareReceipt(consolidatedPayment);
                   }
-                },
+                } : null,
               ),
               children: [
                 Padding(
@@ -1064,9 +1103,9 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
                       ...monthPayments.map((p) => _PaymentCard(
                         payment: p, 
                         studentName: widget.studentName,
-                        onDelete: () => _deletePayment(p),
+                        onDelete: _canDeleteStudents ? () => _deletePayment(p) : null,
                         onPdf: () => _downloadReceipt(p),
-                        onWhatsApp: () => _reShareReceipt(p),
+                        onWhatsApp: _canEditStudents ? () => _reShareReceipt(p) : null,
                       )),
                     ],
                   ),
@@ -1087,7 +1126,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
     required String amountLabel,
     required Color statusColor,
     required VoidCallback onPdf,
-    required VoidCallback onWhatsApp,
+    VoidCallback? onWhatsApp,
   }) {
     return Row(
       children: [
@@ -1139,8 +1178,10 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
             ),
             const SizedBox(width: 12),
             _buildHeaderAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withValues(alpha: 0.8), onPdf),
-            const SizedBox(width: 6),
-            _buildHeaderAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.8), onWhatsApp),
+            if (onWhatsApp != null) ...[
+              const SizedBox(width: 6),
+              _buildHeaderAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.8), onWhatsApp),
+            ],
           ],
         ),
       ],
@@ -1163,6 +1204,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
 
   Future<void> _processPayment(String amountStr, String mode, String desc, {List<Map<String, dynamic>>? selectedInvoices}) async {
+    if (!_canEditStudents) return;
     final amountPaid = double.tryParse(amountStr) ?? 0;
     if (amountPaid <= 0) return;
 
@@ -1276,7 +1318,9 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
           .gte('created_at', DateTime.now().subtract(const Duration(days: 1)).toIso8601String());
       
       double totalDiscount = 0;
-      for (var d in discountData) totalDiscount += (d['total_amount'] as num).toDouble().abs();
+      for (var d in discountData) {
+        totalDiscount += (d['total_amount'] as num).toDouble().abs();
+      }
 
       final payment = await _supabase.from('fee_payments').insert({
         'student_id': widget.studentId,
@@ -1290,7 +1334,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
         'collected_by_name': collectedBy,
         'whatsapp_status': 'pending',
         'discount_amount': totalDiscount,
-      }).select().single();
+      }).select('id').single();
 
       // Ensure all invoices for this student are correctly reconciled
       await _syncDuesWithPayments();
@@ -1304,7 +1348,10 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
       if (isConsolidated) {
         // Fetch ALL for real-time life-time sync
-        final allInvoicesRes = await _supabase.from('fee_invoices').select('*').eq('student_id', widget.studentId);
+        final allInvoicesRes = await _supabase
+            .from('fee_invoices')
+            .select('id, total_amount, due_amount, status, month_year, remarks, fee_type, created_at')
+            .eq('student_id', widget.studentId);
         final List<Map<String, dynamic>> allInvoices = List<Map<String, dynamic>>.from(allInvoicesRes);
         final allPaymentsRes = await _supabase.from('fee_payments').select('amount_paid').eq('student_id', widget.studentId);
         
@@ -1398,6 +1445,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _handleDeleteInvoice(Map<String, dynamic> inv) async {
+    if (!_canDeleteStudents) return;
     final bool confirm = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1438,6 +1486,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
 
   Future<void> _syncDuesWithPayments() async {
+    if (!_canEditStudents) return;
     if (_isSyncing) return;
     
     try {
@@ -1445,11 +1494,13 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
       
       final String studentId = widget.studentId;
       final invoices = await _supabase.from('fee_invoices')
-          .select('*')
+          .select('id, total_amount, due_amount, status, month_year, remarks, fee_type, created_at')
           .eq('student_id', studentId)
           .order('month_year', ascending: true)
           .order('created_at', ascending: true);
-      final payments = await _supabase.from('fee_payments').select('*').eq('student_id', studentId);
+      final payments = await _supabase.from('fee_payments')
+          .select('id, amount_paid, payment_mode, description, payment_date')
+          .eq('student_id', studentId);
       
       final totalPaid = payments.fold(0.0, (p, e) => p + (e['amount_paid'] as num).toDouble());
       double remainingPayment = totalPaid;
@@ -1540,7 +1591,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
           : '${fileName}_$timestamp.pdf';
 
       String? downloadPath;
-      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
         final directory = await getDownloadsDirectory();
         if (directory != null) {
           downloadPath = p.join(directory.path, uniqueFileName);
@@ -1653,6 +1704,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _sendInvoiceWhatsApp(Map<String, dynamic> inv, Map<String, dynamic>? student) async {
+    if (!_canEditStudents) return;
     try {
       setState(() => _isLoading = true);
       
@@ -1783,6 +1835,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _deletePayment(Map<String, dynamic> payment) async {
+    if (!_canDeleteStudents) return;
     final bool confirm = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1834,28 +1887,33 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
   }
 
   Future<void> _reShareReceipt(Map<String, dynamic> p) async {
+    if (!_canEditStudents) return;
     try {
       setState(() => _isLoading = true);
       String? pdfUrl = p['pdf_url'];
       // Force regeneration for consolidated receipts so detailed breakdown applies
-      if (pdfUrl == null || p['payment_mode'] == 'Multiple') {
-        final student = await _supabase.from('students').select('*, parents(*)').eq('id', widget.studentId).single();
-        final academic = await _supabase.from('student_academic_records').select('class_name').eq('student_id', widget.studentId).maybeSingle();
-        final String className = academic?['class_name'] ?? 'General';
-        final String admissionNo = student['admission_no']?.toString() ?? 'N/A';
-        final rawParent = student['parents'];
-        final Map<String, dynamic>? parent = (rawParent is List && rawParent.isNotEmpty) 
-            ? rawParent.first 
-            : (rawParent is Map<String, dynamic> ? rawParent : null);
-        
-        if (parent == null) throw Exception('Parent details not found.');
-
-        final String receiptNo = await _getSequentialInvoiceNumber(p['id'], admissionNo);
-
-        // Fetch ALL invoices to matching metadata (fee_type, remarks) for categorized display
-        final allInvoicesRes = await _supabase.from('fee_invoices')
-            .select('*')
-            .eq('student_id', widget.studentId);
+        if (pdfUrl == null || p['payment_mode'] == 'Multiple') {
+          final student = await _supabase
+              .from('students')
+              .select('id, full_name, admission_no, parents(id, parent_name, phone_number)')
+              .eq('id', widget.studentId)
+              .single();
+          final academic = await _supabase.from('student_academic_records').select('class_name').eq('student_id', widget.studentId).maybeSingle();
+          final String className = academic?['class_name'] ?? 'General';
+          final String admissionNo = student['admission_no']?.toString() ?? 'N/A';
+          final rawParent = student['parents'];
+          final Map<String, dynamic>? parent = (rawParent is List && rawParent.isNotEmpty) 
+              ? rawParent.first 
+              : (rawParent is Map<String, dynamic> ? rawParent : null);
+          
+          if (parent == null) throw Exception('Parent details not found.');
+  
+          final String receiptNo = await _getSequentialInvoiceNumber(p['id'], admissionNo);
+  
+          // Fetch ALL invoices to matching metadata (fee_type, remarks) for categorized display
+          final allInvoicesRes = await _supabase.from('fee_invoices')
+              .select('id, total_amount, due_amount, status, month_year, remarks, fee_type, created_at')
+              .eq('student_id', widget.studentId);
         final List<Map<String, dynamic>> allInvoices = List<Map<String, dynamic>>.from(allInvoicesRes);
 
         // Identify which items were covered by this payment by parsing the description
@@ -1978,7 +2036,11 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
     try {
       setState(() => _isLoading = true);
       
-      final student = await _supabase.from('students').select('*, parents(*)').eq('id', widget.studentId).single();
+      final student = await _supabase
+          .from('students')
+          .select('id, full_name, admission_no, parents(id, parent_name, phone_number)')
+          .eq('id', widget.studentId)
+          .single();
       final academic = await _supabase.from('student_academic_records').select('class_name').eq('student_id', widget.studentId).maybeSingle();
       final String className = academic?['class_name'] ?? 'General';
       final String admissionNo = student['admission_no']?.toString() ?? 'N/A';
@@ -1994,7 +2056,7 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
       // Fetch all invoices for this student to determine the sequence and itemization
       final allInvoicesRes = await _supabase.from('fee_invoices')
-          .select('*')
+          .select('id, total_amount, due_amount, status, month_year, remarks, fee_type, created_at')
           .eq('student_id', widget.studentId);
       final List<Map<String, dynamic>> allInvoices = List<Map<String, dynamic>>.from(allInvoicesRes);
 
@@ -2077,9 +2139,14 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
     );
   }
   Future<void> _sendConsolidatedWhatsApp(List<Map<String, dynamic>> invoices, Map<String, dynamic>? student) async {
+    if (!_canEditStudents) return;
     try {
       setState(() => _isLoading = true);
-      final studentData = await _supabase.from('students').select('*, parents(*)').eq('id', widget.studentId).single();
+      final studentData = await _supabase
+          .from('students')
+          .select('id, full_name, admission_no, parents(id, parent_name, phone_number)')
+          .eq('id', widget.studentId)
+          .single();
       final Map<String, dynamic>? parent = (studentData['parents'] is List && studentData['parents'].isNotEmpty) ? studentData['parents'].first : (studentData['parents'] is Map<String, dynamic> ? studentData['parents'] : null);
       if (parent == null) throw Exception('Parent details not found.');
       final monthLabel = DateFormat('MMMM yyyy').format(DateTime.tryParse(invoices.first['month_year'] ?? '') ?? DateTime.now());
@@ -2109,9 +2176,9 @@ class _FeePaymentHistoryScreenState extends ConsumerState<FeePaymentHistoryScree
 
 class _InvoiceCard extends StatelessWidget {
   final Map<String, dynamic> invoice;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback onPdf;
-  final VoidCallback onWhatsApp;
+  final VoidCallback? onWhatsApp;
 
   const _InvoiceCard({
     required this.invoice,
@@ -2126,8 +2193,9 @@ class _InvoiceCard extends StatelessWidget {
     final String? type = invoice['fee_type'];
     final String? remarks = invoice['remarks'];
 
-    if (type == 'monthly_tuition') feeLabel = 'TUITION';
-    else if (type == 'admission') feeLabel = 'ADMISSION';
+    if (type == 'monthly_tuition') {
+      feeLabel = 'TUITION';
+    } else if (type == 'admission') feeLabel = 'ADMISSION';
     else if (type == 'annual') feeLabel = 'ANNUAL';
     else if (type == 'readmission') feeLabel = 'READMISSION';
     else if (type == 'book') feeLabel = 'BOOKS';
@@ -2205,10 +2273,14 @@ class _InvoiceCard extends StatelessWidget {
             ),
           const SizedBox(width: 6),
           _buildMiniAction(Icons.picture_as_pdf_rounded, Colors.blueAccent.withValues(alpha: 0.7), onPdf),
-          const SizedBox(width: 3),
-          _buildMiniAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.7), onWhatsApp),
-          const SizedBox(width: 3),
-          _buildMiniAction(Icons.delete_outline_rounded, Colors.redAccent.withValues(alpha: 0.5), onDelete),
+          if (onWhatsApp != null) ...[
+            const SizedBox(width: 3),
+            _buildMiniAction(Icons.send_rounded, Colors.greenAccent.withValues(alpha: 0.7), onWhatsApp!),
+          ],
+          if (onDelete != null) ...[
+            const SizedBox(width: 3),
+            _buildMiniAction(Icons.delete_outline_rounded, Colors.redAccent.withValues(alpha: 0.5), onDelete!),
+          ],
         ],
       ),
     );
@@ -2232,9 +2304,9 @@ class _InvoiceCard extends StatelessWidget {
 class _PaymentCard extends StatelessWidget {
   final Map<String, dynamic> payment;
   final String studentName;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback onPdf;
-  final VoidCallback onWhatsApp;
+  final VoidCallback? onWhatsApp;
 
   const _PaymentCard({
     required this.payment, 
@@ -2329,17 +2401,19 @@ class _PaymentCard extends StatelessWidget {
                     tooltip: 'Download Receipt',
                     onPressed: onPdf,
                   ),
-                  IconButton(
-                    icon: Icon(status == 'failed' ? Icons.refresh_rounded : Icons.send_rounded, 
-                      color: status == 'failed' ? Colors.orangeAccent : Colors.greenAccent, size: 20),
-                    tooltip: 'Send WhatsApp',
-                    onPressed: onWhatsApp,
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent.withValues(alpha: 0.5), size: 20),
-                    tooltip: 'Delete Payment',
-                    onPressed: onDelete,
-                  ),
+                  if (onWhatsApp != null)
+                    IconButton(
+                      icon: Icon(status == 'failed' ? Icons.refresh_rounded : Icons.send_rounded, 
+                        color: status == 'failed' ? Colors.orangeAccent : Colors.greenAccent, size: 20),
+                      tooltip: 'Send WhatsApp',
+                      onPressed: onWhatsApp,
+                    ),
+                  if (onDelete != null)
+                    IconButton(
+                      icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent.withValues(alpha: 0.5), size: 20),
+                      tooltip: 'Delete Payment',
+                      onPressed: onDelete,
+                    ),
                 ],
               ),
             ],

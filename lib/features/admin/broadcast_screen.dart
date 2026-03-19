@@ -1,15 +1,17 @@
+// ignore_for_file: unused_field
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/navigation/app_navigation_provider.dart';
+import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../data/services/whatsapp_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'billing_settings_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/utils/stream_resilience.dart';
+import '../../data/services/access_control_service.dart';
 
 /// Admin Broadcast Composer Screen
 /// Create broadcasts with title, message, audience, priority, and optional schedule
@@ -45,6 +47,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
   }
 
   Future<void> _cleanupOldBroadcasts() async {
+    if (!AccessControlService().currentUserCanDelete('Broadcast')) return;
     try {
       final fifteenDaysAgo = DateTime.now().subtract(const Duration(days: 15)).toIso8601String();
       
@@ -115,6 +118,8 @@ class _ComposeTabState extends State<_ComposeTab> {
   PlatformFile? _pickedFile;
   int _defaultExpiryDays = 7;
 
+  bool get _canEditBroadcast => AccessControlService().currentUserCanEdit('Broadcast');
+
   @override
   void initState() {
     super.initState();
@@ -131,6 +136,7 @@ class _ComposeTabState extends State<_ComposeTab> {
   }
 
   Future<void> _pickFile() async {
+    if (!_canEditBroadcast) return;
     try {
       // Feature: Media Header Alignment - Enforce PDF for all broadcast types
       final result = await FilePicker.platform.pickFiles(
@@ -146,6 +152,7 @@ class _ComposeTabState extends State<_ComposeTab> {
   }
 
   void _removeFile() {
+    if (!_canEditBroadcast) return;
     setState(() => _pickedFile = null);
   }
 
@@ -176,6 +183,7 @@ class _ComposeTabState extends State<_ComposeTab> {
   }
 
   Future<void> _sendBroadcast() async {
+    if (!_canEditBroadcast) return;
     if (_titleCtrl.text.isEmpty || _messageCtrl.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill title and message')));
@@ -374,7 +382,7 @@ class _ComposeTabState extends State<_ComposeTab> {
         Container(
           decoration: BoxDecoration(
             gradient: widget.cardGradient,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white12),
           ),
           child: TextField(
@@ -397,7 +405,11 @@ class _ComposeTabState extends State<_ComposeTab> {
 
         // Audience
         _buildLabel('Target Audience'),
-        _buildSegmented(['staff', 'parent_closure', 'parent_gen'], _targetType, (v) => setState(() => _targetType = v)),
+        _buildSegmented(
+          ['staff', 'parent_closure', 'parent_gen'],
+          _targetType,
+          _canEditBroadcast ? (v) => setState(() => _targetType = v) : null,
+        ),
         const SizedBox(height: 16),
 
         // Template specific fields for parents
@@ -410,7 +422,11 @@ class _ComposeTabState extends State<_ComposeTab> {
 
         // Priority
         _buildLabel('Message Priority'),
-        _buildSegmented(['normal', 'high', 'urgent'], _priority, (v) => setState(() => _priority = v)),
+        _buildSegmented(
+          ['normal', 'high', 'urgent'],
+          _priority,
+          _canEditBroadcast ? (v) => setState(() => _priority = v) : null,
+        ),
         const SizedBox(height: 24),
 
         // Attachment Section
@@ -424,9 +440,9 @@ class _ComposeTabState extends State<_ComposeTab> {
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFF2A23A),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            onPressed: _isLoading ? null : _sendBroadcast,
+            onPressed: (!_canEditBroadcast || _isLoading) ? null : _sendBroadcast,
             icon: _isLoading
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
                 : const Icon(Icons.send_rounded, color: Colors.black),
@@ -444,7 +460,7 @@ class _ComposeTabState extends State<_ComposeTab> {
     return Container(
       decoration: BoxDecoration(
         gradient: widget.cardGradient,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white12),
       ),
       child: TextField(
@@ -466,9 +482,9 @@ class _ComposeTabState extends State<_ComposeTab> {
     child: Text(text, style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12)),
   );
 
-  Widget _buildSegmented(List<String> options, String selected, Function(String) onSelect) {
+  Widget _buildSegmented(List<String> options, String selected, Function(String)? onSelect) {
     return Container(
-      decoration: BoxDecoration(gradient: widget.cardGradient, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(gradient: widget.cardGradient, borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.all(4),
       child: Row(
         children: options.map((opt) {
@@ -480,12 +496,12 @@ class _ComposeTabState extends State<_ComposeTab> {
             _ => opt[0].toUpperCase() + opt.substring(1),
           };
           return Expanded(child: GestureDetector(
-            onTap: () => onSelect(opt),
+            onTap: onSelect == null ? null : () => onSelect(opt),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFF2A23A) : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -511,7 +527,7 @@ class _ComposeTabState extends State<_ComposeTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: widget.cardGradient,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white12),
       ),
       child: Column(
@@ -521,7 +537,7 @@ class _ComposeTabState extends State<_ComposeTab> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 children: [
@@ -551,7 +567,7 @@ class _ComposeTabState extends State<_ComposeTab> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, color: Colors.redAccent, size: 20),
-                    onPressed: _removeFile,
+                    onPressed: _canEditBroadcast ? _removeFile : null,
                   ),
                 ],
               ),
@@ -561,7 +577,7 @@ class _ComposeTabState extends State<_ComposeTab> {
           SizedBox(
             width: double.infinity,
             child: TextButton.icon(
-              onPressed: _pickFile,
+              onPressed: _canEditBroadcast ? _pickFile : null,
               icon: Icon(_pickedFile == null ? Icons.add_circle_outline_rounded : Icons.edit_note_rounded, color: const Color(0xFFF2A23A)),
               label: Text(
                 _pickedFile == null ? 'Upload Attachment (PDF Only)' : 'Replace Attachment',
@@ -570,7 +586,7 @@ class _ComposeTabState extends State<_ComposeTab> {
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(20),
                   side: const BorderSide(color: Colors.white12),
                 ),
               ),
@@ -584,10 +600,11 @@ class _ComposeTabState extends State<_ComposeTab> {
 
 class _HistoryTab extends StatelessWidget {
   final LinearGradient cardGradient;
-  const _HistoryTab({super.key, required this.cardGradient});
+  const _HistoryTab({required this.cardGradient});
 
   Future<void> _deleteBroadcast(BuildContext context, String id) async {
-    final confirmed = await showDialog<bool>(
+    if (!AccessControlService().currentUserCanDelete('Broadcast')) return;
+    unawaited(showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF2A0E04),
@@ -595,22 +612,27 @@ class _HistoryTab extends StatelessWidget {
         content: Text('Are you sure you want to delete this broadcast?', style: GoogleFonts.outfit(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.redAccent))),
+          TextButton(onPressed: () {
+            Navigator.pop(ctx, true);
+            _executeDeleteBroadcast(id);
+          }, child: const Text('Delete', style: TextStyle(color: Colors.redAccent))),
         ],
       ),
-    );
+    ));
+  }
 
-    if (confirmed == true) {
-      try {
-        await Supabase.instance.client.from('broadcast_messages').delete().eq('id', id);
-      } catch (e) {
-        debugPrint('Delete error: $e');
-      }
+  Future<void> _executeDeleteBroadcast(String id) async {
+    if (!AccessControlService().currentUserCanDelete('Broadcast')) return;
+    try {
+      await Supabase.instance.client.from('broadcast_messages').delete().eq('id', id);
+    } catch (e) {
+      debugPrint('Delete error: $e');
     }
   }
 
   Future<void> _deleteAllBroadcasts(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    if (!AccessControlService().currentUserCanDelete('Broadcast')) return;
+    unawaited(showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF2A0E04),
@@ -618,23 +640,28 @@ class _HistoryTab extends StatelessWidget {
         content: Text('Are you sure you want to delete all broadcast history?', style: GoogleFonts.outfit(color: Colors.white70)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete All', style: TextStyle(color: Colors.redAccent))),
+          TextButton(onPressed: () {
+            Navigator.pop(ctx, true);
+            _executeDeleteAllBroadcasts();
+          }, child: const Text('Delete All', style: TextStyle(color: Colors.redAccent))),
         ],
       ),
-    );
+    ));
+  }
 
-    if (confirmed == true) {
-      try {
-        await Supabase.instance.client.from('broadcast_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      } catch (e) {
-        debugPrint('Delete all error: $e');
-      }
+  Future<void> _executeDeleteAllBroadcasts() async {
+    if (!AccessControlService().currentUserCanDelete('Broadcast')) return;
+    try {
+      await Supabase.instance.client.from('broadcast_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    } catch (e) {
+      debugPrint('Delete all error: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final supabase = Supabase.instance.client;
+    final canDeleteBroadcast = AccessControlService().currentUserCanDelete('Broadcast');
 
     return StreamBuilder(
       stream: supabase.from('broadcast_messages').stream(primaryKey: ['id']).order('created_at', ascending: false),
@@ -655,11 +682,12 @@ class _HistoryTab extends StatelessWidget {
                   children: [
                     Text('History', style: GoogleFonts.outfit(color: Colors.white54, fontSize: 14)),
                     const Spacer(),
-                    TextButton.icon(
-                      onPressed: () => _deleteAllBroadcasts(context),
-                      icon: const Icon(Icons.delete_sweep_rounded, size: 18, color: Colors.redAccent),
-                      label: Text('Delete All', style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 12)),
-                    ),
+                    if (canDeleteBroadcast)
+                      TextButton.icon(
+                        onPressed: () => _deleteAllBroadcasts(context),
+                        icon: const Icon(Icons.delete_sweep_rounded, size: 18, color: Colors.redAccent),
+                        label: Text('Delete All', style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 12)),
+                      ),
                   ],
                 ),
               );
@@ -682,7 +710,7 @@ class _HistoryTab extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 gradient: cardGradient,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white12),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -698,10 +726,11 @@ class _HistoryTab extends StatelessWidget {
                         style: GoogleFonts.outfit(color: priorityColor, fontSize: 10, fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () => _deleteBroadcast(context, m['id']),
-                    child: const Icon(Icons.delete_outline_rounded, color: Colors.white38, size: 20),
-                  ),
+                  if (canDeleteBroadcast)
+                    GestureDetector(
+                      onTap: () => _deleteBroadcast(context, m['id']),
+                      child: const Icon(Icons.delete_outline_rounded, color: Colors.white38, size: 20),
+                    ),
                 ]),
                 const SizedBox(height: 8),
                 Text(m['message'] ?? '', style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13)),
@@ -712,7 +741,7 @@ class _HistoryTab extends StatelessWidget {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       children: [

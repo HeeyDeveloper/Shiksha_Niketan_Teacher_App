@@ -2,6 +2,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import './audit_log_repository.dart';
 import './leave_repository.dart';
+import '../models/dto/salary_dto.dart';
+import '../../core/config/backend_config.dart';
 
 class SalaryRepository {
   final _supabase = Supabase.instance.client;
@@ -56,6 +58,11 @@ class SalaryRepository {
   }
 
   Future<void> calculateMonthlySalary(String userId, int year, int month) async {
+    if (BackendConfig.useEdgeSalary) {
+      await _calculateMonthlySalaryViaEdge(userId, year, month);
+      return;
+    }
+
     final startOfMonth = DateTime(year, month, 1);
     final endOfMonth = DateTime(year, month + 1, 0);
     final monthYearStr = startOfMonth.toIso8601String().split('T')[0];
@@ -426,6 +433,117 @@ class SalaryRepository {
 
     if (auditLogs.isNotEmpty) {
       await _supabase.from('audit_logs').insert(auditLogs);
+    }
+  }
+
+  // --- Enterprise Refactor: Decoupled Data Access Methods ---
+
+  Future<Map<String, dynamic>> fetchRawProfile(String userId) async {
+    return await _supabase.from('profiles').select().eq('id', userId).single();
+  }
+
+  Future<Map<String, dynamic>?> fetchRawResignation(String userId) async {
+    return await _supabase
+        .from('resignations')
+        .select('last_working_day, status')
+        .eq('user_id', userId)
+        .eq('status', 'approved')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+  }
+
+  Future<Map<String, dynamic>?> fetchActiveAcademicYear() async {
+    return await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
+  }
+
+  Future<List<String>> fetchHolidaysInRange({required String start, required String end}) async {
+    final calHolidays = await _supabase
+        .from('campus_calendar')
+        .select('date')
+        .eq('day_type', 'Holiday')
+        .gte('date', start)
+        .lte('date', end);
+
+    final eventHolidays = await _supabase
+        .from('campus_events')
+        .select('start_date, end_date')
+        .eq('is_holiday', true)
+        .lte('start_date', end)
+        .gte('end_date', start);
+
+    final Set<String> holidayDatesSet = {
+      ...calHolidays.map((h) => h['date'] as String),
+    };
+
+    for (var event in eventHolidays) {
+      final startDate = DateTime.parse(event['start_date'] as String);
+      final endDate = DateTime.parse(event['end_date'] as String);
+      for (var d = startDate; d.isBefore(endDate.add(const Duration(days: 1))); d = d.add(const Duration(days: 1))) {
+        final dStr = d.toIso8601String().split('T')[0];
+        if (dStr.compareTo(start) >= 0 && dStr.compareTo(end) <= 0) {
+          holidayDatesSet.add(dStr);
+        }
+      }
+    }
+    return holidayDatesSet.toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAttendanceRecords({
+    required String userId,
+    required String start,
+    required String end,
+  }) async {
+    final response = await _supabase
+        .from('attendance')
+        .select()
+        .eq('user_id', userId)
+        .gte('date', start)
+        .lte('date', end);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  Future<void> markAttendanceAsPaid(String attendanceId, String leaveType) async {
+    await _supabase.from('attendance').update({
+      'leave_type': leaveType,
+      'remarks': 'Auto-CL Applied (System)',
+    }).eq('id', attendanceId);
+  }
+
+  Future<SalaryDto?> fetchSalaryRecord(String userId, String monthYear) async {
+    final response = await _supabase.from('salaries')
+        .select()
+        .eq('user_id', userId)
+        .eq('month_year', monthYear)
+        .maybeSingle();
+    
+    if (response == null) return null;
+    return SalaryDto.fromSupabase(response);
+  }
+
+  Future<void> saveSalaryRecord(SalaryDto dto) async {
+    await _supabase.from('salaries').upsert(
+      dto.toSupabase(), 
+      onConflict: 'user_id, academic_year_id, month_year'
+    );
+  }
+
+  /// Enterprise Backend Calculation (Rule 6 + Edge)
+  Future<void> _calculateMonthlySalaryViaEdge(String userId, int year, int month) async {
+    try {
+      await _supabase.functions.invoke(
+        'enterprise-salary-gen',
+        body: {
+          'user_id': userId,
+          'month': month,
+          'year': year,
+          'force_refresh': true,
+        },
+      ).timeout(BackendConfig.functionTimeout);
+    } catch (e) {
+      // Fallback or rethrow based on policy
+      // For now, rethrow to ensure visibility of failure during rollout
+      rethrow;
     }
   }
 }

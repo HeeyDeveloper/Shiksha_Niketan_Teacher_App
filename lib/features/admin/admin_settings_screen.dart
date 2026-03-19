@@ -3,11 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/services/admin_settings_provider.dart';
 import '../../core/navigation/app_navigation_provider.dart';
-import 'hr_management_screen.dart';
-import 'hr_settings_screen.dart';
-import 'role_permissions_screen.dart';
-import 'whatsapp_message_logs_screen.dart';
-import 'hr_compensation_settings_screen.dart';
 
 class AdminSettingsScreen extends ConsumerStatefulWidget {
   const AdminSettingsScreen({super.key});
@@ -185,13 +180,12 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 18),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             onPressed: () async {
               await _saveSettings();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings saved')));
-              }
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings saved')));
             },
             child: Text(
               'Save All Settings',

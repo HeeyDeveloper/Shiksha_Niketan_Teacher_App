@@ -1,10 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ViewArguments {
-  final Map<String, dynamic> data;
-  ViewArguments(this.data);
-}
-
 class ViewArgumentsNotifier extends StateNotifier<Map<String, dynamic>> {
   ViewArgumentsNotifier() : super({});
 

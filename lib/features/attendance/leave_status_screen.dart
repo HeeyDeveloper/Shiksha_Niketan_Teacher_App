@@ -1,6 +1,9 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../data/repositories/leave_repository.dart';
 
 class LeaveStatusScreen extends StatefulWidget {
@@ -14,6 +17,21 @@ class _LeaveStatusScreenState extends State<LeaveStatusScreen> {
   final _supabase = Supabase.instance.client;
   final _leaveRepo = LeaveRepository();
   bool _isProcessing = false;
+  late final String? _userId;
+  late final Stream<List<Map<String, dynamic>>>? _myLeavesStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _userId = _supabase.auth.currentUser?.id;
+    _myLeavesStream = _userId == null
+        ? null
+        : _supabase
+            .from('leave_requests')
+            .stream(primaryKey: ['id'])
+            .eq('user_id', _userId!)
+            .asBroadcastStream();
+  }
 
   Future<void> _cancelLeave(String leaveId) async {
     final confirmed = await showDialog<bool>(
@@ -60,20 +78,16 @@ class _LeaveStatusScreenState extends State<LeaveStatusScreen> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final userId = _supabase.auth.currentUser?.id;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('My Leave Requests', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
         elevation: 0,
       ),
-      body: userId == null 
+      body: _userId == null 
           ? const Center(child: Text('User not logged in'))
           : StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase
-                  .from('leave_requests')
-                  .stream(primaryKey: ['id'])
-                  .eq('user_id', userId),
+              stream: _myLeavesStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -149,6 +163,51 @@ class _LeaveStatusScreenState extends State<LeaveStatusScreen> {
                                 Text(
                                   data['admin_remarks'],
                                   style: GoogleFonts.outfit(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white60),
+                                ),
+                              ],
+                              if (data['document_url'] != null) ...[
+                                const Divider(color: Colors.white10, height: 24),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Attachment:',
+                                      style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueAccent),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        final path = data['document_url'].toString();
+                                        String urlToLaunch = path;
+                                        if (!path.startsWith('http')) {
+                                          final signedUrl = await _leaveRepo.getSignedUrl(path);
+                                          if (signedUrl.isNotEmpty) {
+                                            urlToLaunch = signedUrl;
+                                          } else {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(content: Text('Error generating secure link.')),
+                                            );
+                                            return;
+                                          }
+                                        }
+
+                                        final uri = Uri.parse(urlToLaunch);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                        }
+                                      },
+                                      icon: const Icon(Icons.description_outlined, size: 16, color: Colors.blueAccent),
+                                      label: Text(
+                                        'VIEW PROOF',
+                                        style: GoogleFonts.outfit(color: Colors.blueAccent, fontSize: 11, fontWeight: FontWeight.bold),
+                                      ),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                        side: BorderSide(color: Colors.blueAccent.withValues(alpha: 0.2)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                               if (status == 'pending') ...[

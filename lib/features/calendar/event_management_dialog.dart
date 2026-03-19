@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -32,11 +34,16 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
   
   String? _selectedTypeId;
   String _visibilityScope = 'All Users';
-  String _eventStatus = 'Scheduled';
+  String _currentStatus = 'Scheduled';
   bool _isHoliday = false;
   bool _reminderEnabled = true;
   List<int> _reminderDays = [1, 7];
   
+  String _recurrenceType = 'none';
+  int _recurrenceInterval = 1;
+  DateTime? _recurrenceEndDate;
+  final TextEditingController _recurrenceEndDateController = TextEditingController();
+
   List<Map<String, dynamic>> _eventTypes = [];
   bool _isLoading = true;
 
@@ -64,9 +71,17 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       _selectedTypeId = widget.event!['event_type_id'];
       _visibilityScope = widget.event!['visibility_scope'] ?? 'All Users';
       _isHoliday = widget.event!['is_holiday'] ?? false;
-      _eventStatus = widget.event!['event_status'] ?? 'Scheduled';
+      _currentStatus = widget.event!['event_status'] ?? 'Scheduled';
       _reminderEnabled = widget.event!['reminder_enabled'] ?? true;
       _reminderDays = List<int>.from(widget.event!['reminder_days'] ?? [1, 7]);
+      
+      _recurrenceType = widget.event!['recurrence_type'] ?? 'none';
+      _recurrenceInterval = widget.event!['recurrence_interval'] ?? 1;
+      final recEnd = widget.event!['recurrence_end_date'] as String?;
+      if (recEnd != null) {
+        _recurrenceEndDate = DateTime.tryParse(recEnd);
+        _recurrenceEndDateController.text = DateFormat('yyyy-MM-dd').format(_recurrenceEndDate!);
+      }
     }
 
     _startDateController.text = DateFormat('yyyy-MM-dd').format(_startDate);
@@ -122,6 +137,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
     _endDateController.dispose();
     _startTimeController.dispose();
     _endTimeController.dispose();
+    _recurrenceEndDateController.dispose();
     super.dispose();
   }
 
@@ -150,27 +166,17 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
               const SizedBox(height: 12),
               _buildTypeDropdown(),
               const SizedBox(height: 12),
-              _buildTextField(_descController, 'Description', Icons.description, maxLines: 3),
-              const SizedBox(height: 12),
               _buildTextField(_locationController, 'Location', Icons.location_on),
               const SizedBox(height: 12),
+              _buildTextField(_descController, 'Description', Icons.description, maxLines: 2),
+              const SizedBox(height: 16),
+              
+              // Date and Time Row
               Row(
                 children: [
                   Expanded(child: _buildDateRangePicker()),
                   const SizedBox(width: 12),
                   Expanded(child: _buildVisibilityDropdown()),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Mark as Holiday', style: GoogleFonts.outfit(color: Colors.white70)),
-                  Switch(
-                    value: _isHoliday,
-                    activeColor: Colors.redAccent,
-                    onChanged: (v) => setState(() => _isHoliday = v),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -181,20 +187,111 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
                   Expanded(child: _buildTimePicker('End Time', _endTimeController, (t) => _endTime = t)),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              
+              // Recurrence Section
+              _buildRecurrenceSection(),
+              const SizedBox(height: 12),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Mark as Holiday', style: GoogleFonts.outfit(color: Colors.white70)),
+                  Switch(
+                    value: _isHoliday,
+                    activeThumbColor: Colors.redAccent,
+                    onChanged: (v) => setState(() => _isHoliday = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               _buildReminderSection(),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () { if (context.mounted) Navigator.pop(context); }, child: const Text('Cancel')),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF2A23A)),
           onPressed: _saveEvent,
           child: Text(widget.event == null ? 'Create' : 'Save', style: const TextStyle(color: Colors.black)),
         ),
       ],
+    );
+  }
+
+  Widget _buildRecurrenceSection() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.repeat, color: Color(0xFFF2A23A), size: 16),
+              const SizedBox(width: 8),
+              Text('RECURRENCE', style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _recurrenceType,
+            dropdownColor: const Color(0xFF3A1204),
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            items: ['none', 'daily', 'weekly', 'monthly'].map((v) => DropdownMenuItem(
+              value: v,
+              child: Text(v.toUpperCase(), style: const TextStyle(color: Colors.white)),
+            )).toList(),
+            onChanged: (v) => setState(() => _recurrenceType = v!),
+            decoration: const InputDecoration(labelText: 'Type', labelStyle: TextStyle(color: Colors.white54), isDense: true),
+          ),
+          if (_recurrenceType != 'none') ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: _recurrenceInterval.toString(),
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: const InputDecoration(labelText: 'Every (X days/weeks)', labelStyle: TextStyle(color: Colors.white54), isDense: true),
+                    onChanged: (v) => _recurrenceInterval = int.tryParse(v) ?? 1,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _recurrenceEndDateController,
+                    readOnly: true,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: const InputDecoration(labelText: 'End Date', labelStyle: TextStyle(color: Colors.white54), isDense: true),
+                    onTap: () async {
+                      final d = await showDatePicker(
+                        context: context,
+                        initialDate: _recurrenceEndDate ?? DateTime.now().add(const Duration(days: 30)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+                      );
+                      if (d != null) {
+                        setState(() {
+                          _recurrenceEndDate = d;
+                          _recurrenceEndDateController.text = DateFormat('yyyy-MM-dd').format(d);
+                        });
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -207,8 +304,8 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
         labelText: label,
         labelStyle: const TextStyle(color: Colors.white54),
         prefixIcon: Icon(icon, color: Colors.white54),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.white12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Colors.white12)),
       ),
       validator: (v) => v == null || v.isEmpty ? 'Required' : null,
     );
@@ -216,7 +313,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
 
   Widget _buildTypeDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedTypeId,
+      initialValue: _selectedTypeId,
       dropdownColor: const Color(0xFF3A1204),
       items: _eventTypes.map((t) => DropdownMenuItem(
         value: t['id'] as String,
@@ -233,14 +330,14 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
         labelText: 'Event Type',
         labelStyle: const TextStyle(color: Colors.white54),
         prefixIcon: const Icon(Icons.category, color: Colors.white54),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );
   }
 
   Widget _buildVisibilityDropdown() {
     return DropdownButtonFormField<String>(
-      value: _visibilityScope,
+      initialValue: _visibilityScope,
       dropdownColor: const Color(0xFF3A1204),
       items: ['All Users', 'Staff Only', 'Admin Only'].map((v) => DropdownMenuItem(
         value: v,
@@ -250,7 +347,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       decoration: InputDecoration(
         labelText: 'Visibility',
         labelStyle: const TextStyle(color: Colors.white54),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );
   }
@@ -267,7 +364,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       decoration: InputDecoration(
         labelText: 'Date Range',
         labelStyle: const TextStyle(color: Colors.white54),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
         suffixIcon: const Icon(Icons.date_range, color: Colors.white54, size: 20),
       ),
       onTap: () async {
@@ -311,7 +408,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: Colors.white54),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       ),
       onTap: () async {
         final t = await showTimePicker(
@@ -338,7 +435,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
             Text('Enable Reminders', style: GoogleFonts.outfit(color: Colors.white70)),
             Switch(
               value: _reminderEnabled,
-              activeColor: const Color(0xFFF2A23A),
+              activeThumbColor: const Color(0xFFF2A23A),
               onChanged: (v) => setState(() => _reminderEnabled = v),
             ),
           ],
@@ -358,8 +455,11 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
                 backgroundColor: Colors.white10,
                 onSelected: (selected) {
                   setState(() {
-                    if (selected) _reminderDays.add(d);
-                    else _reminderDays.remove(d);
+                    if (selected) {
+                      _reminderDays.add(d);
+                    } else {
+                      _reminderDays.remove(d);
+                    }
                   });
                 },
               );
@@ -368,7 +468,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
           const SizedBox(height: 16),
           _buildTextField(_notifTitleController, 'Notification Title', Icons.title),
           const SizedBox(height: 12),
-          _buildTextField(_notifMessageController, 'Reminder Message Template', Icons.message, maxLines: 3),
+          _buildTextField(_notifMessageController, 'Reminder Message Template', Icons.message, maxLines: 2),
           const SizedBox(height: 4),
           Text(
             'Variables: {event_name}, {event_date}, {location}',
@@ -389,6 +489,41 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
 
   Future<void> _saveEvent() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    final startTimeStr = '${_startTime.hour.toString().padLeft(2, '0')}:${_startTime.minute.toString().padLeft(2, '0')}';
+    final endTimeStr = '${_endTime.hour.toString().padLeft(2, '0')}:${_endTime.minute.toString().padLeft(2, '0')}';
+
+    if (!mounted) return;
+
+    // Conflict Detection
+    final conflicts = await _eventRepo.checkConflicts(
+      _startDateController.text,
+      _endDateController.text,
+      startTimeStr,
+      endTimeStr,
+      excludeId: widget.event?['id'],
+    );
+
+    if (conflicts.isNotEmpty) {
+      final override = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF3A1204),
+          title: Text('Schedule Conflict', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+          content: Text('Another event ("${conflicts.first['event_name']}") is already scheduled at this time. Do you want to override and save anyway?', 
+            style: GoogleFonts.outfit(color: Colors.white70)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orangeAccent),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Override', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+      if (override != true) return;
+    }
 
     final eventData = {
       'event_name': _nameController.text.trim(),
@@ -396,8 +531,8 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       'description': _descController.text.trim(),
       'start_date': _startDateController.text,
       'end_date': _endDateController.text,
-      'start_time': '${_startTime.hour.toString().padLeft(2, '0')}:${_startTime.minute.toString().padLeft(2, '0')}',
-      'end_time': '${_endTime.hour.toString().padLeft(2, '0')}:${_endTime.minute.toString().padLeft(2, '0')}',
+      'start_time': startTimeStr,
+      'end_time': endTimeStr,
       'location': _locationController.text.trim(),
       'visibility_scope': _visibilityScope,
       'is_holiday': _isHoliday,
@@ -405,7 +540,10 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       'reminder_days': _reminderDays,
       'notification_title_template': _notifTitleController.text.trim(),
       'reminder_message_template': _notifMessageController.text.trim(),
-      'event_status': _eventStatus,
+      'event_status': _currentStatus,
+      'recurrence_type': _recurrenceType,
+      'recurrence_interval': _recurrenceInterval,
+      'recurrence_end_date': _recurrenceEndDate != null ? DateFormat('yyyy-MM-dd').format(_recurrenceEndDate!) : null,
     };
 
     try {
@@ -414,7 +552,7 @@ class _EventManagementDialogState extends State<EventManagementDialog> {
       } else {
         await _eventRepo.updateEvent(widget.event!['id'], eventData);
       }
-      if (mounted) Navigator.pop(context, true);
+      if (context.mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));

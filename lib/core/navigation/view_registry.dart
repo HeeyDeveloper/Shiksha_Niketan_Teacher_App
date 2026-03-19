@@ -28,13 +28,9 @@ import '../../features/admin/charges_panel_screen.dart';
 import '../../features/admin/inventory/materials_list_screen.dart';
 import '../../features/admin/inventory/pending_distribution_screen.dart';
 import '../../features/admin/inventory/inventory_transactions_screen.dart';
-import '../../features/student/student_list_screen.dart';
 import '../../features/attendance/leave_application_screen.dart';
 import '../../features/admin/admin_attendance_correction_review_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
-import '../../features/admin/admin_attendance_reports_screen.dart';
-import '../../features/admin/financial_report_screen.dart';
-import '../../features/admin/admin_emergency_override_screen.dart';
 import '../../features/admin/staff_activity_history_screen.dart';
 import '../../features/admin/staff_registration_screen.dart';
 import '../../features/admin/admin_attendance_editor_screen.dart';
@@ -45,16 +41,17 @@ import '../../features/admin/inventory/inventory_dashboard_screen.dart';
 import '../../features/admin/inventory/add_edit_material_screen.dart';
 import '../../features/admin/admin_leave_management_screen.dart';
 import '../../features/attendance/attendance_screen.dart';
-import '../../features/salary/teacher_salary_slips_screen.dart';
+import '../../features/profile/staff_documents_screen.dart';
 import '../../features/profile/teacher_profile_screen.dart';
 import '../../features/profile/submit_resignation_screen.dart';
 import '../../features/admin/admin_resignation_management_screen.dart';
 import '../../features/inventory/purchase_request_form_screen.dart';
 import '../../features/inventory/my_purchase_requests_screen.dart';
 import '../../features/profile/teacher_career_hub_screen.dart';
+import '../../features/dashboard/widgets/shift_swap_screen.dart';
 
 // Teacher Views
-import '../../features/dashboard/teacher_dashboard.dart';
+import '../../features/dashboard/staff_dashboard.dart';
 import '../../features/attendance/leave_portal_screen.dart';
 import '../../features/attendance/leave_status_screen.dart';
 import '../../features/attendance/teacher_attendance_history_screen.dart';
@@ -65,11 +62,104 @@ import '../../features/profile/my_performance_screen.dart';
 import '../../features/salary/my_salary_history_screen.dart';
 
 class ViewRegistry {
+  /// Mapping of ViewId to their expected argument types for runtime validation.
+  static final Map<ViewId, Type> _viewArgumentTypes = {
+    ViewId.staffRegistration: StaffRegistrationArgs,
+    ViewId.studentProfile: StudentProfileArgs,
+  };
+
+  /// Backward compatible entry point
   static Widget getView(ViewId viewId, WidgetRef ref, String role) {
+    return getViewFromState(ViewState(viewId: viewId), ref, role);
+  }
+
+  /// New state-driven entry point
+  static Widget getViewFromState(ViewState state, WidgetRef ref, String role) {
+    final viewId = state.viewId;
+    
+    // Runtime Argument Validation (Fail-Safe)
+    if (_viewArgumentTypes.containsKey(viewId)) {
+      final expectedType = _viewArgumentTypes[viewId]!;
+      if (state.arguments != null && state.arguments.runtimeType != expectedType) {
+        debugPrint('NAV CRITICAL: Argument type mismatch for $viewId. Expected $expectedType but got ${state.arguments.runtimeType}');
+        // Fallback to Dashboard if types are broken in release, or throw in debug
+        assert(false, 'Argument type mismatch for $viewId');
+        return role == 'admin' ? const AdminDashboard() : const StaffDashboard();
+      }
+    }
+
     switch (viewId) {
       case ViewId.dashboard:
-        return role == 'admin' ? const AdminDashboard() : const TeacherDashboard(); 
+        return role == 'admin' ? const AdminDashboard() : const StaffDashboard(); 
         
+      case ViewId.staffRegistration:
+        // Use typed arguments if available, otherwise fallback to legacy provider
+        if (state.arguments != null) {
+          // This will be used as we implement typed argument classes
+          final args = state.arguments as dynamic; 
+          return StaffRegistrationScreen(
+            initialName: args.initialName,
+            initialEmail: args.initialEmail,
+            initialRole: args.initialRole,
+          );
+        }
+        final legacyArgs = ref.watch(viewArgumentsProvider)['staffRegistration'] ?? {};
+        return StaffRegistrationScreen(
+          initialName: legacyArgs['initialName'],
+          initialEmail: legacyArgs['initialEmail'],
+          initialRole: legacyArgs['initialRole'],
+        );
+
+      case ViewId.adminAttendanceEditor:
+        if (state.arguments != null) {
+          final args = state.arguments as dynamic;
+          return AdminAttendanceEditorScreen(
+            userId: args.userId,
+            userName: args.userName,
+          );
+        }
+        final legacyArgs = ref.watch(viewArgumentsProvider)['adminAttendanceEditor'] ?? {};
+        return AdminAttendanceEditorScreen(
+          userId: legacyArgs['userId'] ?? '',
+          userName: legacyArgs['userName'] ?? 'Staff Member',
+        );
+
+      case ViewId.studentProfile:
+        if (state.arguments != null) {
+          final args = state.arguments as dynamic;
+          return StudentProfileScreen(
+            studentId: args.studentId,
+            studentName: args.studentName,
+          );
+        }
+        final legacyArgs = ref.watch(viewArgumentsProvider)['studentProfile'] ?? {};
+        return StudentProfileScreen(
+          studentId: legacyArgs['studentId'] ?? '',
+          studentName: legacyArgs['studentName'] ?? 'Student',
+        );
+
+      case ViewId.feeHistory:
+        if (state.arguments != null) {
+          final args = state.arguments as dynamic;
+          return FeePaymentHistoryScreen(
+            studentId: args.studentId,
+            studentName: args.studentName,
+          );
+        }
+        final legacyArgs = ref.watch(viewArgumentsProvider)['feeHistory'] ?? {};
+        return FeePaymentHistoryScreen(
+          studentId: legacyArgs['studentId'] ?? '',
+          studentName: legacyArgs['studentName'] ?? 'Student',
+        );
+
+      case ViewId.addEditMaterial:
+        if (state.arguments != null) {
+          final args = state.arguments as dynamic;
+          return AddEditMaterialScreen(material: args.material);
+        }
+        final legacyArgs = ref.watch(viewArgumentsProvider)['addEditMaterial'] ?? {};
+        return AddEditMaterialScreen(material: legacyArgs['material']);
+
       case ViewId.attendanceIntelligence:
         return const AttendanceIntelligenceCenterScreen();
       case ViewId.staffIntel:
@@ -121,7 +211,7 @@ class ViewRegistry {
       case ViewId.markPresence:
         return const AttendanceScreen();
       case ViewId.myDocuments:
-        return const TeacherSalarySlipsScreen();
+        return const StaffDocumentsScreen();
       case ViewId.leavePortal:
         return const LeavePortalScreen();
       case ViewId.leaveHistory:
@@ -140,40 +230,10 @@ class ViewRegistry {
         return const MySalaryHistoryScreen();
       case ViewId.personalInfo:
         return const TeacherProfileScreen();
-      case ViewId.staffRegistration:
-        final args = ref.watch(viewArgumentsProvider)['staffRegistration'] ?? {};
-        return StaffRegistrationScreen(
-          initialName: args['initialName'],
-          initialEmail: args['initialEmail'],
-          initialRole: args['initialRole'],
-        );
-      case ViewId.adminAttendanceEditor:
-        final args = ref.watch(viewArgumentsProvider)['adminAttendanceEditor'] ?? {};
-        return AdminAttendanceEditorScreen(
-          userId: args['userId'] ?? '',
-          userName: args['userName'] ?? 'Staff Member',
-        );
-      case ViewId.studentProfile:
-        final args = ref.watch(viewArgumentsProvider)['studentProfile'] ?? {};
-        return StudentProfileScreen(
-          studentId: args['studentId'] ?? '',
-          studentName: args['studentName'] ?? 'Student',
-        );
-      case ViewId.feeHistory:
-        final args = ref.watch(viewArgumentsProvider)['feeHistory'] ?? {};
-        return FeePaymentHistoryScreen(
-          studentId: args['studentId'] ?? '',
-          studentName: args['studentName'] ?? 'Student',
-        );
       case ViewId.studentPromotion:
         return const StudentPromotionScreen();
       case ViewId.inventoryDashboard:
         return const InventoryDashboardScreen(showAppBar: false);
-      case ViewId.addEditMaterial:
-        final args = ref.watch(viewArgumentsProvider)['addEditMaterial'] ?? {};
-        return AddEditMaterialScreen(
-          material: args['material'],
-        );
       case ViewId.leaveApplication:
         return const LeaveApplicationScreen();
       case ViewId.adminLeaveManagement:
@@ -196,6 +256,8 @@ class ViewRegistry {
         return const MyPurchaseRequestsScreen();
       case ViewId.careerHub:
         return const TeacherCareerHubScreen();
+      case ViewId.shiftSwap:
+        return ShiftSwapScreen(isAdmin: role == 'admin');
     }
   }
 }

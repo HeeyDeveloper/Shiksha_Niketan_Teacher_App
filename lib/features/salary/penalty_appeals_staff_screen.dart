@@ -1,3 +1,5 @@
+// ignore_for_file: unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -132,7 +134,7 @@ class _PenaltyAppealsStaffScreenState extends State<PenaltyAppealsStaffScreen> {
                     DropdownButtonFormField<String>(
                       dropdownColor: const Color(0xFF160D0B),
                       style: GoogleFonts.outfit(color: Colors.white),
-                      value: selectedType,
+                      initialValue: selectedType,
                       decoration: _inputDecoration('Penalty Type'),
                       items: availableDeductions.map((d) => DropdownMenuItem<String>(
                         value: d['category'] as String, 

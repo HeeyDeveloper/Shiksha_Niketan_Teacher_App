@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names, unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,6 +10,9 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart';
 import 'package:csv/csv.dart';
 import '../../data/services/export_service.dart';
+import '../../core/utils/responsive_util.dart';
+
+enum _ExportScope { selectedStaff, allStaff }
 
 class AttendancePerformanceReport extends StatefulWidget {
   final bool showAppBar;
@@ -28,6 +33,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
   List<FlSpot> _trendSpots = [];
   List<Map<String, dynamic>> _attendanceRecords = [];
   bool _isLoading = false;
+  _ExportScope _exportScope = _ExportScope.selectedStaff;
 
   @override
   void initState() {
@@ -74,63 +80,160 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
           .gte('date', startSearch.toIso8601String().split('T')[0])
           .lte('date', endSearch.toIso8601String().split('T')[0])
           .order('date', ascending: false);
-
-      double present = 0;
-      double late = 0;
-      double halfDay = 0;
-      double absent = 0;
-      double approvedPaid = 0;
-
-      for (var a in attendance) {
-        final status = a['status'];
-        final lType = a['leave_type'];
-        final isPaid = lType != null && _paidLeaves[lType] == 'paid';
-
-        if (status == 'present') {
-          present++;
-        } else if (status == 'late') { 
-          present++; 
-          late++; 
-        } else if (status == 'half_day') {
-          halfDay++;
-        } else if (status == 'absent') {
-          if (isPaid) {
-            present++;
-            approvedPaid++;
-          } else {
-            absent++;
-          }
-        }
-      }
-
-      final totalPossible = attendance.length.toDouble();
-      final score = totalPossible > 0 ? ((present + (halfDay * 0.5)) / totalPossible) * 100 : 0.0;
-
-      // Calculate Trend (last 6 months)
-      List<FlSpot> spots = [];
-      for (int i = 5; i >= 0; i--) {
-        final monthDate = DateTime(now.year, now.month - i, 1);
-        final monthStr = DateFormat('yyyy-MM').format(monthDate);
-        final count = attendance.where((a) => (a['date'] as String).startsWith(monthStr) && a['status'] == 'absent').length;
-        spots.add(FlSpot((5 - i).toDouble(), count.toDouble()));
-      }
+      final records = List<Map<String, dynamic>>.from(attendance);
+      final metrics = _buildMetrics(records);
+      final spots = _buildTrendSpots(records, now);
 
       setState(() {
-        _metrics = {
-          'percentage': score,
-          'late': late,
-          'leave': halfDay,
-          'absent': absent,
-          'approved_paid': approvedPaid,
-        };
+        _metrics = metrics;
         _trendSpots = spots;
-        _attendanceRecords = List<Map<String, dynamic>>.from(attendance);
+        _attendanceRecords = records;
       });
     } catch (e) {
       debugPrint('Error calculating metrics: $e');
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  Map<String, double> _buildMetrics(List<Map<String, dynamic>> attendance) {
+    double present = 0;
+    double late = 0;
+    double halfDay = 0;
+    double absent = 0;
+    double approvedPaid = 0;
+
+    for (final a in attendance) {
+      final status = a['status'];
+      final leaveType = a['leave_type'];
+      final isPaid = leaveType != null && _paidLeaves[leaveType] == 'paid';
+
+      if (status == 'present') {
+        present++;
+      } else if (status == 'late') {
+        present++;
+        late++;
+      } else if (status == 'half_day') {
+        halfDay++;
+      } else if (status == 'absent') {
+        if (isPaid) {
+          present++;
+          approvedPaid++;
+        } else {
+          absent++;
+        }
+      }
+    }
+
+    final totalPossible = attendance.length.toDouble();
+    final score = totalPossible > 0 ? ((present + (halfDay * 0.5)) / totalPossible) * 100 : 0.0;
+
+    return {
+      'percentage': score,
+      'late': late,
+      'leave': halfDay,
+      'absent': absent,
+      'approved_paid': approvedPaid,
+    };
+  }
+
+  List<FlSpot> _buildTrendSpots(List<Map<String, dynamic>> attendance, DateTime referenceDate) {
+    final spots = <FlSpot>[];
+    for (int i = 5; i >= 0; i--) {
+      final monthDate = DateTime(referenceDate.year, referenceDate.month - i, 1);
+      final monthStr = DateFormat('yyyy-MM').format(monthDate);
+      final count = attendance.where((a) => (a['date'] as String).startsWith(monthStr) && a['status'] == 'absent').length;
+      spots.add(FlSpot((5 - i).toDouble(), count.toDouble()));
+    }
+    return spots;
+  }
+
+  String _behaviorLabel(double score) => score > 85 ? 'Excellent' : 'Average';
+
+  String _reportPeriodLabel() {
+    if (_dateRange == null) return 'All Time';
+    return '${DateFormat('yyyy-MM-dd').format(_dateRange!.start)} to ${DateFormat('yyyy-MM-dd').format(_dateRange!.end)}';
+  }
+
+  String _formatExportTime(dynamic value) {
+    if (value == null) return '-';
+    try {
+      return DateFormat('HH:mm').format(DateTime.parse(value.toString()).toLocal());
+    } catch (_) {
+      return value.toString();
+    }
+  }
+
+  String _formatExportHours(dynamic value) {
+    if (value == null) return '0.0';
+    if (value is num) return value.toStringAsFixed(1);
+    return value.toString();
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAttendanceForUsers(List<String> userIds) async {
+    if (userIds.isEmpty) return const [];
+
+    final now = DateTime.now();
+    final startSearch = _dateRange?.start ?? DateTime(now.year, 1, 1);
+    final endSearch = _dateRange?.end ?? now;
+
+    final data = await _supabase
+        .from('attendance')
+        .select('user_id, date, status, check_in, check_out, worked_hours, leave_type, remarks')
+        .inFilter('user_id', userIds)
+        .gte('date', startSearch.toIso8601String().split('T')[0])
+        .lte('date', endSearch.toIso8601String().split('T')[0])
+        .order('date', ascending: false);
+
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  Future<Map<String, dynamic>> _buildAllStaffExportData() async {
+    final teachers = _teachers.isNotEmpty
+        ? List<Map<String, dynamic>>.from(_teachers)
+        : List<Map<String, dynamic>>.from(
+            await _supabase.from('profiles').select('id, full_name, employee_id').neq('role', 'admin').order('full_name'),
+          );
+
+    final teacherIds = teachers.map((t) => t['id'] as String).toList();
+    final attendance = await _fetchAttendanceForUsers(teacherIds);
+    final recordsByUser = <String, List<Map<String, dynamic>>>{};
+    for (final record in attendance) {
+      final userId = record['user_id']?.toString();
+      if (userId == null || userId.isEmpty) continue;
+      recordsByUser.putIfAbsent(userId, () => []).add(record);
+    }
+
+    final summaryRows = <Map<String, dynamic>>[];
+    for (final teacher in teachers) {
+      final teacherId = teacher['id']?.toString() ?? '';
+      final List<Map<String, dynamic>> records =
+          recordsByUser[teacherId] ?? const <Map<String, dynamic>>[];
+      final metrics = _buildMetrics(records);
+      summaryRows.add({
+        'full_name': teacher['full_name'] ?? '-',
+        'employee_id': teacher['employee_id'] ?? '-',
+        'metrics': metrics,
+      });
+    }
+
+    final teacherById = <String, Map<String, dynamic>>{
+      for (final teacher in teachers) (teacher['id'] as String): teacher,
+    };
+    final detailedRows = attendance.map((record) {
+      final teacher = teacherById[record['user_id']] ?? const {};
+      return {
+        'full_name': teacher['full_name'] ?? '-',
+        'employee_id': teacher['employee_id'] ?? '-',
+        ...record,
+      };
+    }).toList();
+
+    return {
+      'teachers': teachers,
+      'summaryRows': summaryRows,
+      'detailedRows': detailedRows,
+    };
   }
 
   Future<void> _exportToCSV() async {
@@ -149,7 +252,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
       ['Half Days', _metrics['leave']!.toInt()],
       ['Total Absences (Unpaid)', _metrics['absent']!.toInt()],
       ['Approved Leaves (Paid)', _metrics['approved_paid']!.toInt()],
-      ['Behavior Assessment', _metrics['percentage']! > 85 ? 'Excellent' : 'Average'],
+      ['Behavior Assessment', _behaviorLabel(_metrics['percentage']!)],
       ['Absenteeism Trend (Last 6 Months)', _trendSpots.reversed.map((s) => s.y.toInt()).join(' -> ')],
       [],
       ['DETAILED ATTENDANCE LOG'],
@@ -157,19 +260,12 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
     ];
 
     for (var record in _attendanceRecords) {
-      final checkIn = record['check_in'] != null 
-          ? DateFormat('HH:mm').format(DateTime.parse(record['check_in']).toLocal()) 
-          : '-';
-      final checkOut = record['check_out'] != null 
-          ? DateFormat('HH:mm').format(DateTime.parse(record['check_out']).toLocal()) 
-          : '-';
-      
       rows.add([
         record['date'],
         (record['status'] as String).toUpperCase(),
-        checkIn,
-        checkOut,
-        record['worked_hours']?.toStringAsFixed(1) ?? '0.0',
+        _formatExportTime(record['check_in']),
+        _formatExportTime(record['check_out']),
+        _formatExportHours(record['worked_hours']),
         record['remarks'] ?? '-',
       ]);
     }
@@ -213,7 +309,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
                   children: [
                     pw.Text('Staff Member: ${teacher['full_name']}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                     pw.Text('Employee ID: ${teacher['employee_id']}'),
-                    pw.Text('Period: ${_dateRange == null ? 'All Time' : '${DateFormat('yyyy-MM-dd').format(_dateRange!.start)} - ${DateFormat('yyyy-MM-dd').format(_dateRange!.end)}'}'),
+                    pw.Text('Period: ${_reportPeriodLabel()}'),
                   ],
                 ),
                 pw.Column(
@@ -234,7 +330,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
                 _pdfMetricItem('Late Entries', _metrics['late']!.toInt().toString()),
                 _pdfMetricItem('Half Days', _metrics['leave']!.toInt().toString()),
                 _pdfMetricItem('Total Absences', _metrics['absent']!.toInt().toString()),
-                _pdfMetricItem('Behavior', _metrics['percentage']! > 85 ? 'Excellent' : 'Average'),
+                _pdfMetricItem('Behavior', _behaviorLabel(_metrics['percentage']!)),
               ],
             ),
             pw.SizedBox(height: 30),
@@ -253,18 +349,12 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
               data: <List<String>>[
                 <String>['Date', 'Status', 'In Time', 'Out Time', 'Hrs'],
                 ..._attendanceRecords.map((r) {
-                  final checkIn = r['check_in'] != null 
-                      ? DateFormat('HH:mm').format(DateTime.parse(r['check_in']).toLocal()) 
-                      : '-';
-                  final checkOut = r['check_out'] != null 
-                      ? DateFormat('HH:mm').format(DateTime.parse(r['check_out']).toLocal()) 
-                      : '-';
                   return [
                     r['date'],
                     (r['status'] as String).toUpperCase(),
-                    checkIn,
-                    checkOut,
-                    r['worked_hours']?.toStringAsFixed(1) ?? '0.0',
+                    _formatExportTime(r['check_in']),
+                    _formatExportTime(r['check_out']),
+                    _formatExportHours(r['worked_hours']),
                   ];
                 }),
               ],
@@ -282,6 +372,148 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
     final pdfBytes = await pdf.save();
     await ExportService().downloadFile(
       filename: "Attendance_Report_${teacher['employee_id']}_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf",
+      bytes: pdfBytes,
+      extension: 'pdf',
+    );
+  }
+
+  Future<void> _exportAllToCSV() async {
+    final payload = await _buildAllStaffExportData();
+    final summaryRows = List<Map<String, dynamic>>.from(payload['summaryRows'] as List);
+    final detailedRows = List<Map<String, dynamic>>.from(payload['detailedRows'] as List);
+
+    final rows = <List<dynamic>>[
+      ['Attendance Performance Report - Shiksha Niketan'],
+      ['Scope', 'All Staff', 'Report Period', _reportPeriodLabel()],
+      ['Generated On', DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now())],
+      [],
+      ['STAFF SUMMARY'],
+      ['Staff Member', 'Employee ID', 'Attendance %', 'Late Entries', 'Half Days', 'Approved Leaves (Paid)', 'Absences', 'Behavior'],
+    ];
+
+    for (final row in summaryRows) {
+      final metrics = Map<String, double>.from(row['metrics'] as Map);
+      rows.add([
+        row['full_name'],
+        row['employee_id'],
+        '${metrics['percentage']!.toStringAsFixed(1)}%',
+        metrics['late']!.toInt(),
+        metrics['leave']!.toInt(),
+        metrics['approved_paid']!.toInt(),
+        metrics['absent']!.toInt(),
+        _behaviorLabel(metrics['percentage']!),
+      ]);
+    }
+
+    rows.addAll([
+      [],
+      ['DETAILED ATTENDANCE LOG'],
+      ['Staff Member', 'Employee ID', 'Date', 'Status', 'In Time', 'Out Time', 'Hrs', 'Remarks'],
+    ]);
+
+    for (final row in detailedRows) {
+      rows.add([
+        row['full_name'],
+        row['employee_id'],
+        row['date'],
+        (row['status'] as String?)?.toUpperCase() ?? '-',
+        _formatExportTime(row['check_in']),
+        _formatExportTime(row['check_out']),
+        _formatExportHours(row['worked_hours']),
+        row['remarks'] ?? '-',
+      ]);
+    }
+
+    final csvData = const ListToCsvConverter().convert(rows);
+    await ExportService().downloadFile(
+      filename: 'Attendance_Report_All_Staff_${DateFormat('yyyyMMdd').format(DateTime.now())}.csv',
+      bytes: Uint8List.fromList(csvData.codeUnits),
+      extension: 'csv',
+    );
+  }
+
+  Future<void> _exportAllToPDF() async {
+    final payload = await _buildAllStaffExportData();
+    final summaryRows = List<Map<String, dynamic>>.from(payload['summaryRows'] as List);
+    final detailedRows = List<Map<String, dynamic>>.from(payload['detailedRows'] as List);
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(24),
+        build: (pw.Context context) {
+          return [
+            pw.Header(
+              level: 0,
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('Attendance Performance Report - All Staff',
+                      style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                  pw.Text('Shiksha Niketan', style: pw.TextStyle(fontSize: 13, color: PdfColors.grey700)),
+                ],
+              ),
+            ),
+            pw.Text('Period: ${_reportPeriodLabel()}'),
+            pw.Text('Generated On: ${DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now())}'),
+            pw.SizedBox(height: 18),
+            pw.Text('STAFF SUMMARY', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
+            pw.Divider(),
+            pw.TableHelper.fromTextArray(
+              context: context,
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.brown),
+              cellAlignment: pw.Alignment.centerLeft,
+              headerAlignment: pw.Alignment.centerLeft,
+              data: <List<String>>[
+                <String>['Staff Member', 'Employee ID', 'Attendance %', 'Late', 'Half Days', 'Approved Paid', 'Absences', 'Behavior'],
+                ...summaryRows.map((row) {
+                  final metrics = Map<String, double>.from(row['metrics'] as Map);
+                  return [
+                    row['full_name']?.toString() ?? '-',
+                    row['employee_id']?.toString() ?? '-',
+                    '${metrics['percentage']!.toStringAsFixed(1)}%',
+                    metrics['late']!.toInt().toString(),
+                    metrics['leave']!.toInt().toString(),
+                    metrics['approved_paid']!.toInt().toString(),
+                    metrics['absent']!.toInt().toString(),
+                    _behaviorLabel(metrics['percentage']!),
+                  ];
+                }),
+              ],
+            ),
+            pw.SizedBox(height: 20),
+            pw.Text('DETAILED ATTENDANCE LOG', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
+            pw.Divider(),
+            pw.TableHelper.fromTextArray(
+              context: context,
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.brown),
+              cellAlignment: pw.Alignment.centerLeft,
+              headerAlignment: pw.Alignment.centerLeft,
+              data: <List<String>>[
+                <String>['Staff Member', 'Employee ID', 'Date', 'Status', 'In Time', 'Out Time', 'Hrs', 'Remarks'],
+                ...detailedRows.map((row) => [
+                      row['full_name']?.toString() ?? '-',
+                      row['employee_id']?.toString() ?? '-',
+                      row['date']?.toString() ?? '-',
+                      (row['status'] as String?)?.toUpperCase() ?? '-',
+                      _formatExportTime(row['check_in']),
+                      _formatExportTime(row['check_out']),
+                      _formatExportHours(row['worked_hours']),
+                      row['remarks']?.toString() ?? '-',
+                    ]),
+              ],
+            ),
+          ];
+        },
+      ),
+    );
+
+    final pdfBytes = await pdf.save();
+    await ExportService().downloadFile(
+      filename: 'Attendance_Report_All_Staff_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf',
       bytes: pdfBytes,
       extension: 'pdf',
     );
@@ -308,7 +540,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
           child: _isLoading 
             ? const Center(child: CircularProgressIndicator())
             : _selectedTeacherId == null 
-              ? _buildEmptyState() 
+              ? _buildEmptyState(primaryColor) 
               : _buildReport(primaryColor),
         ),
       ],
@@ -346,14 +578,14 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
               filled: true,
               fillColor: Colors.black.withValues(alpha: 0.3),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+              child: OutlinedButton.icon(
                   onPressed: () async {
                     final picked = await showDateRangePicker(context: context, firstDate: DateTime(2023), lastDate: DateTime.now());
                     if (picked != null) {
@@ -363,7 +595,7 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
                   },
                   icon: const Icon(Icons.date_range_rounded, size: 18),
                   label: Text(_dateRange == null ? 'Set Date Range' : '${DateFormat('MMM dd').format(_dateRange!.start)} - ${DateFormat('MMM dd').format(_dateRange!.end)}'),
-                  style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
                 ),
               ),
             ],
@@ -373,14 +605,30 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
+  Widget _buildEmptyState(Color primaryColor) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.assessment_outlined, size: 64, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          Text('Select a staff member to view deep insights', style: GoogleFonts.outfit(color: Colors.grey)),
+          SizedBox(
+            height: 260,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.assessment_outlined, size: 64, color: Colors.grey.shade300),
+                  const SizedBox(height: 16),
+                  Text('Select a staff member to view deep insights', style: GoogleFonts.outfit(color: Colors.grey)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You can still export an all-staff report from below.',
+                    style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _buildExportSection(primaryColor),
         ],
       ),
     );
@@ -398,9 +646,80 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
           const SizedBox(height: 24),
           _buildDetailsGrid(),
           const SizedBox(height: 32),
-          _buildExportButtons(primaryColor),
+          _buildExportSection(primaryColor),
         ],
       ),
+    );
+  }
+
+  Widget _buildExportSection(Color primaryColor) {
+    final canExportSelected = _selectedTeacherId != null && _attendanceRecords.isNotEmpty;
+    final canExportAll = _teachers.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Export Scope',
+          style: GoogleFonts.outfit(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            ChoiceChip(
+              label: Text('Selected Staff', style: GoogleFonts.outfit()),
+              selected: _exportScope == _ExportScope.selectedStaff,
+              onSelected: (_) => setState(() => _exportScope = _ExportScope.selectedStaff),
+              selectedColor: primaryColor.withValues(alpha: 0.2),
+              labelStyle: GoogleFonts.outfit(
+                color: _exportScope == _ExportScope.selectedStaff ? primaryColor : Colors.white70,
+                fontWeight: FontWeight.w600,
+              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.04),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            ChoiceChip(
+              label: Text('All Staff', style: GoogleFonts.outfit()),
+              selected: _exportScope == _ExportScope.allStaff,
+              onSelected: (_) => setState(() => _exportScope = _ExportScope.allStaff),
+              selectedColor: primaryColor.withValues(alpha: 0.2),
+              labelStyle: GoogleFonts.outfit(
+                color: _exportScope == _ExportScope.allStaff ? primaryColor : Colors.white70,
+                fontWeight: FontWeight.w600,
+              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.04),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (_exportScope == _ExportScope.selectedStaff && !canExportSelected)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Select a staff member with attendance data to use selected-staff export.',
+              style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12),
+            ),
+          ),
+        if (_exportScope == _ExportScope.allStaff && !canExportAll)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'No staff records are available to export yet.',
+              style: GoogleFonts.outfit(color: Colors.white54, fontSize: 12),
+            ),
+          ),
+        _buildExportButtons(
+          canExportSelected: canExportSelected,
+          canExportAll: canExportAll,
+        ),
+      ],
     );
   }
 
@@ -463,63 +782,118 @@ class _AttendancePerformanceReportState extends State<AttendancePerformanceRepor
   }
 
   Widget _buildDetailsGrid() {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isDesktop = screenWidth > 600;
-    
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: isDesktop ? 4 : 2, // 4 items in a row on desktop
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: isDesktop ? 1.5 : 2.0, // Make boxes shorter
-      children: [
-        _DetailItem('Late Entries', '${_metrics['late']!.toInt()}', Colors.orange),
-        _DetailItem('Half Days', '${_metrics['leave']!.toInt()}', Colors.blue),
-        _DetailItem('Approve CL/Paid', '${_metrics['approved_paid']!.toInt()}', Colors.teal),
-        _DetailItem('Total Absences', '${_metrics['absent']!.toInt()}', Colors.red),
-        _DetailItem('Behavior', _metrics['percentage']! > 85 ? 'Excellent' : 'Average', Colors.green),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = ResponsiveUtil.adaptiveGridCount(
+          constraints.maxWidth,
+          minTileWidth: 220,
+          minCount: 1,
+          maxCount: 5,
+        );
+        final childAspectRatio = ResponsiveUtil.adaptiveCardAspectRatio(
+          constraints.maxWidth,
+          crossAxisCount: crossAxisCount,
+          minHeight: crossAxisCount == 1 ? 90 : 100,
+          maxRatio: 3.4,
+        );
+
+        return GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: crossAxisCount,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
+          childAspectRatio: childAspectRatio,
+          children: [
+            _DetailItem('Late Entries', '${_metrics['late']!.toInt()}', Colors.orange),
+            _DetailItem('Half Days', '${_metrics['leave']!.toInt()}', Colors.blue),
+            _DetailItem('Approve CL/Paid', '${_metrics['approved_paid']!.toInt()}', Colors.teal),
+            _DetailItem('Total Absences', '${_metrics['absent']!.toInt()}', Colors.red),
+            _DetailItem('Behavior', _metrics['percentage']! > 85 ? 'Excellent' : 'Average', Colors.green),
+          ],
+        );
+      },
     );
   }
 
   Widget _DetailItem(String label, String value, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.1)),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(label, style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 4),
-          Text(value, style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(
+                fontSize: 14,
+                color: Colors.grey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: GoogleFonts.outfit(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildExportButtons(Color primaryColor) {
+  Widget _buildExportButtons({
+    required bool canExportSelected,
+    required bool canExportAll,
+  }) {
+    final exportingSelected = _exportScope == _ExportScope.selectedStaff;
+    final enableExport = exportingSelected ? canExportSelected : canExportAll;
+
     return Row(
       children: [
         Expanded(
           child: ElevatedButton.icon(
-            onPressed: _exportToPDF,
+            onPressed: enableExport
+                ? () => exportingSelected ? _exportToPDF() : _exportAllToPDF()
+                : null,
             icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
-            label: const Text('Export PDF', style: TextStyle(color: Colors.white)),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            label: Text(
+              exportingSelected ? 'Export PDF' : 'Export All PDF',
+              style: const TextStyle(color: Colors.white),
+            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: ElevatedButton.icon(
-            onPressed: _exportToCSV,
+            onPressed: enableExport
+                ? () => exportingSelected ? _exportToCSV() : _exportAllToCSV()
+                : null,
             icon: const Icon(Icons.table_view_rounded, color: Colors.white),
-            label: const Text('Export Excel', style: TextStyle(color: Colors.white)),
+            label: Text(
+              exportingSelected ? 'Export Excel' : 'Export All Excel',
+              style: const TextStyle(color: Colors.white),
+            ),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
           ),
         ),

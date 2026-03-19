@@ -1,8 +1,11 @@
+// ignore_for_file: use_build_context_synchronously, unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/school_constants.dart';
 import '../../data/repositories/audit_log_repository.dart';
+import '../../data/services/access_control_service.dart';
 import 'fee_structure_templates_screen.dart';
 
 class ChargesPanelScreen extends StatefulWidget {
@@ -15,6 +18,7 @@ class ChargesPanelScreen extends StatefulWidget {
 
 class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTickerProviderStateMixin {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   late TabController _tabController;
 
   // Class Fee Controllers
@@ -34,6 +38,9 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   final _itemPriceController = TextEditingController();
 
   final List<String> _classes = List.from(SchoolConstants.defaultClasses);
+
+  bool get _canEditAssetCharges => _access.currentUserCanEdit('Asset & Charges');
+  bool get _canDeleteAssetCharges => _access.currentUserCanDelete('Asset & Charges');
 
   @override
   void initState() {
@@ -69,6 +76,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   Future<void> _updateClassFee() async {
+    if (!_canEditAssetCharges) return;
     try {
       final activeYear = await _supabase.from('academic_years').select('id').eq('is_active', true).single();
       final ayId = activeYear['id'];
@@ -125,6 +133,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   Future<void> _addTransportLocation() async {
+    if (!_canEditAssetCharges) return;
     if (_locNameController.text.isEmpty) return;
     try {
       final res = await _supabase.from('transport_locations').insert({
@@ -152,6 +161,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
     String? logLabel,
     Map<String, dynamic>? softDeleteMap,
   }) async {
+    if (!_canDeleteAssetCharges) return;
     bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -362,12 +372,13 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                       Text('Extra Charges', style: GoogleFonts.outfit(
                         fontSize: 13, fontWeight: FontWeight.w700, color: primaryColor,
                       )),
-                      TextButton.icon(
-                        style: TextButton.styleFrom(foregroundColor: primaryColor),
-                        icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                        label: Text('Add Charge', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
-                        onPressed: _showAddClassFeeExtraDialog,
-                      ),
+                      if (_canEditAssetCharges)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: primaryColor),
+                          icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                          label: Text('Add Charge', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
+                          onPressed: _showAddClassFeeExtraDialog,
+                        ),
                     ],
                   ),
                 ),
@@ -421,6 +432,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _editClassFeeFromCard(Map<String, dynamic> config) {
+    if (!_canEditAssetCharges) return;
     setState(() {
       _selectedClass = config['class_name'];
       _tuitionController.text = (config['monthly_tuition'] ?? 0).toString();
@@ -490,6 +502,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _editTransportLocation(Map<String, dynamic> loc) {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController(text: loc['location_name']);
     final feeCtrl = TextEditingController(text: loc['monthly_fee'].toString());
     showDialog(
@@ -535,17 +548,18 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
               Text('Global Items', style: GoogleFonts.outfit(
                 fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white,
               )),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              if (_canEditAssetCharges)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: Text('Add Item', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+                  onPressed: () => _showAddGlobalItemDialog(primaryColor),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text('Add Item', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                onPressed: () => _showAddGlobalItemDialog(primaryColor),
-              ),
             ],
           ),
         ),
@@ -590,6 +604,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _editGlobalItem(Map<String, dynamic> item) {
+    if (!_canEditAssetCharges) return;
     _itemPriceController.text = item['price'].toString();
     showDialog(
       context: context,
@@ -619,6 +634,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   // ─── ADD GLOBAL ITEM ───────────────────────────────────────────────────────
 
   Future<void> _showAddGlobalItemDialog(Color primaryColor) async {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     bool autoAssign = false;
@@ -713,6 +729,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   // ─── ADD / EDIT CLASS FEE EXTRAS ──────────────────────────────────────────
 
   Future<void> _showAddClassFeeExtraDialog() async {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
     String chargeType = 'one_time';
@@ -777,6 +794,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   Future<void> _showEditClassFeeExtraDialog(Map<String, dynamic> extra) async {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController(text: extra['charge_name']);
     final amountCtrl = TextEditingController(text: extra['amount'].toString());
     String chargeType = extra['charge_type'] ?? 'one_time';
@@ -904,23 +922,25 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.add_circle_outline, color: Colors.greenAccent, size: 22),
-                  tooltip: 'Add item',
-                  onPressed: () => _showAddItemDialog(cat),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                  tooltip: 'Delete category',
-                    onPressed: () => _confirmAndDelete(
-                      title: 'Category: ${cat['name']}',
-                      content: 'Are you sure you want to delete this category? (It will be marked as inactive)',
-                      table: 'fee_categories',
-                      id: cat['id'],
-                      logLabel: 'Fee Category',
-                      softDeleteMap: {'status': 'inactive'},
-                    ),
+                if (_canEditAssetCharges)
+                  IconButton(
+                    icon: const Icon(Icons.add_circle_outline, color: Colors.greenAccent, size: 22),
+                    tooltip: 'Add item',
+                    onPressed: () => _showAddItemDialog(cat),
                   ),
+                if (_canDeleteAssetCharges)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    tooltip: 'Delete category',
+                      onPressed: () => _confirmAndDelete(
+                        title: 'Category: ${cat['name']}',
+                        content: 'Are you sure you want to delete this category? (It will be marked as inactive)',
+                        table: 'fee_categories',
+                        id: cat['id'],
+                        logLabel: 'Fee Category',
+                        softDeleteMap: {'status': 'inactive'},
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -951,21 +971,23 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.white38),
-                              onPressed: () => _showEditItemDialog(item),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
-                              onPressed: () => _confirmAndDelete(
-                                title: 'Item: ${item['item_name']}',
-                                content: 'Are you sure you want to delete this item? (It will be marked as inactive)',
-                                table: 'fee_category_items',
-                                id: item['id'],
-                                logLabel: 'Fee Category Item',
-                                softDeleteMap: {'status': 'inactive'},
+                            if (_canEditAssetCharges)
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.white38),
+                                onPressed: () => _showEditItemDialog(item),
                               ),
-                            ),
+                            if (_canDeleteAssetCharges)
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
+                                onPressed: () => _confirmAndDelete(
+                                  title: 'Item: ${item['item_name']}',
+                                  content: 'Are you sure you want to delete this item? (It will be marked as inactive)',
+                                  table: 'fee_category_items',
+                                  id: item['id'],
+                                  logLabel: 'Fee Category Item',
+                                  softDeleteMap: {'status': 'inactive'},
+                                ),
+                              ),
                         ],
                       ),
                     ),
@@ -981,6 +1003,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _showAddCategoryDialog() {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController();
     showDialog(
       context: context,
@@ -1034,6 +1057,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _showAddItemDialog(Map<String, dynamic> category) {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     bool autoAssign = false;
@@ -1080,6 +1104,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   void _showEditItemDialog(Map<String, dynamic> item) {
+    if (!_canEditAssetCharges) return;
     final nameCtrl = TextEditingController(text: item['item_name']);
     final priceCtrl = TextEditingController(text: item['amount'].toString());
     bool autoAssign = item['auto_assign'] == true;
@@ -1166,6 +1191,7 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
   }
 
   Widget _buildActionButton(String label, VoidCallback onPressed, Color color) {
+    if (!_canEditAssetCharges) return const SizedBox.shrink();
     return SizedBox(
       width: double.infinity,
       height: 50,
@@ -1196,9 +1222,9 @@ class _ChargesPanelScreenState extends State<ChargesPanelScreen> with SingleTick
         trailing: trailing ?? Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (onEdit != null)
+            if (_canEditAssetCharges && onEdit != null)
               IconButton(icon: const Icon(Icons.edit_outlined, color: Colors.white54, size: 20), tooltip: 'Edit', onPressed: onEdit),
-            if (onDelete != null)
+            if (_canDeleteAssetCharges && onDelete != null)
               IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20), tooltip: 'Delete', onPressed: onDelete),
           ],
         ),

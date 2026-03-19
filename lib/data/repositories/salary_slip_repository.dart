@@ -220,7 +220,7 @@ class SalarySlipRepository {
       'total_earnings': slip.totals.totalEarnings,
       'total_deductions': slip.totals.totalDeductions,
       'net_pay': slip.totals.netPay,
-    }).select().single();
+    }).select('id').single();
     
     final slipId = response['id'];
 
@@ -253,7 +253,7 @@ class SalarySlipRepository {
   Future<List<SalarySlipModel>> fetchSlipsByYear(String teacherId, String startDate, String endDate) async {
     final data = await _supabase
         .from('salary_slips')
-        .select('*, profiles(*), salary_earnings(*), salary_deductions(*)')
+        .select('id, employee_id, start_date, end_date, total_earnings, total_deductions, net_pay, created_at, academic_year_id, profiles(id, employee_id, first_name, last_name, full_name, position, role), salary_earnings(id, category, amount), salary_deductions(id, category, amount)')
         .eq('employee_id', teacherId)
         .gte('start_date', startDate)
         .lte('start_date', endDate)
@@ -269,7 +269,7 @@ class SalarySlipRepository {
   Future<List<SalarySlipModel>> fetchAllForTeacher(String teacherId) async {
     final data = await _supabase
         .from('salary_slips')
-        .select('*, profiles(*), salary_earnings(*), salary_deductions(*)')
+        .select('id, employee_id, start_date, end_date, total_earnings, total_deductions, net_pay, created_at, academic_year_id, profiles(id, employee_id, first_name, last_name, full_name, position, role), salary_earnings(id, category, amount), salary_deductions(id, category, amount)')
         .eq('employee_id', teacherId)
         .order('start_date', ascending: false);
 
@@ -281,5 +281,18 @@ class SalarySlipRepository {
   }
   Future<void> deleteSalarySlip(String slipId) async {
     await _supabase.from('salary_slips').delete().eq('id', slipId);
+  }
+
+  Future<String> getSignedUrl(String path) async {
+    try {
+      // If path is a full URL (legacy), just return it
+      if (path.startsWith('http')) return path;
+      
+      return await _supabase.storage
+          .from('salary-slips')
+          .createSignedUrl(path, 86400); // 24 hours expiry for slips
+    } catch (e) {
+      return '';
+    }
   }
 }

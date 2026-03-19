@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously, unawaited_futures, curly_braces_in_flow_control_structures
+
 import 'dart:io';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
@@ -6,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/school_constants.dart';
 import '../../data/services/parent_import_service.dart';
+import '../../data/services/access_control_service.dart';
 
 class ParentManagementScreen extends StatefulWidget {
   final bool showAppBar;
@@ -19,16 +22,23 @@ class ParentManagementScreen extends StatefulWidget {
 
 class _ParentManagementScreenState extends State<ParentManagementScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   
+  // Egress Optimization (Stage 2)
+  bool _isLoading = false;
+  List<Map<String, dynamic>> _items = [];
+  int _page = 0;
+  final int _pageSize = 50;
+  Timer? _debounce;
+  String? _activeYearId;
+
   // Search and Filter State
   final _searchController = TextEditingController();
   final _admissionSearchController = TextEditingController();
   String _selectedClass = 'All Classes';
-  
-  final _dataController = StreamController<List<Map<String, dynamic>>>.broadcast();
-  late final Stream<List<Map<String, dynamic>>> _parentDataStream;
-  bool _isFetching = false;
-  final List<StreamSubscription> _subscriptions = [];
+
+  bool get _canEditStudents => _access.currentUserCanEdit('Students');
+  bool get _canDeleteStudents => _access.currentUserCanDelete('Students');
 
   @override
   void initState() {
@@ -36,143 +46,89 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
     if (widget.initialSearchQuery != null) {
       _searchController.text = widget.initialSearchQuery!;
     }
-    _initStream();
+    unawaited(_primePermissions());
+    _initData();
   }
 
-  void _initStream() {
-    _parentDataStream = _dataController.stream;
-    
-    // Watch all relevant tables
-    _subscriptions.add(_supabase.from('parents').stream(primaryKey: ['id']).listen((data) {
-       debugPrint('ParentManagement: Parents table change detected! (${data.length} records)');
-       _fetchData();
-    }));
-    _subscriptions.add(_supabase.from('students').stream(primaryKey: ['id']).listen((data) {
-       debugPrint('ParentManagement: Students table change detected! (${data.length} records)');
-       _fetchData();
-    }));
-    _subscriptions.add(_supabase.from('student_academic_records').stream(primaryKey: ['id']).listen((data) {
-       debugPrint('ParentManagement: Academic records change detected! (${data.length} records)');
-       _fetchData();
-    }));
-    
-    // Periodic refresh for total reliability in edge cases
-    _subscriptions.add(Stream.periodic(const Duration(seconds: 15)).listen((_) {
-       debugPrint('ParentManagement: Periodic refresh triggered (15s fallback)');
-       _fetchData();
-    }));
-
-    // Initial fetch
-    _fetchData();
-  }
-
-  Future<void> _fetchData() async {
-    if (!mounted || _isFetching) return;
-    
-    _isFetching = true;
-    debugPrint('ParentManagement: Fetching live data...');
+  Future<void> _primePermissions() async {
     try {
-      final parents = await _supabase.from('parents').select().order('parent_name');
-      
-      // Fallback for academic year lookup to avoid breaking the whole fetch
-      Map<String, dynamic>? activeYear;
-      try {
-        activeYear = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
-      } catch (e) {
-        debugPrint('ParentManagement: Academic year lookup failed: $e');
+      await _access.getCurrentUserRole();
+      if (!_access.hasCachedPermissions) {
+        await _access.initializePermissions();
       }
-      
-      List<dynamic> academicRecords = [];
-      if (activeYear != null) {
-        try {
-          academicRecords = await _supabase
-              .from('student_academic_records')
-              .select('student_id, class_name')
-              .eq('academic_year_id', activeYear['id']);
-        } catch (e) {
-          debugPrint('ParentManagement: Academic records fetch failed: $e');
-        }
-      }
-
-      final studentsResponse = await _supabase.from('students').select('id, full_name, admission_no, parent_id');
-      
-      final List<Map<String, dynamic>> combinedData = [];
-
-      for (var parent in (parents as List)) {
-        final parentId = parent['id'];
-        final kids = (studentsResponse as List).where((s) => s['parent_id'] == parentId).toList();
-        
-        for (var kid in kids) {
-          final record = academicRecords.where((r) => r['student_id'] == kid['id']).toList();
-          kid['class_name'] = record.isNotEmpty ? record.first['class_name'] : 'N/A';
-        }
-        
-        combinedData.add({
-          'parent': parent,
-          'students': kids,
-        });
-      }
-
-      if (!_dataController.isClosed) {
-        _dataController.add(combinedData);
-        debugPrint('ParentManagement: Live data updated. (${combinedData.length} parents)');
+      if (mounted) {
+        setState(() {});
       }
     } catch (e) {
-      debugPrint('Error in Parent Management real-time fetch: $e');
-    } finally {
-      _isFetching = false;
+      debugPrint('ParentManagementScreen permission prime failed: $e');
     }
   }
+
+  Future<void> _initData() async {
+    try {
+      final yearRes = await _supabase.from('academic_years').select('id').eq('is_active', true).maybeSingle();
+      if (yearRes != null) {
+        _activeYearId = yearRes['id'];
+        _fetchPage(0);
+      }
+    } catch (e) {
+      debugPrint('Error finding active year: $e');
+    }
+  }
+
+  Future<void> _fetchPage(int page) async {
+    if (_activeYearId == null) return;
+    if (page == 0) {
+      if (mounted) setState(() => _isLoading = true);
+    }
+
+    try {
+      final res = await _supabase.rpc('rpc_get_parent_list', params: {
+        'p_academic_year_id': _activeYearId,
+        'p_class_name': _selectedClass,
+        'p_search_query': _searchController.text,
+        'p_admission_query': _admissionSearchController.text,
+        'p_limit': _pageSize,
+        'p_offset': page * _pageSize,
+      });
+
+      final newItems = List<Map<String, dynamic>>.from(res as List);
+
+      if (mounted) {
+        setState(() {
+          if (page == 0) _items = newItems;
+          else _items.addAll(newItems);
+          _page = page;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching parents: $e');
+    } finally {
+      if (mounted && page == 0) setState(() => _isLoading = false);
+    }
+  }
+
+  void _onSearchChanged(String _) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _fetchPage(0);
+    });
+  }
+
+  Future<void> _refresh() async => _fetchPage(0);
 
   @override
   void dispose() {
-    for (var sub in _subscriptions) {
-      sub.cancel();
-    }
-    _dataController.close();
+    _debounce?.cancel();
+    _searchController.dispose();
+    _admissionSearchController.dispose();
     super.dispose();
   }
 
-  void _applyFilters() {
-    setState(() {});
-  }
-
-  List<Map<String, dynamic>> _getFilteredData(List<Map<String, dynamic>> allData) {
-    final parentSearchQuery = _searchController.text.toLowerCase();
-    final admissionSearchQuery = _admissionSearchController.text.toLowerCase();
-    
-    return allData.where((data) {
-      final parent = data['parent'];
-      final students = data['students'] as List<dynamic>;
-      
-      final parentName = (parent['parent_name'] ?? '').toString().toLowerCase();
-      final parentPhone = (parent['phone_number'] ?? '').toString().toLowerCase();
-      
-      bool parentMatches = parentName.contains(parentSearchQuery) || parentPhone.contains(parentSearchQuery);
-      if (parentSearchQuery.isEmpty) parentMatches = true;
-
-      bool classMatches = false;
-      if (_selectedClass == 'All Classes') {
-        classMatches = true;
-      } else {
-        classMatches = students.any((s) => s['class_name'] == _selectedClass);
-      }
-
-      bool admissionMatches = false;
-      if (admissionSearchQuery.isEmpty) {
-        admissionMatches = true;
-      } else {
-        admissionMatches = students.any((s) => 
-          (s['admission_no']?.toString().toLowerCase().contains(admissionSearchQuery) ?? false) ||
-          (s['full_name']?.toString().toLowerCase().contains(admissionSearchQuery) ?? false)
-        );
-      }
-
-      return parentMatches && classMatches && admissionMatches;
-    }).toList();
-  }
 
   Future<void> _handleCsvImport() async {
+    if (!_canEditStudents) return;
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['csv'],
@@ -200,7 +156,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
 
     try {
       final resultCount = await ParentImportService().importParentsFromCsv(file);
-      await _fetchData(); // Trigger immediate update after import
+      await _fetchPage(0); // Trigger immediate update after import
       final insertedCount = resultCount['inserted'] ?? 0;
       final updatedCount = resultCount['updated'] ?? 0;
       final totalCount = insertedCount + updatedCount;
@@ -208,11 +164,11 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         
-        showDialog(
+        unawaited(showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: const Color(0xFF1A1210),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
                 Icon(totalCount > 0 ? Icons.check_circle : Icons.info, 
@@ -239,12 +195,12 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               ),
             ],
           ),
-        );
+        ));
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        showDialog(
+        unawaited(showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: const Color(0xFF1A1210),
@@ -263,12 +219,13 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               ),
             ],
           ),
-        );
+        ));
       }
     }
   }
   Future<void> _deleteParent(String parentId, String parentName, int studentCount) async {
-    final confirm = await showDialog<bool>(
+    if (!_canDeleteStudents) return;
+    unawaited(showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1210),
@@ -283,16 +240,22 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white70))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () {
+              Navigator.pop(ctx, true);
+              _executeDeleteParent(parentId, parentName, studentCount);
+            },
             child: const Text('Delete'),
           ),
         ],
       ),
-    );
+    ));
+  }
 
-    if (confirm != true) return;
+  Future<void> _executeDeleteParent(String parentId, String parentName, int studentCount) async {
+    if (!_canDeleteStudents) return;
+    if (!mounted) return;
     
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Deleting Parent and records...')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Deleting Parent and records...')));
 
     try {
       // 1. Fetch Students
@@ -321,7 +284,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
       // 3. Finally delete parent
       await _supabase.from('parents').delete().eq('id', parentId);
       
-      _fetchData(); // Pulse UI refresh
+      _fetchPage(0); // Pulse UI refresh
       
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -333,7 +296,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        showDialog(
+        unawaited(showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: const Color(0xFF1A1210),
@@ -344,13 +307,14 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK', style: TextStyle(color: Colors.white))),
             ],
           ),
-        );
+        ));
       }
     }
   }
 
   Future<void> _unlinkStudent(String studentId, String studentName) async {
-    final confirm = await showDialog<bool>(
+    if (!_canEditStudents) return;
+    unawaited(showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1210),
@@ -363,18 +327,22 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white70))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orangeAccent, foregroundColor: Colors.black),
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () {
+              Navigator.pop(ctx, true);
+              _executeUnlinkStudent(studentId, studentName);
+            },
             child: const Text('Unlink', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
-    );
+    ));
+  }
 
-    if (confirm != true) return;
-
+  Future<void> _executeUnlinkStudent(String studentId, String studentName) async {
+    if (!_canEditStudents) return;
     try {
       await _supabase.from('students').update({'parent_id': null}).eq('id', studentId);
-      _fetchData(); // Trigger immediate update after unlinking
+      _fetchPage(0); // Trigger immediate update after unlinking
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Student unlinked successfully'), backgroundColor: Colors.green));
       }
@@ -384,11 +352,12 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
   }
 
   Future<void> _showLinkStudentDialog(String parentId) async {
+    if (!_canEditStudents) return;
     final searchController = TextEditingController();
     List<Map<String, dynamic>> students = [];
     bool isLoading = false;
 
-    await showDialog(
+    unawaited(showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -449,7 +418,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                             icon: const Icon(Icons.link_rounded, color: Colors.greenAccent),
                             onPressed: () async {
                               await _supabase.from('students').update({'parent_id': parentId}).eq('id', s['id']);
-                              _fetchData(); // Immediate UI update
+                              _fetchPage(0); // Immediate UI update
                               if (context.mounted) Navigator.pop(context);
                               if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Student linked!'), backgroundColor: Colors.green));
                             },
@@ -464,97 +433,72 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
           );
         }
       ),
-    );
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    final body = StreamBuilder<List<Map<String, dynamic>>>(
-        stream: _parentDataStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-             return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-             return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          final allData = snapshot.data ?? [];
-          // Apply filters synchronously for UI render
-          final filteredData = _getFilteredData(allData);
-
-          return Column(
-            children: [
-              _buildActionHeader(primaryColor),
-              _buildFilterBar(primaryColor),
-              Expanded(
-                child: filteredData.isEmpty 
-                  ? Center(
-                      child: Text('No parents found matching the current filters.',
-                        style: GoogleFonts.outfit(color: Colors.white54, fontSize: 16)),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                      itemCount: filteredData.length,
-                      itemBuilder: (context, index) {
-                        final data = filteredData[index];
-                        return _ParentCard(
-                          parentData: data, 
-                          primaryColor: primaryColor,
-                          onDeleteParent: _deleteParent,
-                          onUnlinkStudent: _unlinkStudent,
-                          onLinkStudent: _showLinkStudentDialog,
-                        );
-                      },
-                    ),
-              ),
-            ],
-          );
-        }
-      );
-
     return Scaffold(
       appBar: widget.showAppBar 
           ? AppBar(
               title: Text('Parent Management', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-              actions: [
-                StreamBuilder<List<Map<String, dynamic>>>(
-                  stream: _parentDataStream,
-                  builder: (context, snapshot) {
-                    final bool isLive = snapshot.connectionState == ConnectionState.active;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: Tooltip(
-                        message: isLive ? 'Live Sync Active' : 'Connecting...',
-                        child: Row(
-                          children: [
-                            _PulseIndicator(isLive: isLive),
-                            const SizedBox(width: 8),
-                            Text(isLive ? 'LIVE' : 'SYNCING', 
-                              style: GoogleFonts.outfit(
-                                fontSize: 10, 
-                                fontWeight: FontWeight.bold, 
-                                color: isLive ? Colors.greenAccent : Colors.orangeAccent,
-                                letterSpacing: 1,
-                              )
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                ),
-              ],
             )
           : null,
-      body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _handleCsvImport,
-        backgroundColor: primaryColor,
-        icon: const Icon(Icons.upload_file_rounded, color: Colors.white),
-        label: Text('Import Parents', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-      ),
+      body: _activeYearId == null 
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _refresh,
+            child: Column(
+              children: [
+                _buildActionHeader(primaryColor),
+                _buildFilterBar(primaryColor),
+                Expanded(
+                  child: _isLoading && _items.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : _items.isEmpty
+                      ? Center(
+                          child: Text('No parents found matching the current filters.',
+                            style: GoogleFonts.outfit(color: Colors.white54, fontSize: 16)),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                          itemCount: _items.length + (_items.length >= _pageSize ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _items.length) {
+                              return Center(
+                                child: TextButton(
+                                  onPressed: () => _fetchPage(_page + 1),
+                                  child: Text('Load More Parents', style: GoogleFonts.outfit(color: primaryColor)),
+                                ),
+                              );
+                            }
+                            
+                            final data = _items[index];
+                            return _ParentCard(
+                              parentData: data, 
+                              primaryColor: primaryColor,
+                              canEditStudents: _canEditStudents,
+                              canDeleteStudents: _canDeleteStudents,
+                              onDeleteParent: _deleteParent,
+                              onUnlinkStudent: _unlinkStudent,
+                              onLinkStudent: _showLinkStudentDialog,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+      floatingActionButton: _canEditStudents
+          ? FloatingActionButton.extended(
+              onPressed: _handleCsvImport,
+              backgroundColor: primaryColor,
+              icon: const Icon(Icons.upload_file_rounded, color: Colors.white),
+              label: Text('Import Parents', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+            )
+          : null,
     );
   }
 
@@ -575,8 +519,8 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
           stops: [0.0, 0.25, 0.55, 0.8, 1.0],
         ),
         borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
         ),
       ),
       child: Column(
@@ -596,7 +540,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                   icon: const Icon(Icons.download_rounded, size: 20),
                   label: Text('Get CSV Template', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
@@ -611,11 +555,11 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     foregroundColor: const Color(0xFF9C3F16), // Lightest shade of new gradient
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                   icon: const Icon(Icons.upload_file_rounded, size: 20),
                   label: Text('Upload Parent Data', style: GoogleFonts.outfit(fontWeight: FontWeight.w800)),
-                  onPressed: _handleCsvImport,
+                  onPressed: _canEditStudents ? _handleCsvImport : null,
                 ),
               ),
             ],
@@ -644,9 +588,9 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     prefixIcon: const Icon(Icons.search, color: Colors.white54),
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.05),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                   ),
-                  onChanged: (_) => _applyFilters(),
+                  onChanged: _onSearchChanged,
                 ),
               ),
               const SizedBox(width: 12),
@@ -661,7 +605,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                   onChanged: (val) {
                     if (val != null) {
                       setState(() => _selectedClass = val);
-                      _applyFilters();
+                      _fetchPage(0);
                     }
                   },
                   decoration: InputDecoration(
@@ -669,7 +613,7 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
                     prefixIcon: const Icon(Icons.class_outlined, color: Colors.white54),
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.05),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                   ),
                 ),
               ),
@@ -685,9 +629,9 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
               prefixIcon: const Icon(Icons.perm_identity_rounded, color: Colors.white54),
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.05),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
             ),
-            onChanged: (_) => _applyFilters(),
+            onChanged: _onSearchChanged,
           ),
         ],
       ),
@@ -698,6 +642,8 @@ class _ParentManagementScreenState extends State<ParentManagementScreen> {
 class _ParentCard extends StatelessWidget {
   final Map<String, dynamic> parentData;
   final Color primaryColor;
+  final bool canEditStudents;
+  final bool canDeleteStudents;
   final Function(String, String, int) onDeleteParent;
   final Function(String, String) onUnlinkStudent;
   final Function(String) onLinkStudent;
@@ -705,6 +651,8 @@ class _ParentCard extends StatelessWidget {
   const _ParentCard({
     required this.parentData, 
     required this.primaryColor,
+    required this.canEditStudents,
+    required this.canDeleteStudents,
     required this.onDeleteParent,
     required this.onUnlinkStudent,
     required this.onLinkStudent,
@@ -776,16 +724,18 @@ class _ParentCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.greenAccent, size: 20),
-                  onPressed: () => onLinkStudent(parent['id']),
-                  tooltip: 'Link Existing Student',
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
-                  onPressed: () => onDeleteParent(parent['id'], parentName, students.length),
-                  tooltip: 'Delete Parent',
-                ),
+                if (canEditStudents)
+                  IconButton(
+                    icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.greenAccent, size: 20),
+                    onPressed: () => onLinkStudent(parent['id']),
+                    tooltip: 'Link Existing Student',
+                  ),
+                if (canDeleteStudents)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                    onPressed: () => onDeleteParent(parent['id'], parentName, students.length),
+                    tooltip: 'Delete Parent',
+                  ),
               ],
             ),
             
@@ -815,17 +765,18 @@ class _ParentCard extends StatelessWidget {
                           style: GoogleFonts.outfit(color: Colors.white, fontSize: 12)
                         ),
                         const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () => onUnlinkStudent(s['id'], s['full_name']),
-                          child: Container(
-                            padding: const EdgeInsets.all(4.0),
-                            decoration: const BoxDecoration(
-                              color: Colors.white10,
-                              shape: BoxShape.circle,
+                        if (canEditStudents)
+                          InkWell(
+                            onTap: () => onUnlinkStudent(s['id'], s['full_name']),
+                            child: Container(
+                              padding: const EdgeInsets.all(4.0),
+                              decoration: const BoxDecoration(
+                                color: Colors.white10,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
                             ),
-                            child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
                           ),
-                        ),
                       ],
                     ),
                   );

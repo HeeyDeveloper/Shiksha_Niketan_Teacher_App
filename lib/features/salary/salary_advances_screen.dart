@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../data/services/access_control_service.dart';
 
 /// Salary Advances Management Screen
 /// Staff: request advance salary
@@ -17,7 +18,10 @@ class SalaryAdvancesScreen extends StatefulWidget {
 
 class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   bool _isLoading = false;
+
+  bool get _canEditStaffFinances => _access.currentUserCanEdit('Staff Finances');
 
   static const _headerGradient = LinearGradient(
     begin: Alignment.centerLeft,
@@ -56,8 +60,8 @@ class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
               advance: a,
               isAdmin: widget.isAdmin,
               isLoading: _isLoading,
-              onApprove: () => _handleApproveReject(a['id'], 'approved'),
-              onReject:  () => _handleApproveReject(a['id'], 'rejected'),
+              onApprove: _canEditStaffFinances ? () => _handleApproveReject(a['id'], 'approved') : null,
+              onReject:  _canEditStaffFinances ? () => _handleApproveReject(a['id'], 'rejected') : null,
             );
           },
         );
@@ -77,7 +81,7 @@ class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: body,
-      floatingActionButton: widget.isAdmin ? null : FloatingActionButton.extended(
+      floatingActionButton: widget.isAdmin || !_canEditStaffFinances ? null : FloatingActionButton.extended(
         backgroundColor: const Color(0xFFF2A23A),
         onPressed: _isLoading ? null : _showRequestDialog,
         icon: const Icon(Icons.add, color: Colors.black),
@@ -87,6 +91,7 @@ class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
   }
 
   Future<void> _handleApproveReject(String advanceId, String status) async {
+    if (!_canEditStaffFinances) return;
     setState(() => _isLoading = true);
     try {
       await _supabase.from('salary_advances').update({
@@ -130,6 +135,7 @@ class _SalaryAdvancesScreenState extends State<SalaryAdvancesScreen> {
   }
 
   void _showRequestDialog() {
+    if (!_canEditStaffFinances) return;
     final amtCtrl = TextEditingController();
     final reasonCtrl = TextEditingController();
     showDialog(
@@ -202,8 +208,8 @@ class _AdvanceCard extends StatelessWidget {
   final Map<String, dynamic> advance;
   final bool isAdmin;
   final bool isLoading;
-  final VoidCallback onApprove;
-  final VoidCallback onReject;
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
 
   const _AdvanceCard({
     required this.advance,
@@ -252,7 +258,7 @@ class _AdvanceCard extends StatelessWidget {
         Text(advance['reason'] ?? 'No reason given', style: GoogleFonts.outfit(color: Colors.white70)),
         const SizedBox(height: 4),
         Text('Requested: $date', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
-        if (isAdmin && status == 'pending') ...[
+        if (isAdmin && status == 'pending' && onApprove != null && onReject != null) ...[
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: OutlinedButton(

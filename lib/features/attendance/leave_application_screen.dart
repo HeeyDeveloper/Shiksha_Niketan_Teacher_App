@@ -249,7 +249,7 @@ class _LeaveApplicationScreenState extends ConsumerState<LeaveApplicationScreen>
               title: Text('Half Day Leave', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w500)),
               subtitle: Text('Apply for only half a day (0.5 balance deduction)', style: GoogleFonts.outfit(fontSize: 12)),
               value: _isHalfDay,
-              activeColor: primaryColor,
+              activeThumbColor: primaryColor,
               onChanged: (val) {
                 setState(() {
                   _isHalfDay = val;
@@ -340,7 +340,7 @@ class _LeaveApplicationScreenState extends ConsumerState<LeaveApplicationScreen>
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<LeaveType>(
-              value: _selectedType,
+              initialValue: _selectedType,
               items: _activePolicies.where((p) {
                 if (_userGender == 'male' && p.leaveType == 'maternity') return false;
                 if (_userGender == 'female' && p.leaveType == 'paternity') return false;

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../core/utils/stream_resilience.dart';
 import '../../core/navigation/app_navigation_provider.dart';
-import '../../core/navigation/view_registry.dart';
 import '../../data/repositories/audit_log_repository.dart';
+import '../../data/services/access_control_service.dart';
 import 'fee_payment_history_screen.dart';
-import '../admin/parent_management_screen.dart';
 
 class StudentProfileScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -27,6 +27,10 @@ class StudentProfileScreen extends ConsumerStatefulWidget {
 class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
+
+  bool get _canEditStudents => _access.currentUserCanEdit('Students');
+  bool get _canDeleteStudents => _access.currentUserCanDelete('Students');
 
   @override
   void initState() {
@@ -67,16 +71,18 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _showEditProfileDialog(),
-                tooltip: 'Edit Profile',
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                onPressed: () => _confirmDelete(),
-                tooltip: 'Delete Student',
-              ),
+              if (_canEditStudents)
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _showEditProfileDialog(),
+                  tooltip: 'Edit Profile',
+                ),
+              if (_canDeleteStudents)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                  onPressed: () => _confirmDelete(),
+                  tooltip: 'Delete Student',
+                ),
             ],
           ),
         ),
@@ -145,16 +151,24 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
 
   Future<Map<String, dynamic>> _fetchFullStudentData() async {
     return StreamResilience.resilientAsync(() async {
-      final studentRes = await _supabase.from('students').select().eq('id', widget.studentId).single();
+      final studentRes = await _supabase
+          .from('students')
+          .select('id, full_name, admission_no, father_name, mother_name, contact_no, parent_id, dob, gender, address, is_transport_applicable, transport_location_id, transport_fee_override')
+          .eq('id', widget.studentId)
+          .single();
       
       Map<String, dynamic>? parentRes;
       if (studentRes['parent_id'] != null) {
-        parentRes = await _supabase.from('parents').select().eq('id', studentRes['parent_id']).maybeSingle();
+        parentRes = await _supabase
+            .from('parents')
+            .select('id, parent_name, father_name, mother_name, phone_number, email')
+            .eq('id', studentRes['parent_id'])
+            .maybeSingle();
       }
 
       final academicRes = await _supabase
           .from('student_academic_records')
-          .select('*, academic_years(year_name)')
+          .select('id, class_name, section, academic_years(year_name)')
           .eq('student_id', widget.studentId)
           .order('created_at', ascending: false);
 
@@ -233,7 +247,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
               backgroundColor: primaryColor.withValues(alpha: 0.1),
               foregroundColor: primaryColor,
               minimumSize: const Size(double.infinity, 56),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
           ),
         ],
@@ -278,7 +292,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
               if (isCurrent)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: primaryColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: primaryColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
                   child: Text('CURRENT', style: GoogleFonts.outfit(color: primaryColor, fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
             ],
@@ -298,7 +312,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: const Color(0xFF160D0B),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Column(children: children),
@@ -330,7 +344,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
   }
 
   Future<void> _showEditProfileDialog() async {
-    final studentRes = await _supabase.from('students').select().eq('id', widget.studentId).single();
+    if (!_canEditStudents) return;
+    final studentRes = await _supabase
+        .from('students')
+        .select('full_name, father_name, mother_name, contact_no, transport_fee_override, dob, address, is_transport_applicable, gender, transport_location_id, parent_id')
+        .eq('id', widget.studentId)
+        .single();
     
     final nameController = TextEditingController(text: studentRes['full_name']);
     final fatherController = TextEditingController(text: studentRes['father_name']);
@@ -341,7 +360,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
     final addressController = TextEditingController(text: studentRes['address'] ?? '');
     
     List<Map<String, dynamic>> transportLocations = [];
-    final locationsRes = await _supabase.from('transport_locations').select().neq('status', 'inactive');
+    final locationsRes = await _supabase.from('transport_locations').select('id, location_name').neq('status', 'inactive');
     transportLocations = List<Map<String, dynamic>>.from(locationsRes as List);
 
     bool isTransportApplicable = studentRes['is_transport_applicable'] ?? false;
@@ -353,10 +372,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
     }
 
     if (!mounted) return;
-    showDialog(
+    unawaited(showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Edit Profile', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
           child: Column(
@@ -391,7 +410,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: ['Male', 'Female', 'Other'].contains(selectedGender) ? selectedGender : null,
+                    initialValue: ['Male', 'Female', 'Other'].contains(selectedGender) ? selectedGender : null,
                     items: ['Male', 'Female', 'Other'].map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
                     onChanged: (v) => setDialogState(() => selectedGender = v),
                     decoration: const InputDecoration(labelText: 'Gender', prefixIcon: Icon(Icons.person_outline)),
@@ -440,7 +459,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             onPressed: () async {
               try {
@@ -480,24 +499,27 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                   }).eq('id', parentId);
                 }
                 
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(context);
                   setState(() {}); // Refresh the view
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated successfully!')));
                 }
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+                }
               }
             },
             child: const Text('Save Changes'),
           ),
         ],
       ),
-    );
+    ));
   }
 
   void _confirmDelete() {
-    showDialog(
+    if (!_canDeleteStudents) return;
+    unawaited(showDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E110C),
@@ -547,6 +569,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                       .from('students')
                       .select('id')
                       .eq('parent_id', parentId)
+                      .limit(1)
                       .maybeSingle();
 
                   if (otherKids == null) {
@@ -554,7 +577,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                   }
                 }
                 
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(context); // Close dialog
                   ref.read(appNavigationProvider.notifier).goBack(); // Go back to student list
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -563,7 +586,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
                 }
               } catch (e) {
                 debugPrint('Error deleting student: $e');
-                if (mounted) {
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Delete failed: $e'), backgroundColor: Colors.red),
                   );
@@ -574,6 +597,6 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> wit
           ),
         ],
       ),
-    );
+    ));
   }
 }

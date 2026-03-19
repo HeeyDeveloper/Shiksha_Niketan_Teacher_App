@@ -1,0 +1,242 @@
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart
+TABLES: academic_years, campus_calendar
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart
+TABLES: attendance, attendance_corrections, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_editor_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart
+TABLES: attendance, leave_requests, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart
+TABLES: system_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart
+TABLES: academic_years, leave_balances, leave_transactions, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart
+TABLES: leave_requests, notifications, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart
+NAV: hrCompensation, hrManagement, hrSettings, rolePermissions, whatsappLogs
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart
+TABLES: attendance, leave_policy_configuration, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart
+TABLES: audit_logs
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart
+TABLES: system_settings
+RPCS: rpc_send_fee_reminders
+EDGE: generate-monthly-fees
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart
+TABLES: broadcast_files, broadcast_messages, broadcast_receipts, notifications, parents, profiles, system_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart
+TABLES: academic_years, class_fee_config, class_fee_extras, fee_categories, fee_category_items, global_items, transport_locations
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart
+TABLES: academic_years, attendance, fee_payments, profiles, salary_slips, students
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart
+TABLES: academic_years, class_fee_config, fee_invoices, fee_structure_templates, student_academic_records
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart
+TABLES: academic_years, expenses, fee_payments, salary_slips, school_settings
+RPCS: rpc_get_financial_analytics, rpc_get_outstanding_heatmap
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart
+TABLES: hr_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart
+NAV: whatsappLogs
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart
+TABLES: leave_policy_configuration
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart
+TABLES: academic_years, fee_invoices, fee_payments, material_transactions, parents, student_academic_records, student_material_allocations, students
+RPCS: rpc_get_parent_list
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart
+TABLES: academic_years, penalty_appeals, profiles, salaries
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart
+TABLES: performance_reviews
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart
+TABLES: academic_years, attendance, attendance_rating_rules, leave_policy_configuration, performance_increment_rules, performance_reviews, profiles, staff_salary_history
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart
+TABLES: attendance, leave_requests, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart
+TABLES: role_permissions
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart
+TABLES: shifts
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart
+TABLES: audit_logs, profiles, user_login_history
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_finances_master_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart
+TABLES: profiles, shifts
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart
+TABLES: profiles, shifts
+NAV: adminAttendanceEditor, staffRegistration
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart
+TABLES: materials
+NAV: inventoryTransactions, materialsList, pendingDistribution
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart
+NAV: addEditMaterial
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart
+TABLES: academic_years, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart
+TABLES: academic_years, attendance, leave_requests, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart
+TABLES: academic_years, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart
+TABLES: academic_years, leave_balances, leave_transactions, profiles
+NAV: leaveApplication
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart
+TABLES: leave_requests
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart
+TABLES: attendance, attendance_corrections
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\forgot_password_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart
+TABLES: campus_calendar, leave_requests, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart
+TABLES: academic_years, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart
+TABLES: profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart
+TABLES: academic_years, attendance, leave_requests, notifications, profiles, shift_swap_requests
+RPCS: rpc_get_financial_summary
+NAV: attendanceIntelligence, staffAlerts, staffFinances, staffIntel, students
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart
+TABLES: academic_years, leave_balances, notifications, profiles
+NAV: feeManagement, financeInsights, inventoryDashboard, leaveHistory, leavePortal, markPresence, myAttendance, myPurchaseRequests, shiftSwap, staffAlerts, staffFinances, students, submitPurchaseRequest
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart
+TABLES: fee_payments, profiles, students
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart
+NAV: calendar
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart
+TABLES: academic_years, expenses, salary_slips
+RPCS: rpc_get_financial_summary
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart
+TABLES: fee_invoices, fee_payments, fee-receipts, school_settings, students
+RPCS: rpc_generate_monthly_fees
+NAV: billingSettings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart
+TABLES: broadcast_receipts, notifications, profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\my_performance_screen.dart
+TABLES: performance_reviews
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart
+TABLES: academic_years, school_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_career_hub_screen.dart
+NAV: myDocuments, myPerformance, salaryGrowth, submitResignation
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart
+TABLES: user_login_history
+NAV: submitResignation
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\my_salary_history_screen.dart
+TABLES: staff_salary_history
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart
+TABLES: penalty_appeals, salary_deductions
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart
+TABLES: notifications, profiles, salary_advances
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart
+TABLES: academic_years, salary_slips
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart
+TABLES: salaries
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart
+TABLES: academic_years, penalty_appeals, profiles, resignations, salaries, salary_advances, salary_slips, salary-slips, school_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart
+TABLES: profiles, salaries
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart
+TABLES: fee_invoices, fee_payments, fee-receipts, profiles, student_academic_records, students
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart
+TABLES: academic_years, class_fee_config, class_fee_extras, fee_categories, fee_category_items, fee_invoices, fee_payments, global_items, material_transactions, materials, parents, student_academic_records, student_material_allocations, students, transport_locations
+RPCS: rpc_get_student_list
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart
+TABLES: fee_invoices, fee_payments, parents, student_academic_records, student_material_allocations, students, transport_locations
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart
+TABLES: academic_years, class_fee_config, class_fee_extras, fee_invoices, school_settings, student_academic_records
+

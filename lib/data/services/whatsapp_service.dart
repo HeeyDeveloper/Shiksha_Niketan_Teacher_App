@@ -293,7 +293,7 @@ class WhatsAppService {
       final int statusCode = response.statusCode;
 
       if (statusCode >= 400) {
-        debugPrint('WhatsApp [$action] Error (${statusCode}): ${response.body}');
+        debugPrint('WhatsApp [$action] Error ($statusCode): ${response.body}');
         
         // Final fallback: If even Anon key 401s, it's a project config issue.
         if (statusCode == 401 && !isRetry) {

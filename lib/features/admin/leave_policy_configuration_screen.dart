@@ -1,8 +1,11 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/leave_policy_model.dart';
 import '../../data/repositories/leave_repository.dart';
+import '../../data/services/access_control_service.dart';
 
 class LeavePolicyConfigurationScreen extends StatefulWidget {
   final bool showAppBar;
@@ -14,8 +17,11 @@ class LeavePolicyConfigurationScreen extends StatefulWidget {
 
 class _LeavePolicyConfigurationScreenState extends State<LeavePolicyConfigurationScreen> {
   final _leaveRepo = LeaveRepository();
+  final _access = AccessControlService();
   bool _isLoading = true;
   List<LeavePolicyModel> _policies = [];
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -42,6 +48,7 @@ class _LeavePolicyConfigurationScreenState extends State<LeavePolicyConfiguratio
   }
 
   Future<void> _updatePolicy(LeavePolicyModel policy) async {
+    if (!_canEditStaffIntel) return;
     try {
       await Supabase.instance.client
           .from('leave_policy_configuration')
@@ -83,6 +90,7 @@ class _LeavePolicyConfigurationScreenState extends State<LeavePolicyConfiguratio
               final policy = _policies[index];
               return _LeavePolicyCard(
                 policy: policy,
+                canEdit: _canEditStaffIntel,
                 onChanged: (updated) {
                   setState(() => _policies[index] = updated);
                   _updatePolicy(updated);
@@ -95,9 +103,10 @@ class _LeavePolicyConfigurationScreenState extends State<LeavePolicyConfiguratio
 
 class _LeavePolicyCard extends StatelessWidget {
   final LeavePolicyModel policy;
+  final bool canEdit;
   final Function(LeavePolicyModel) onChanged;
 
-  const _LeavePolicyCard({required this.policy, required this.onChanged});
+  const _LeavePolicyCard({required this.policy, required this.canEdit, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +278,7 @@ class _LeavePolicyCard extends StatelessWidget {
   Widget _buildToggle(String label, bool value, Function(bool) onChanged) {
     return ListTile(
       title: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14)),
-      trailing: Switch(value: value, onChanged: onChanged),
+      trailing: Switch(value: value, onChanged: canEdit ? onChanged : null),
     );
   }
 
@@ -283,6 +292,7 @@ class _LeavePolicyCard extends StatelessWidget {
             width: 80,
             child: TextField(
               controller: TextEditingController(text: value.toString()),
+              enabled: canEdit,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
@@ -291,6 +301,7 @@ class _LeavePolicyCard extends StatelessWidget {
                 border: OutlineInputBorder(),
               ),
               onSubmitted: (val) {
+                if (!canEdit) return;
                 final parsed = double.tryParse(val);
                 if (parsed != null) onChanged(parsed);
               },
@@ -308,7 +319,7 @@ class _LeavePolicyCard extends StatelessWidget {
         value: value,
         dropdownColor: const Color(0xFF2A2A2A),
         items: options.map((o) => DropdownMenuItem(value: o, child: Text(o.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 12)))).toList(),
-        onChanged: onChanged,
+        onChanged: canEdit ? onChanged : null,
       ),
     );
   }

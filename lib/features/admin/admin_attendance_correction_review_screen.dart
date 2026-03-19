@@ -1,3 +1,6 @@
+// ignore_for_file: use_build_context_synchronously, unawaited_futures
+
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation/app_navigation_provider.dart';
@@ -19,6 +22,9 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
   final _supabase = Supabase.instance.client;
   final _attendanceRepo = AttendanceRepository();
   late Stream<List<Map<String, dynamic>>> _correctionsStream;
+  final Map<String, Map<String, dynamic>> _profilesById = {};
+  final Set<String> _pendingProfileIds = {};
+  StreamSubscription<List<Map<String, dynamic>>>? _correctionsSubscription;
 
   @override
   void initState() {
@@ -30,13 +36,57 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
     _correctionsStream = _supabase
         .from('attendance_corrections')
         .stream(primaryKey: ['id'])
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .asBroadcastStream();
+    _correctionsSubscription?.cancel();
+    _correctionsSubscription = _correctionsStream.listen((requests) {
+      unawaited(_primeProfiles(requests));
+    });
   }
 
   void _refreshData() {
-    setState(() {
-      _setupStream();
-    });
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _correctionsSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _primeProfiles(List<Map<String, dynamic>> requests) async {
+    final missingIds = requests
+        .map((request) => request['user_id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty && !_profilesById.containsKey(id) && !_pendingProfileIds.contains(id))
+        .toSet()
+        .toList();
+
+    if (missingIds.isEmpty) return;
+
+    _pendingProfileIds.addAll(missingIds);
+    try {
+      final profiles = await _supabase
+          .from('profiles')
+          .select('id, full_name')
+          .inFilter('id', missingIds);
+
+      if (!mounted) return;
+      setState(() {
+        for (final profile in profiles) {
+          final id = profile['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            _profilesById[id] = Map<String, dynamic>.from(profile);
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Error preloading correction profiles: $e');
+    } finally {
+      _pendingProfileIds.removeAll(missingIds);
+    }
   }
 
   Future<void> _processCorrection(
@@ -91,16 +141,14 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
         type: 'attendance_correction_decision',
       );
 
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Correction $newStatus successfully'), backgroundColor: isApproved ? Colors.green : Colors.red),
-        );
-        _refreshData();
-      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Correction $newStatus successfully'), backgroundColor: isApproved ? Colors.green : Colors.red),
+      );
+      _refreshData();
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -262,64 +310,57 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
                     itemBuilder: (context, index) {
                       final req = requests[index];
                       final status = req['status']?.toString().toUpperCase() ?? 'PENDING';
-                      
-                      return StreamBuilder<List<Map<String, dynamic>>>(
-                        stream: _supabase.from('profiles').stream(primaryKey: ['id']).eq('id', req['user_id']),
-                        builder: (context, profSnapshot) {
-                          final profile = profSnapshot.hasData && profSnapshot.data!.isNotEmpty ? profSnapshot.data!.first : null;
-                          final name = profile?['full_name'] ?? 'Loading...';
-                          
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                      final name = _profilesById[req['user_id']?.toString()]?['full_name'] ?? 'Loading...';
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
-                                      _buildStatusChip(status),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _DetailRow(label: 'Date', value: req['request_date']),
-                                  _DetailRow(label: 'Reason', value: req['reason']),
-                                  _DetailRow(label: 'Original', value: req['original_status'].toString().toUpperCase()),
-                                  _DetailRow(label: 'Requested', value: req['requested_status'].toString().toUpperCase()),
-                                  
-                                  if (status == 'PENDING') ...[
-                                    const Divider(height: 32),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: OutlinedButton(
-                                            onPressed: () => _showActionDialog(req, false),
-                                            style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
-                                            child: const Text('Reject'),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: ElevatedButton(
-                                            onPressed: () => _showActionDialog(req, true),
-                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                                            child: const Text('Approve'),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ] else if (req['admin_remarks'] != null) ...[
-                                    const Divider(height: 24),
-                                    Text('Remarks: ${req['admin_remarks']}', style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
-                                  ],
+                                  Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                                  _buildStatusChip(status),
                                 ],
                               ),
-                            ),
-                          );
-                        },
+                              const SizedBox(height: 12),
+                              _DetailRow(label: 'Date', value: req['request_date']),
+                              _DetailRow(label: 'Reason', value: req['reason']),
+                              _DetailRow(label: 'Original', value: req['original_status'].toString().toUpperCase()),
+                              _DetailRow(label: 'Requested', value: req['requested_status'].toString().toUpperCase()),
+                              
+                              if (status == 'PENDING') ...[
+                                const Divider(height: 32),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => _showActionDialog(req, false),
+                                        style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
+                                        child: const Text('Reject'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: () => _showActionDialog(req, true),
+                                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                                        child: const Text('Approve'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else if (req['admin_remarks'] != null) ...[
+                                const Divider(height: 24),
+                                Text('Remarks: ${req['admin_remarks']}', style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
+                              ],
+                            ],
+                          ),
+                        ),
                       );
                     },
                   );
@@ -377,7 +418,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
                 children: [
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF241512),
-                    value: selectedTeacherId,
+                    initialValue: selectedTeacherId,
                     hint: Text('Select Staff', style: GoogleFonts.outfit(color: Colors.white38)),
                     items: teachers.map((t) => DropdownMenuItem(value: t['id'] as String, child: Text(t['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(color: Colors.white)))).toList(),
                     onChanged: (v) => setDialogState(() => selectedTeacherId = v),
@@ -399,7 +440,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF241512),
-                    value: selectedStatus,
+                    initialValue: selectedStatus,
                     items: ['present', 'absent', 'half_day', 'late'].map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase(), style: GoogleFonts.outfit(color: Colors.white)))).toList(),
                     onChanged: (v) => setDialogState(() => selectedStatus = v!),
                     decoration: _inputDecoration('Status', Icons.check_circle_outline),
@@ -468,7 +509,7 @@ class _AdminAttendanceCorrectionReviewScreenState extends ConsumerState<AdminAtt
                       manualCheckIn: checkIn,
                       manualCheckOut: checkOut,
                     );
-                    if (mounted) {
+                    if (context.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Attendance updated successfully.'), backgroundColor: Colors.green));
                       _refreshData();

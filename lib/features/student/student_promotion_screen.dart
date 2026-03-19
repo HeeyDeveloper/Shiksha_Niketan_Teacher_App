@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/constants/school_constants.dart';
 import '../../core/utils/stream_resilience.dart';
 import '../../data/services/whatsapp_service.dart';
+import '../../data/services/access_control_service.dart';
 
 
 class StudentPromotionScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class StudentPromotionScreen extends StatefulWidget {
 
 class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   String? _fromYearId;
   String? _toYearId;
   String? _selectedClass;
@@ -24,9 +26,11 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
   List<Map<String, dynamic>> _students = [];
   final List<String> _selectedStudentIds = [];
   bool _isLoading = false;
-  String _selectedYearlyCharge = 'readmission'; // Default to re-admission for promotion
-  List<String> _dynamicClasses = List.from(SchoolConstants.defaultClasses);
+  final String _selectedYearlyCharge = 'readmission'; // Default to re-admission for promotion
+  final List<String> _dynamicClasses = List.from(SchoolConstants.defaultClasses);
   final Map<String, bool> _selectedExtraIds = {};
+
+  bool get _canEditStudents => _access.currentUserCanEdit('Students');
   
 
 
@@ -242,7 +246,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                 width: 32,
                 child: Checkbox(
                   value: _students.isNotEmpty && _selectedStudentIds.length == _students.length,
-                  onChanged: (v) {
+                  onChanged: !_canEditStudents ? null : (v) {
                     setState(() {
                       if (v == true) {
                         _selectedStudentIds.addAll(_students.map((s) => s['students']['id'].toString()));
@@ -281,10 +285,10 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             border: Border.all(color: isSelected ? Theme.of(context).colorScheme.primary : Colors.white.withValues(alpha: 0.05)),
           ),
           child: CheckboxListTile(
-            value: isSelected,
-            onChanged: (v) {
-              setState(() {
-                if (v == true) {
+	            value: isSelected,
+	            onChanged: !_canEditStudents ? null : (v) {
+	              setState(() {
+	                if (v == true) {
                   _selectedStudentIds.add(student['id'].toString());
                 } else {
                   _selectedStudentIds.remove(student['id'].toString());
@@ -316,7 +320,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
           children: [
             const SizedBox(height: 12),
             ElevatedButton(
-              onPressed: _toYearId == null || _targetClass == null ? null : _promoteStudents,
+	              onPressed: (!_canEditStudents || _toYearId == null || _targetClass == null)
+	                  ? null
+	                  : _promoteStudents,
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: Colors.black,
@@ -332,8 +338,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     );
   }
 
-  Future<void> _promoteStudents() async {
-    setState(() => _isLoading = true);
+	  Future<void> _promoteStudents() async {
+	    if (!_canEditStudents) return;
+	    setState(() => _isLoading = true);
     final whatsappService = WhatsAppService();
     int successCount = 0;
 

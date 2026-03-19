@@ -17,6 +17,9 @@ class NotificationScreen extends ConsumerStatefulWidget {
 
 class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   final _supabase = Supabase.instance.client;
+  late final String? _userId;
+  late final Stream<List<Map<String, dynamic>>>? _notificationsStream;
+  Future<List>? _broadcastsFuture;
 
   static const _headerGradient = LinearGradient(
     begin: Alignment.centerLeft,
@@ -27,6 +30,19 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   @override
   void initState() {
     super.initState();
+    _userId = _supabase.auth.currentUser?.id;
+    _notificationsStream = _userId == null
+        ? null
+        : _supabase
+            .from('notifications')
+            .stream(primaryKey: ['id'])
+            .eq('user_id', _userId!)
+            .order('created_at', ascending: false)
+            .limit(30)
+            .asBroadcastStream();
+    if (_userId != null) {
+      _broadcastsFuture = _loadBroadcasts(_userId!);
+    }
     _markAllAsRead();
   }
 
@@ -77,7 +93,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         await _supabase.from('broadcast_receipts').delete().eq('staff_id', userId);
         
         if (mounted) {
-          setState(() {}); // Trigger refresh
+          setState(() {
+            _broadcastsFuture = _loadBroadcasts(userId);
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('All alerts deleted')),
           );
@@ -94,8 +112,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = _supabase.auth.currentUser?.id;
-
     return Column(
       children: [
         // Integrated Back Header
@@ -136,21 +152,17 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
           ),
         ),
         Expanded(
-          child: userId == null
+          child: _userId == null
               ? const Center(child: Text('Please login to see notifications', style: TextStyle(color: Colors.white38)))
               : StreamBuilder<List<Map<String, dynamic>>>(
-                  stream: _supabase
-                      .from('notifications')
-                      .stream(primaryKey: ['id'])
-                      .eq('user_id', userId),
+                  stream: _notificationsStream,
                   builder: (context, snapshot) {
                     if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                    final notifications = (snapshot.data ?? [])
-                      ..sort((a, b) => (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
+                    final notifications = (snapshot.data ?? []);
 
                     // Also load broadcast messages as notifications
                     return FutureBuilder<List>(
-                      future: _loadBroadcasts(userId),
+                      future: _broadcastsFuture,
                       builder: (context, bcastSnap) {
                         final broadcasts = bcastSnap.data ?? [];
                         final allItems = [
@@ -176,7 +188,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                         return ListView.builder(
                           padding: const EdgeInsets.all(20),
                           itemCount: allItems.length,
-                          itemBuilder: (context, index) => _buildNotificationTile(allItems[index], userId, context),
+                          itemBuilder: (context, index) => _buildNotificationTile(allItems[index], _userId!, context),
                         );
                       },
                     );

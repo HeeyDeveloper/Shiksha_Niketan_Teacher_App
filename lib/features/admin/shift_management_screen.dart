@@ -1,6 +1,9 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../data/services/access_control_service.dart';
 
 class ShiftManagementScreen extends StatefulWidget {
   final bool showAppBar;
@@ -12,11 +15,15 @@ class ShiftManagementScreen extends StatefulWidget {
 
 class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   final _nameController = TextEditingController();
   final _startController = TextEditingController(text: '07:30:00');
   final _endController = TextEditingController(text: '14:00:00');
   final _lateController = TextEditingController(text: '07:45:00');
   Stream<List<Map<String, dynamic>>>? _shiftsStream;
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
+  bool get _canDeleteStaffIntel => _access.currentUserCanDelete('Staff Intel');
 
   @override
   void initState() {
@@ -159,12 +166,13 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                             children: [
                               IconButton(
                                 icon: const Icon(Icons.edit_outlined, size: 20, color: Colors.white60),
-                                onPressed: () => _showShiftDialog(shift: shift),
+                                onPressed: _canEditStaffIntel ? () => _showShiftDialog(shift: shift) : null,
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
-                                onPressed: () => _confirmDeleteShift(shift),
-                              ),
+                              if (_canDeleteStaffIntel)
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
+                                  onPressed: () => _confirmDeleteShift(shift),
+                                ),
                             ],
                           ),
                         ),
@@ -179,18 +187,21 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
         Positioned(
           right: 20,
           bottom: 20,
-          child: FloatingActionButton.extended(
-            onPressed: () => _showShiftDialog(),
-            backgroundColor: primaryColor,
-            icon: const Icon(Icons.add_task_rounded, color: Colors.white),
-            label: Text('Define New Shift', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
+          child: _canEditStaffIntel
+              ? FloatingActionButton.extended(
+                  onPressed: () => _showShiftDialog(),
+                  backgroundColor: primaryColor,
+                  icon: const Icon(Icons.add_task_rounded, color: Colors.white),
+                  label: Text('Define New Shift', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
   }
 
   Future<void> _confirmDeleteShift(Map<String, dynamic> shift) async {
+    if (!_canDeleteStaffIntel) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -231,6 +242,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   }
 
   void _showShiftDialog({Map<String, dynamic>? shift}) {
+    if (!_canEditStaffIntel) return;
     if (shift != null) {
       _nameController.text = shift['name'];
       _startController.text = shift['start_time'];

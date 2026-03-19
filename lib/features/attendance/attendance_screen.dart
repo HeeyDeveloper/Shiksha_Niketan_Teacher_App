@@ -1,3 +1,5 @@
+// ignore_for_file: unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +11,7 @@ import 'dart:async';
 
 import 'package:network_info_plus/network_info_plus.dart';
 import '../../data/services/admin_settings_provider.dart';
+import '../../core/utils/responsive_util.dart';
 
 
 class AttendanceScreen extends StatefulWidget {
@@ -50,9 +53,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     _fetchTodayStatus();
   }
 
+  void _safeSetState(VoidCallback fn) {
+    if (!mounted) return;
+    setState(fn);
+  }
+
   Future<void> _loadAdminSettings() async {
     final settings = await AdminSettingsProvider.loadSettings();
-    setState(() {
+    _safeSetState(() {
       allowedLat = settings['latitude'] ?? allowedLat;
       allowedLng = settings['longitude'] ?? allowedLng;
       allowedRadius = settings['radius'] ?? allowedRadius;
@@ -70,7 +78,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       currentSsid = await wifi.getWifiName();
       currentBssid = await wifi.getWifiBSSID();
     } catch (e) {
-      setState(() => _message = "WiFi Info Error: $e");
+      _safeSetState(() => _message = "WiFi Info Error: $e");
       return false;
     }
     if (useBssid) {
@@ -89,6 +97,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void _startTimer() {
     _liveTimer?.cancel();
     _liveTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_todayAttendance != null && _todayAttendance!['check_in'] != null) {
         final checkInStr = _todayAttendance!['check_in'];
         // Ensure check_in includes today's date so DateTime.parse works correctly with Z.
@@ -111,7 +123,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
              }
            }
              
-           setState(() {
+           _safeSetState(() {
              _workedDuration = now.difference(checkInTime);
              if (_workedDuration.isNegative) _workedDuration = Duration.zero;
            });
@@ -178,7 +190,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
       if (!mounted) return;
 
-      setState(() {
+      _safeSetState(() {
         _isAdmin = profile?['role'] == 'admin';
         _onLeave = leave != null;
         _isHoliday = isHoliday;
@@ -204,12 +216,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       });
     } catch (e) {
       debugPrint('Error fetching status: $e');
-      if (mounted) setState(() => _isInitLoading = false);
+      _safeSetState(() => _isInitLoading = false);
     }
   }
 
   Future<Position?> _getCurrentAndVerifyLocation() async {
-    setState(() {
+    _safeSetState(() {
       _loading = true;
       _message = "Checking location and WiFi...";
     });
@@ -224,24 +236,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         allowedLng,
       );
       if (distance > allowedRadius) {
-        setState(() => _message = "Error: Outside Campus.\nDistance: ${distance.toStringAsFixed(1)}m (Limit: ${allowedRadius.toInt()}m)");
+        _safeSetState(() => _message = "Error: Outside Campus.\nDistance: ${distance.toStringAsFixed(1)}m (Limit: ${allowedRadius.toInt()}m)");
         return null;
       }
 
       // 2. WiFi check
       final onAllowedWifi = await _isOnAllowedWifi();
       if (!onAllowedWifi) {
-        setState(() => _message = useBssid
+        _safeSetState(() => _message = useBssid
             ? "Error: Not connected to allowed WiFi (BSSID mismatch)"
             : "Error: Not connected to allowed WiFi (SSID mismatch)");
         return null;
       }
       return pos;
     } catch (e) {
-      setState(() => _message = "Location/WiFi Error: $e");
+      _safeSetState(() => _message = "Location/WiFi Error: $e");
       return null;
     } finally {
-      setState(() => _loading = false);
+      _safeSetState(() => _loading = false);
     }
   }
 
@@ -274,7 +286,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final pos = await _getCurrentAndVerifyLocation();
     if (pos == null) return;
 
-    setState(() => _loading = true);
+    _safeSetState(() => _loading = true);
     try {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
@@ -290,11 +302,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _attendanceRepo.checkIn(user.id, activeYear['id'], pos.latitude, pos.longitude);
       MovementService().startTracking();
       
-      setState(() => _message = "Check-in Successful!");
+      _safeSetState(() => _message = "Check-in Successful!");
     } catch (e) {
-      setState(() => _message = _formatErrorMessage(e));
+      _safeSetState(() => _message = _formatErrorMessage(e));
     } finally {
-      setState(() => _loading = false);
+      _safeSetState(() => _loading = false);
     }
   }
 
@@ -317,7 +329,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         // Sync to state for handleCheckOut
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _todayAttendance != todayAttendance) {
-            setState(() {
+            _safeSetState(() {
               _todayAttendance = todayAttendance;
             });
             
@@ -346,7 +358,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     tOut = DateTime(now.year, now.month, now.day, int.parse(outParts[0]), int.parse(outParts[1]), outParts.length >= 3 ? int.parse(outParts[2].split('.')[0]) : 0);
                   }
                   
-                  setState(() {
+                  _safeSetState(() {
                     _workedDuration = tOut.difference(tIn);
                   });
                 } catch(e) {
@@ -358,7 +370,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               }
             } else {
                _liveTimer?.cancel();
-               setState(() => _workedDuration = Duration.zero);
+               _safeSetState(() => _workedDuration = Duration.zero);
             }
           }
         });
@@ -386,170 +398,216 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _buildBody(BuildContext context, Color primaryColor, bool canCheckIn, bool canCheckOut, String message, Map<String, dynamic>? todayAttendance) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: primaryColor.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _isAdmin == true ? Icons.admin_panel_settings_rounded : Icons.location_history_rounded,
-                size: 100,
-                color: primaryColor,
-              ),
-            ),
-            const SizedBox(height: 40),
-            Text(
-              _isAdmin == true ? 'Administrative Role' : 'Ready to begin?',
-              style: GoogleFonts.outfit(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: primaryColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  )
-                ],
-              ),
-              child: Text(
-                _isAdmin == true 
-                  ? "Administrators are not required to mark attendance records." 
-                  : (_restrictionMessage ?? _halfDayMessage ?? message),
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  fontSize: 15,
-                  color: _restrictionMessage != null ? Colors.redAccent : (_halfDayMessage != null ? Colors.blueAccent : Colors.black87),
-                  fontWeight: FontWeight.w500,
-                  height: 1.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            if (todayAttendance != null && _todayAttendance?['check_in'] != null)
-              _buildLiveTimer(),
-            const SizedBox(height: 24),
-            if (_isAdmin == true)
-              const SizedBox.shrink()
-            else if (_restrictionMessage != null)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.redAccent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.2)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline_rounded, color: Colors.redAccent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Marking attendance is disabled during leave or holidays.',
-                        style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              // CHECK IN BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: (canCheckIn && !_loading) ? _handleCheckIn : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE2FF00),
-                    disabledBackgroundColor: Colors.grey.shade200,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: _loading
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                      : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.login_rounded, size: 24),
-                      const SizedBox(width: 12),
-                      Text(
-                        'CLOCK IN',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // CHECK OUT BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: (canCheckOut && !_loading) ? () => _handleCheckOutWithData(todayAttendance) : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE2FF00),
-                    disabledBackgroundColor: Colors.grey.shade200,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: _loading
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                      : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.logout_rounded, size: 24),
-                      const SizedBox(width: 12),
-                      Text(
-                        'CLOCK OUT',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 32),
-            Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final compact = ResponsiveUtil.isCompactWidth(width);
+        final ultraCompact = ResponsiveUtil.isUltraCompactWidth(width);
+        final padding = ultraCompact ? 12.0 : (compact ? 16.0 : 24.0);
+        final iconPadding = ultraCompact ? 20.0 : (compact ? 24.0 : 32.0);
+        final iconSize = ultraCompact ? 64.0 : (compact ? 80.0 : 100.0);
+        final titleSize = ultraCompact ? 20.0 : 24.0;
+        final buttonFontSize = ultraCompact ? 14.0 : 16.0;
+
+        return Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(padding),
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.lock_clock_rounded, size: 14, color: Colors.black26),
-                const SizedBox(width: 6),
-                Text(
-                  'Precision required within 50m of campus',
-                  style: GoogleFonts.outfit(fontSize: 12, color: Colors.black26),
+                Container(
+                  padding: EdgeInsets.all(iconPadding),
+                  decoration: BoxDecoration(
+                    color: primaryColor.withValues(alpha: 0.05),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _isAdmin == true ? Icons.admin_panel_settings_rounded : Icons.location_history_rounded,
+                    size: iconSize,
+                    color: primaryColor,
+                  ),
                 ),
+                SizedBox(height: ultraCompact ? 24 : 40),
+                Text(
+                  _isAdmin == true ? 'Administrative Role' : 'Ready to begin?',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    fontSize: titleSize,
+                    fontWeight: FontWeight.bold,
+                    color: primaryColor,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: ultraCompact ? 14 : 20, vertical: ultraCompact ? 14 : 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      )
+                    ],
+                  ),
+                  child: Text(
+                    _isAdmin == true 
+                      ? "Administrators are not required to mark attendance records." 
+                      : (_restrictionMessage ?? _halfDayMessage ?? message),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.outfit(
+                      fontSize: compact ? 14 : 15,
+                      color: _restrictionMessage != null ? Colors.redAccent : (_halfDayMessage != null ? Colors.blueAccent : Colors.black87),
+                      fontWeight: FontWeight.w500,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                if (todayAttendance != null && _todayAttendance?['check_in'] != null)
+                  _buildLiveTimer(),
+                const SizedBox(height: 24),
+                if (_isAdmin == true)
+                  const SizedBox.shrink()
+                else if (_restrictionMessage != null)
+                  Container(
+                    padding: EdgeInsets.all(ultraCompact ? 12 : 16),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.2)),
+                    ),
+                    child: ultraCompact
+                        ? Column(
+                            children: [
+                              const Icon(Icons.info_outline_rounded, color: Colors.redAccent),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Marking attendance is disabled during leave or holidays.',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              const Icon(Icons.info_outline_rounded, color: Colors.redAccent),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Marking attendance is disabled during leave or holidays.',
+                                  style: GoogleFonts.outfit(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                  )
+                else ...[
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: (canCheckIn && !_loading) ? _handleCheckIn : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE2FF00),
+                        disabledBackgroundColor: Colors.grey.shade200,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
+                      child: _loading
+                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.login_rounded, size: 24),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'CLOCK IN',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: buttonFontSize,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: (canCheckOut && !_loading) ? () => _handleCheckOutWithData(todayAttendance) : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE2FF00),
+                        disabledBackgroundColor: Colors.grey.shade200,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
+                      child: _loading
+                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.logout_rounded, size: 24),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'CLOCK OUT',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: buttonFontSize,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 32),
+                if (ultraCompact)
+                  Column(
+                    children: [
+                      Icon(Icons.lock_clock_rounded, size: 14, color: Colors.black26),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Precision required within 50m of campus',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(fontSize: 12, color: Colors.black26),
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.lock_clock_rounded, size: 14, color: Colors.black26),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Precision required within 50m of campus',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.outfit(fontSize: 12, color: Colors.black26),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -559,7 +617,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final pos = await _getCurrentAndVerifyLocation();
     if (pos == null) return;
 
-    setState(() => _loading = true);
+    _safeSetState(() => _loading = true);
     try {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
@@ -569,11 +627,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _attendanceRepo.checkOut(todayAttendance['id'], pos.latitude, pos.longitude);
       MovementService().stopTracking();
 
-      setState(() => _message = "Check-out Successful!");
+      _safeSetState(() => _message = "Check-out Successful!");
     } catch (e) {
-      setState(() => _message = _formatErrorMessage(e));
+      _safeSetState(() => _message = _formatErrorMessage(e));
     } finally {
-      setState(() => _loading = false);
+      _safeSetState(() => _loading = false);
     }
   }
 
@@ -590,50 +648,61 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (isRequiredMet) { timerColor = Colors.greenAccent; }
     else if (isHalfMet) { timerColor = Colors.orangeAccent; }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1210),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          )
-        ],
-      ),
-      child: Column(
-        children: [
-          Text(
-            'TOTAL WORKED HOURS',
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
-              color: Colors.white38,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+        final ultraCompact = ResponsiveUtil.isUltraCompactWidth(constraints.maxWidth);
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(vertical: compact ? 20 : 24, horizontal: compact ? 16 : 32),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A1210),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 15,
+                offset: const Offset(0, 8),
+              )
+            ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            '$hours:$minutes:$seconds',
-            style: GoogleFonts.redHatMono(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: timerColor,
-              letterSpacing: 4,
-            ),
+          child: Column(
+            children: [
+              Text(
+                'TOTAL WORKED HOURS',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: ultraCompact ? 10 : 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: ultraCompact ? 1.2 : 2,
+                  color: Colors.white38,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$hours:$minutes:$seconds',
+                  style: GoogleFonts.redHatMono(
+                    fontSize: ultraCompact ? 32 : (compact ? 40 : 48),
+                    fontWeight: FontWeight.bold,
+                    color: timerColor,
+                    letterSpacing: ultraCompact ? 1.5 : (compact ? 2.5 : 4),
+                  ),
+                ),
+              ),
+              if (isRequiredMet) ...[
+                const SizedBox(height: 8),
+                Text('Full Day Logged ✓', textAlign: TextAlign.center, style: GoogleFonts.outfit(color: Colors.greenAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+              ] else if (isHalfMet) ...[
+                const SizedBox(height: 8),
+                Text('Half Day Reached (4h)', textAlign: TextAlign.center, style: GoogleFonts.outfit(color: Colors.orangeAccent, fontSize: 13, fontWeight: FontWeight.bold)),
+              ]
+            ],
           ),
-          if (isRequiredMet) ...[
-            const SizedBox(height: 8),
-            Text('Full Day Logged ✓', style: GoogleFonts.outfit(color: Colors.greenAccent, fontSize: 13, fontWeight: FontWeight.bold)),
-          ] else if (isHalfMet) ...[
-            const SizedBox(height: 8),
-            Text('Half Day Reached (4h)', style: GoogleFonts.outfit(color: Colors.orangeAccent, fontSize: 13, fontWeight: FontWeight.bold)),
-          ]
-        ],
-      ),
+        );
+      },
     );
   }
 }

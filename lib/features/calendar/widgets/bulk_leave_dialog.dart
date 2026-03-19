@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../data/repositories/leave_repository.dart';
 import '../../../data/models/leave_model.dart';
 import '../../../data/repositories/attendance_repository.dart';
+import '../../../core/utils/responsive_util.dart';
 
 class BulkLeaveDialog extends StatefulWidget {
   final DateTime startDate;
@@ -29,7 +30,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
   late DateTime _end;
   
   List<Map<String, dynamic>> _allStaff = [];
-  Set<String> _selectedStaffIds = {};
+  final Set<String> _selectedStaffIds = {};
   Map<String, double> _clBalances = {};
   bool _applyToAll = false;
   
@@ -222,7 +223,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
         ],
       ),
       content: SizedBox(
-        width: 400,
+        width: ResponsiveUtil.dialogMaxWidth(context, preferred: 400),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -237,11 +238,15 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 18),
-                        const SizedBox(width: 8),
-                        Text('Calendar Alert', style: GoogleFonts.outfit(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13)),
-                      ]),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 18),
+                          Text('Calendar Alert', style: GoogleFonts.outfit(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13)),
+                        ],
+                      ),
                       const SizedBox(height: 4),
                       Text(_warnings.join('\n'), style: GoogleFonts.outfit(color: Colors.amber[100], fontSize: 12)),
                     ],
@@ -259,7 +264,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
                     if (_isHalfDay) _end = _start;
                   });
                 },
-                activeColor: const Color(0xFFF2A23A),
+                activeThumbColor: const Color(0xFFF2A23A),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
               ),
@@ -267,15 +272,34 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
               const SizedBox(height: 8),
 
               // Staff Selection
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('SELECT STAFF', style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                  Text(
-                    _isHalfDay ? '0.5 Day' : '${requestedDays.toInt()} Days',
-                    style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 10, fontWeight: FontWeight.bold),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = ResponsiveUtil.isCompactWidth(constraints.maxWidth);
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('SELECT STAFF', style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                        const SizedBox(height: 4),
+                        Text(
+                          _isHalfDay ? '0.5 Day' : '${requestedDays.toInt()} Days',
+                          style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('SELECT STAFF', style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                      Text(
+                        _isHalfDay ? '0.5 Day' : '${requestedDays.toInt()} Days',
+                        style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 8),
               
@@ -330,7 +354,7 @@ class _BulkLeaveDialogState extends State<BulkLeaveDialog> {
               Text('LEAVE TYPE', style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
               const SizedBox(height: 8),
               DropdownButtonFormField<LeaveType>(
-                value: _selectedLeaveType,
+                initialValue: _selectedLeaveType,
                 dropdownColor: const Color(0xFF160D0B),
                 style: GoogleFonts.outfit(color: Colors.white),
                 decoration: InputDecoration(

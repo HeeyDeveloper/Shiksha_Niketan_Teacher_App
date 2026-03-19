@@ -1,7 +1,10 @@
+// ignore_for_file: curly_braces_in_flow_control_structures, unawaited_futures
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../data/services/access_control_service.dart';
 import './performance_analytics_screen.dart';
 
 class PerformanceReviewScreen extends StatefulWidget {
@@ -15,6 +18,7 @@ class PerformanceReviewScreen extends StatefulWidget {
 class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   bool _isLoading = false;
   List<Map<String, dynamic>> _teachers = [];
   List<Map<String, dynamic>> _academicYears = [];
@@ -28,6 +32,8 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
   Map<String, dynamic> _attendanceStats = {'percentage': 0.0, 'lateCount': 0};
   Map<String, String> _paidLeaves = {}; // leave_type -> salary_deduction_rule
   String _suggestedRatingLabel = '';
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -115,8 +121,9 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
       }
 
       // Late Penalty Logic
-      if (lateCount > 30) suggested -= 2;
-      else if (lateCount > 15) suggested -= 1;
+      if (lateCount > 30) {
+        suggested -= 2;
+      } else if (lateCount > 15) suggested -= 1;
       if (suggested < 1) suggested = 1;
 
       setState(() {
@@ -143,6 +150,7 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
   }
 
   Future<void> _submitReview() async {
+    if (!_canEditStaffIntel) return;
     if (_selectedTeacherId == null || _selectedYearId == null || _rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select teacher, year and rating')));
       return;
@@ -282,24 +290,24 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
           Text('New Performance Review', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: primaryColor)),
           const SizedBox(height: 20),
           DropdownButtonFormField<String>(
-            value: _selectedTeacherId,
+            initialValue: _selectedTeacherId,
             dropdownColor: const Color(0xFF1E1E24),
             style: const TextStyle(color: Colors.white),
             decoration: _inputDecoration('Select Staff member'),
             items: _teachers.map((t) => DropdownMenuItem(value: t['id'] as String, child: Text(t['full_name']))).toList(),
-            onChanged: (v) {
+            onChanged: !_canEditStaffIntel ? null : (v) {
               setState(() => _selectedTeacherId = v);
               if (v != null && _selectedYearId != null) _fetchAttendanceStats(v, _selectedYearId!);
             },
           ),
           const SizedBox(height: 15),
           DropdownButtonFormField<String>(
-            value: _selectedYearId,
+            initialValue: _selectedYearId,
             dropdownColor: const Color(0xFF1E1E24),
             style: const TextStyle(color: Colors.white),
             decoration: _inputDecoration('Academic Year'),
             items: _academicYears.map((y) => DropdownMenuItem(value: y['id'] as String, child: Text(y['year_name']))).toList(),
-            onChanged: (v) {
+            onChanged: !_canEditStaffIntel ? null : (v) {
               setState(() => _selectedYearId = v);
               _loadReviews();
               if (_selectedTeacherId != null && v != null) _fetchAttendanceStats(_selectedTeacherId!, v);
@@ -332,7 +340,7 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
                 color: index < _rating ? Colors.amber : Colors.white24,
                 size: 32,
               ),
-              onPressed: () => setState(() => _rating = index + 1),
+              onPressed: _canEditStaffIntel ? () => setState(() => _rating = index + 1) : null,
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(),
               padding: const EdgeInsets.all(4),
@@ -341,6 +349,7 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
           const SizedBox(height: 15),
           TextField(
             controller: _notesController,
+            enabled: _canEditStaffIntel,
             maxLines: 3,
             style: const TextStyle(color: Colors.white),
             decoration: _inputDecoration('Performance Notes / Annual Review Summary'),
@@ -356,7 +365,7 @@ class _PerformanceReviewScreenState extends State<PerformanceReviewScreen> with 
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              onPressed: _isLoading ? null : _submitReview,
+              onPressed: (!_canEditStaffIntel || _isLoading) ? null : _submitReview,
               child: _isLoading 
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                   : Text('Finalize Review & Apply Increment', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),

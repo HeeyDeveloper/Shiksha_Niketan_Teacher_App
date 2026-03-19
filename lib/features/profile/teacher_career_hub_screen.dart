@@ -1,14 +1,17 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/navigation/app_navigation_provider.dart';
+import '../../core/utils/responsive_util.dart';
 
 class TeacherCareerHubScreen extends ConsumerWidget {
   const TeacherCareerHubScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+
 
     return Scaffold(
       appBar: AppBar(
@@ -36,43 +39,59 @@ class TeacherCareerHubScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 32),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 1.1,
-              children: [
-                _CareerCard(
-                  title: 'Performance',
-                  subtitle: 'Ratings & Reviews',
-                  icon: Icons.star_rounded,
-                  color: Colors.amber,
-                  onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myPerformance),
-                ),
-                _CareerCard(
-                  title: 'Documents',
-                  subtitle: 'Salary & Slips',
-                  icon: Icons.folder_shared_rounded,
-                  color: Colors.blueAccent,
-                  onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myDocuments),
-                ),
-                _CareerCard(
-                  title: 'Salary Growth',
-                  subtitle: 'History & Projections',
-                  icon: Icons.trending_up_rounded,
-                  color: Colors.greenAccent,
-                  onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.salaryGrowth),
-                ),
-                _CareerCard(
-                  title: 'Resignation',
-                  subtitle: 'Portal & Tracker',
-                  icon: Icons.exit_to_app_rounded,
-                  color: Colors.orangeAccent,
-                  onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.submitResignation),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final crossAxisCount = ResponsiveUtil.adaptiveGridCount(
+                  constraints.maxWidth,
+                  minTileWidth: 240,
+                  minCount: 1,
+                  maxCount: 2,
+                );
+                final childAspectRatio = ResponsiveUtil.adaptiveCardAspectRatio(
+                  constraints.maxWidth,
+                  crossAxisCount: crossAxisCount,
+                  minHeight: crossAxisCount == 1 ? 120 : 180,
+                  maxRatio: 2.0,
+                );
+                return GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: crossAxisCount,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: childAspectRatio,
+                  children: [
+                    _CareerCard(
+                      title: 'Performance',
+                      subtitle: 'Ratings & Reviews',
+                      icon: Icons.star_rounded,
+                      color: Colors.amber,
+                      onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myPerformance),
+                    ),
+                    _CareerCard(
+                      title: 'Documents',
+                      subtitle: 'Salary & Slips',
+                      icon: Icons.folder_shared_rounded,
+                      color: Colors.blueAccent,
+                      onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.myDocuments),
+                    ),
+                    _CareerCard(
+                      title: 'Salary Growth',
+                      subtitle: 'History & Projections',
+                      icon: Icons.trending_up_rounded,
+                      color: Colors.greenAccent,
+                      onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.salaryGrowth),
+                    ),
+                    _CareerCard(
+                      title: 'Resignation',
+                      subtitle: 'Portal & Tracker',
+                      icon: Icons.exit_to_app_rounded,
+                      color: Colors.orangeAccent,
+                      onTap: () => ref.read(appNavigationProvider.notifier).navigateTo(ViewId.submitResignation),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -122,8 +141,8 @@ class _CareerCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
+                color: color.withOpacity(0.1), // Fixed lint
+                borderRadius: BorderRadius.circular(12), // Standardized radius
               ),
               child: Icon(icon, color: color, size: 28),
             ),

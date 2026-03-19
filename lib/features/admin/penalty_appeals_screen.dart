@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'dart:async';
 import '../../data/services/whatsapp_service.dart';
 import '../../data/services/notification_service.dart';
+import '../../data/services/access_control_service.dart';
 
 class PenaltyAppealsScreen extends StatefulWidget {
   final bool showAppBar;
@@ -15,8 +17,69 @@ class PenaltyAppealsScreen extends StatefulWidget {
 
 class _PenaltyAppealsScreenState extends State<PenaltyAppealsScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
+  final Map<String, Map<String, dynamic>> _profilesById = {};
+  final Set<String> _pendingProfileIds = {};
+  late final Stream<List<Map<String, dynamic>>> _appealsStream;
+  StreamSubscription<List<Map<String, dynamic>>>? _appealsSubscription;
+
+  bool get _canEditStaffFinances =>
+      _access.currentUserCanEdit('Staff Finances');
+
+  @override
+  void initState() {
+    super.initState();
+    _appealsStream = _supabase
+        .from('penalty_appeals')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false)
+        .asBroadcastStream();
+    _appealsSubscription = _appealsStream.listen((appeals) {
+      unawaited(_primeProfiles(appeals));
+    });
+  }
+
+  @override
+  void dispose() {
+    _appealsSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _primeProfiles(List<Map<String, dynamic>> appeals) async {
+    final missingIds = appeals
+        .map((appeal) => appeal['user_id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty && !_profilesById.containsKey(id) && !_pendingProfileIds.contains(id))
+        .toSet()
+        .toList();
+
+    if (missingIds.isEmpty) return;
+
+    _pendingProfileIds.addAll(missingIds);
+    try {
+      final profiles = await _supabase
+          .from('profiles')
+          .select('id, full_name')
+          .inFilter('id', missingIds);
+
+      if (!mounted) return;
+      setState(() {
+        for (final profile in profiles) {
+          final id = profile['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            _profilesById[id] = Map<String, dynamic>.from(profile);
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Error preloading appeal profiles: $e');
+    } finally {
+      _pendingProfileIds.removeAll(missingIds);
+    }
+  }
 
   Future<void> _handleAppeal(Map<String, dynamic> appeal, String decision) async {
+    if (!_canEditStaffFinances) return;
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (context) => _AppealDecisionDialog(
@@ -36,6 +99,7 @@ class _PenaltyAppealsScreenState extends State<PenaltyAppealsScreen> {
   }
 
   Future<void> _processDecision(Map<String, dynamic> appeal, String decision, String reason, double approvedAmount) async {
+    if (!_canEditStaffFinances) return;
     try {
       await _supabase.from('penalty_appeals').update({
         'status': decision,
@@ -118,7 +182,7 @@ class _PenaltyAppealsScreenState extends State<PenaltyAppealsScreen> {
   @override
   Widget build(BuildContext context) {
     final body = StreamBuilder(
-      stream: _supabase.from('penalty_appeals').stream(primaryKey: ['id']).order('created_at', ascending: false),
+      stream: _appealsStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final appeals = snapshot.data as List<Map<String, dynamic>>;
@@ -132,56 +196,51 @@ class _PenaltyAppealsScreenState extends State<PenaltyAppealsScreen> {
           itemCount: appeals.length,
           itemBuilder: (context, index) {
             final appeal = appeals[index];
-            return StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase.from('profiles').stream(primaryKey: ['id']).eq('id', appeal['user_id']),
-              builder: (context, profileSnapshot) {
-                final profile = profileSnapshot.hasData && profileSnapshot.data!.isNotEmpty ? profileSnapshot.data!.first : null;
-                final name = profile?['full_name'] ?? 'Loading...';
-                final enrichedAppeal = {...appeal, 'profiles': profile ?? {'full_name': '...'}};
-                
-                return Card(
-                  color: const Color(0xFF160D0B),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            final profile = _profilesById[appeal['user_id']?.toString()];
+            final name = profile?['full_name'] ?? 'Loading...';
+            final enrichedAppeal = {...appeal, 'profiles': profile ?? {'full_name': '...'}};
+            
+            return Card(
+              color: const Color(0xFF160D0B),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
-                            _buildStatusBadge(appeal['status']),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text('Penalty: ₹${appeal['amount']} (${appeal['penalty_type']})', style: const TextStyle(color: Colors.white70)),
-                        const SizedBox(height: 4),
-                        Text('Reason: ${appeal['appeal_reason']}', style: const TextStyle(color: Colors.white38, fontSize: 12)),
-                        if (appeal['status'] == 'pending') ...[
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton(onPressed: () => _handleAppeal(enrichedAppeal, 'rejected'), child: const Text('REJECT', style: TextStyle(color: Colors.red))),
-                              const SizedBox(width: 8),
-                              ElevatedButton(
-                                onPressed: () => _handleAppeal(enrichedAppeal, 'approved'),
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                child: const Text('APPROVE', style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
-                          )
-                        ] else if (appeal['admin_response'] != null) ...[
-                          const SizedBox(height: 8),
-                          const Divider(color: Colors.white10),
-                          Text('Admin Note: ${appeal['admin_response']}', style: const TextStyle(color: Colors.white54, fontSize: 11, fontStyle: FontStyle.italic)),
-                        ],
+                        Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                        _buildStatusBadge(appeal['status']),
                       ],
                     ),
-                  ),
-                );
-              },
+                    const SizedBox(height: 8),
+                    Text('Penalty: ₹${appeal['amount']} (${appeal['penalty_type']})', style: const TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 4),
+                    Text('Reason: ${appeal['appeal_reason']}', style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                    if (appeal['status'] == 'pending' && _canEditStaffFinances) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(onPressed: () => _handleAppeal(enrichedAppeal, 'rejected'), child: const Text('REJECT', style: TextStyle(color: Colors.red))),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: () => _handleAppeal(enrichedAppeal, 'approved'),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                            child: const Text('APPROVE', style: TextStyle(color: Colors.white)),
+                          ),
+                        ],
+                      )
+                    ] else if (appeal['admin_response'] != null) ...[
+                      const SizedBox(height: 8),
+                      const Divider(color: Colors.white10),
+                      Text('Admin Note: ${appeal['admin_response']}', style: const TextStyle(color: Colors.white54, fontSize: 11, fontStyle: FontStyle.italic)),
+                    ],
+                  ],
+                ),
+              ),
             );
           },
         );

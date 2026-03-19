@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/school_constants.dart';
 
@@ -231,7 +232,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
       isScrollControlled: true,
       backgroundColor: const Color(0xFF1A0F0E),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -263,7 +264,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: primaryColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Icon(Icons.receipt_long_rounded, color: primaryColor, size: 20),
                     ),
@@ -295,7 +296,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
                     prefixIcon: Icon(Icons.label_outline_rounded, color: Colors.white38),
@@ -369,7 +370,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryColor,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     ),
                     icon: const Icon(Icons.save_rounded, size: 20),
                     label: Text(
@@ -436,7 +437,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: value ? primaryColor.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: value ? primaryColor.withValues(alpha: 0.25) : Colors.white.withValues(alpha: 0.06),
         ),
@@ -468,7 +469,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         backgroundColor: const Color(0xFF1A0F0E),
         title: Row(
           children: [
@@ -490,7 +491,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             icon: const Icon(Icons.check_rounded, size: 18),
             label: Text('Apply Now', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
@@ -545,7 +546,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         backgroundColor: const Color(0xFF1A0F0E),
         title: Row(
           children: [
@@ -567,7 +568,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
             label: Text('Apply All', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
@@ -829,7 +830,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: primaryColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(Icons.class_rounded, color: primaryColor, size: 18),
                 ),
@@ -923,7 +924,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryColor,
                       side: BorderSide(color: primaryColor.withValues(alpha: 0.4)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     ),
                     icon: Icon(hasTemplate ? Icons.edit_rounded : Icons.add_rounded, size: 16),
                     label: Text(
@@ -946,7 +947,7 @@ class _FeeStructureTemplatesScreenState extends State<FeeStructureTemplatesScree
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryColor,
                         foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       ),
                       icon: const Icon(Icons.bolt_rounded, size: 16),
                       label: Text(

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../data/repositories/resignation_repository.dart';
 import '../../data/models/resignation_model.dart';
+import '../../data/services/access_control_service.dart';
 import '../../core/navigation/app_navigation_provider.dart';
 
 class AdminResignationManagementScreen extends ConsumerStatefulWidget {
@@ -16,8 +18,11 @@ class AdminResignationManagementScreen extends ConsumerStatefulWidget {
 
 class _AdminResignationManagementScreenState extends ConsumerState<AdminResignationManagementScreen> {
   final _resignationRepo = ResignationRepository();
+  final _access = AccessControlService();
   List<ResignationModel> _resignations = [];
   bool _isLoading = true;
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -44,6 +49,7 @@ class _AdminResignationManagementScreenState extends ConsumerState<AdminResignat
   }
 
   Future<void> _handleStatusUpdate(ResignationModel resignation, ResignationStatus status) async {
+    if (!_canEditStaffIntel) return;
     final notesController = TextEditingController();
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -101,7 +107,7 @@ class _AdminResignationManagementScreenState extends ConsumerState<AdminResignat
           status: status,
           notes: notesController.text,
         );
-        _fetchResignations();
+        unawaited(_fetchResignations());
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -164,7 +170,7 @@ class _AdminResignationManagementScreenState extends ConsumerState<AdminResignat
                   color: const Color(0xFF160D0B),
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     side: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
                   ),
                   child: Padding(
@@ -235,7 +241,7 @@ class _AdminResignationManagementScreenState extends ConsumerState<AdminResignat
                             ),
                           ),
                         ],
-                        if (r.status == ResignationStatus.pending) ...[
+                        if (r.status == ResignationStatus.pending && _canEditStaffIntel) ...[
                           const SizedBox(height: 16),
                           Row(
                             children: [

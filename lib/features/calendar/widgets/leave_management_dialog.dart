@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../data/repositories/leave_repository.dart';
+import '../../../core/utils/responsive_util.dart';
 
 class LeaveManagementDialog extends StatefulWidget {
   final DateTime date;
@@ -104,12 +105,25 @@ class _LeaveManagementDialogState extends State<LeaveManagementDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Manage Leaves', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-              Text(DateFormat('dd MMMM yyyy').format(widget.date), style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Manage Leaves',
+                  style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  DateFormat('dd MMMM yyyy').format(widget.date),
+                  style: GoogleFonts.outfit(color: Colors.white38, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
           IconButton(
             onPressed: () => Navigator.pop(context),
@@ -118,7 +132,7 @@ class _LeaveManagementDialogState extends State<LeaveManagementDialog> {
         ],
       ),
       content: SizedBox(
-        width: 400,
+        width: ResponsiveUtil.dialogMaxWidth(context, preferred: 400),
         child: _isDeleting 
             ? const SizedBox(height: 100, child: Center(child: CircularProgressIndicator(color: Color(0xFFF2A23A))))
             : widget.leaves.isEmpty 

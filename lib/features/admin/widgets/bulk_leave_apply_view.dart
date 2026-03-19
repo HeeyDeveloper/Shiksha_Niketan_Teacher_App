@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../data/repositories/leave_repository.dart';
 import '../../../data/models/leave_model.dart';
 import '../../../data/repositories/attendance_repository.dart';
+import '../../../data/services/access_control_service.dart';
 
 class BulkLeaveApplyView extends StatefulWidget {
   const BulkLeaveApplyView({super.key});
@@ -17,12 +18,13 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
   final _supabase = Supabase.instance.client;
   final _leaveRepo = LeaveRepository();
   final _attendanceRepo = AttendanceRepository();
+  final _access = AccessControlService();
   
   DateTime _start = DateTime.now();
   DateTime _end = DateTime.now();
   
   List<Map<String, dynamic>> _allStaff = [];
-  Set<String> _selectedStaffIds = {};
+  final Set<String> _selectedStaffIds = {};
   Map<String, double> _clBalances = {};
   bool _applyToAll = false;
   
@@ -35,6 +37,8 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
   bool _isSaving = false;
   
   List<String> _warnings = [];
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -80,6 +84,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
   }
 
   void _onApply() async {
+    if (!_canEditStaffIntel) return;
     if (!_applyToAll && _selectedStaffIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select at least one staff member.')));
       return;
@@ -214,7 +219,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              onPressed: _isSaving ? null : _onApply,
+              onPressed: (!_canEditStaffIntel || _isSaving) ? null : _onApply,
               child: _isSaving
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
                   : Text('APPLY BULK LEAVE', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -285,7 +290,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
 
   Widget _datePickerTile(String label, DateTime date, Function(DateTime) onPicked) {
     return InkWell(
-      onTap: () async {
+      onTap: !_canEditStaffIntel ? null : () async {
         final d = await showDatePicker(
           context: context,
           initialDate: date,
@@ -338,7 +343,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
           children: [
             Text('SELECT STAFF MEMBERS', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1)),
             TextButton(
-              onPressed: () => setState(() {
+              onPressed: !_canEditStaffIntel ? null : () => setState(() {
                 _applyToAll = !_applyToAll;
                 if (_applyToAll) _selectedStaffIds.clear();
               }),
@@ -362,14 +367,17 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
               final bool isLowBalance = _selectedLeaveType == LeaveType.casual && balance < requestedDays;
 
               return CheckboxListTile(
-                enabled: !_applyToAll,
+                enabled: !_applyToAll && _canEditStaffIntel,
                 title: Text(s['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent : Colors.white, fontSize: 15, fontWeight: FontWeight.w500)),
                 subtitle: Text('${s['department'] ?? 'No Dept'} • CL: ${balance.toInt()}', style: GoogleFonts.outfit(color: isLowBalance ? Colors.redAccent.withValues(alpha: 0.6) : Colors.white38, fontSize: 12)),
                 value: isSelected,
-                onChanged: _applyToAll ? null : (val) {
+                onChanged: (_applyToAll || !_canEditStaffIntel) ? null : (val) {
                   setState(() {
-                    if (val == true) _selectedStaffIds.add(id);
-                    else _selectedStaffIds.remove(id);
+                    if (val == true) {
+                      _selectedStaffIds.add(id);
+                    } else {
+                      _selectedStaffIds.remove(id);
+                    }
                   });
                 },
                 activeColor: const Color(0xFFF2A23A),
@@ -394,7 +402,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
               Text('LEAVE TYPE', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<LeaveType>(
-                value: _selectedLeaveType,
+                initialValue: _selectedLeaveType,
                 dropdownColor: const Color(0xFF160D0B),
                 style: GoogleFonts.outfit(color: Colors.white),
                 decoration: InputDecoration(
@@ -406,7 +414,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
                   value: t,
                   child: Text(t.toString().split('.').last.toUpperCase()),
                 )).toList(),
-                onChanged: (val) => setState(() => _selectedLeaveType = val!),
+                onChanged: !_canEditStaffIntel ? null : (val) => setState(() => _selectedLeaveType = val!),
               ),
             ],
           ),
@@ -421,6 +429,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
               const SizedBox(height: 8),
               TextField(
                 controller: _reasonController,
+                enabled: _canEditStaffIntel,
                 maxLines: 1,
                 style: GoogleFonts.outfit(color: Colors.white),
                 decoration: InputDecoration(
@@ -448,8 +457,8 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
             title: Text('HALF DAY LEAVE', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
             subtitle: Text('Apply 0.5 days each', style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13)),
             value: _isHalfDay,
-            activeColor: const Color(0xFFF2A23A),
-            onChanged: (val) {
+            activeThumbColor: const Color(0xFFF2A23A),
+            onChanged: !_canEditStaffIntel ? null : (val) {
               setState(() {
                 _isHalfDay = val;
                 if (_isHalfDay) _end = _start;
@@ -477,7 +486,7 @@ class _BulkLeaveApplyViewState extends State<BulkLeaveApplyView> {
                       ButtonSegment(value: 'second_half', label: Text('2nd Half')),
                     ],
                     selected: {_halfDayPeriod},
-                    onSelectionChanged: (Set<String> newSelection) {
+                    onSelectionChanged: !_canEditStaffIntel ? null : (Set<String> newSelection) {
                       setState(() {
                         _halfDayPeriod = newSelection.first;
                       });

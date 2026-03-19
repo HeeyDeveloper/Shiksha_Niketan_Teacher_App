@@ -1,0 +1,390 @@
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart
+FUNCS: saveState@14:Future<void>, restoreState@25:Future<ViewState?>, toJson@115:Map<String, dynamic>, toJson@126:Map<String, dynamic>, toJson@151:Map<String, dynamic>, copyWith@200:ViewState, toJson@222:Map<String, dynamic>, toJson@253:Map<String, dynamic>, copyWith@294:AppNavigationState, canNavigate@317:Future<NavigationGuardResult>, canNavigate@323:Future<NavigationGuardResult>, canNavigate@344:Future<NavigationGuardResult>, registerGuard@372:void, navigateTo@377:void, navigateToViewState@393:void, _executeNavigation@397:Future<void>, _performSync@433:Future<void>, restoreSession@454:Future<void>, handleDeepLink@462:Future<void>, tryParseDeepLink@472:ViewState?, goBack@501:void, reset@514:void
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_arguments_provider.dart
+FUNCS: setArguments@6:void, getArgs@10:Map<String, dynamic>?, clearArgs@14:void
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_registry.dart
+FUNCS: getView@72:Widget, getViewFromState@77:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\responsive_util.dart
+FUNCS: isMobile@7:bool, isTablet@10:bool, isDesktop@14:bool
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\stream_resilience.dart
+FUNCS: Function@13:Stream<T>, Function@54:Future<T>, appResilientStream@100:Stream<T>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\mappers\salary_mapper.dart
+FUNCS: fromDto@5:SalaryRecord, toDto@32:SalaryDto, _parseStatus@58:SalaryStatus
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\dto\salary_dto.dart
+FUNCS: toSupabase@50:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_balance_model.dart
+FUNCS: toJson@35:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_model.dart
+FUNCS: toJson@76:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_policy_model.dart
+FUNCS: safeBool@41:bool, toJson@66:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\material_model.dart
+FUNCS: toJson@41:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\purchase_request_model.dart
+FUNCS: toJson@53:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\resignation_model.dart
+FUNCS: toJson@49:Map<String, dynamic>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart
+FUNCS: getCurrentPosition@13:Future<Position>, isWithinGeofence@37:Future<bool>, parseShiftTime@69:DateTime, isHoliday@91:Future<bool>, resolveActiveShift@129:Future<Map<String, dynamic>?>, checkIn@184:Future<void>, checkOut@266:Future<void>, autoProcessNightlyAbsents@340:Future<void>, _applySandwichRule@457:Future<void>, updateAttendanceRecord@500:Future<void>, calculateMonthlyMetrics@580:Future<Map<String, double>>, syncLeaveToAttendance@614:Future<void>, _triggerNightlyProcessViaEdge@642:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\audit_log_repository.dart
+FUNCS: logAction@6:Future<void>, getLogs@29:Future<List<Map<String, dynamic>>>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart
+FUNCS: getEventTypes@7:Future<List<Map<String, dynamic>>>, getEvents@15:Future<List<Map<String, dynamic>>>, checkConflicts@34:Future<List<Map<String, dynamic>>>, updateRSVP@57:Future<void>, getUserRSVP@69:Future<Map<String, dynamic>?>, getRSVPStats@81:Future<Map<String, int>>, watchEvents@96:Stream<List<Map<String, dynamic>>>, createEvent@108:Future<void>, updateEvent@116:Future<void>, deleteEvent@120:Future<void>, duplicateEvent@124:Future<void>, cancelEvent@134:Future<void>, deleteAllEvents@138:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart
+FUNCS: getModuleConfig@106:Future<Map<String, dynamic>>, getResignationPolicy@110:Future<Map<String, dynamic>>, getStatusCatalogs@117:Future<Map<String, dynamic>>, getAppraisalConfig@121:Future<Map<String, dynamic>>, getIncrementConfig@125:Future<Map<String, dynamic>>, getWhatsAppConfig@129:Future<Map<String, dynamic>>, saveSystemSetting@133:Future<void>, fetchStaffDirectory@144:Future<List<Map<String, dynamic>>>, fetchStaffProfileBundle@154:Future<Map<String, dynamic>>, ensureStaffHrProfile@174:Future<Map<String, dynamic>>, saveStaffHrProfile@228:Future<void>, fetchTemplates@264:Future<List<Map<String, dynamic>>>, fetchDefaultTemplate@275:Future<Map<String, dynamic>?>, saveTemplate@289:Future<Map<String, dynamic>>, fetchStaffDocuments@356:Future<List<Map<String, dynamic>>>, getSignedUrl@365:Future<String>, deleteStaffDocument@377:Future<void>, fetchCommunicationLogs@403:Future<List<Map<String, dynamic>>>, generateAppointmentLetter@414:Future<Map<String, dynamic>>, sendAppointmentLetterOnWhatsApp@529:Future<bool>, processNewStaffOnboarding@603:Future<Map<String, dynamic>>, fetchResignations@632:Future<List<Map<String, dynamic>>>, fetchExitClearanceItems@643:Future<List<Map<String, dynamic>>>, fetchActiveExitClearanceTemplate@654:Future<Map<String, dynamic>>, saveExitClearanceTemplate@677:Future<void>, submitResignation@710:Future<Map<String, dynamic>>, updateResignation@798:Future<void>, updateExitClearanceItem@844:Future<void>, fetchAppraisals@860:Future<List<Map<String, dynamic>>>, fetchIncrementHistory@871:Future<List<Map<String, dynamic>>>, saveAppraisal@882:Future<Map<String, dynamic>>, approveAppraisalAndIncrement@971:Future<Map<String, dynamic>>, _getSystemSetting@1142:Future<Map<String, dynamic>>, _mergeMaps@1161:Map<String, dynamic>, _buildTemplateVariables@1180:Map<String, String>, _renderTemplate@1207:String, _uploadManagedFile@1215:Future<Map<String, dynamic>>, _humanizeRole@1249:String, _safeDateString@1260:String, _currency@1271:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart
+FUNCS: getInventoryKPIs@13:Future<Map<String, dynamic>>, getMaterials@53:Future<List<Material>>, getMaterialsStream@66:Stream<List<Material>>, getUniqueCategories@78:Future<List<String>>, addMaterial@89:Future<void>, updateMaterial@109:Future<void>, adjustStock@113:Future<void>, deleteMaterial@134:Future<void>, getPendingDistributions@142:Future<List<StudentMaterialAllocation>>, getPendingDistributionsStream@150:Stream<List<StudentMaterialAllocation>>, markAsDelivered@161:Future<void>, getTransactions@196:Future<List<MaterialTransaction>>, getTransactionsStream@204:Stream<List<MaterialTransaction>>, deleteAllTransactions@216:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart
+FUNCS: uploadLeaveDocument@19:Future<String>, getSignedUrl@34:Future<String>, getLeavePolicies@45:Future<List<LeavePolicyModel>>, checkDuplicateLeave@52:Future<bool>, applyForLeave@67:Future<void>, getMyLeaves@161:Future<List<LeaveRequestModel>>, getAllLeaves@171:Future<List<Map<String, dynamic>>>, updateLeaveStatus@180:Future<void>, updateLeavesStatusBulk@325:Future<void>, applyBulkLeave@419:Future<Map<String, List<String>>>, getLeaveBalance@540:Future<LeaveBalanceModel?>, updateBalance@553:Future<void>, checkAndCreditMonthlyCL@597:Future<void>, _countMonthHolidays@658:Future<int>, _countWorkedDays@681:Future<double>, _recordAccrualStatus@700:Future<void>, recalculateMonthlyEligibility@740:Future<void>, calculateDailyRate@742:Future<double>, processYearEndCashOut@748:Future<void>, deleteLeaveRequest@778:Future<void>, cancelLeaveRequest@842:Future<void>, _checkAndCreditMonthlyCLViaEdge@864:Future<void>, _processYearEndCashOutViaEdge@881:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\profile_repository.dart
+FUNCS: getProfile@69:Future<ProfileModel>, updateProfile@77:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart
+FUNCS: getMyRequests@8:Future<List<PurchaseRequest>>, getAllRequests@18:Future<List<PurchaseRequest>>, getAdminRequestsStream@27:Stream<List<PurchaseRequest>>, getMyRequestsStream@38:Stream<List<PurchaseRequest>>, submitRequest@50:Future<void>, updateRequestStatus@54:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart
+FUNCS: submitResignation@7:Future<void>, getAllResignations@19:Future<List<ResignationModel>>, getResignationStatusForUser@28:Future<ResignationModel?>, updateResignationStatus@41:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart
+FUNCS: addDeduction@11:Future<void>, calculateMonthlySalary@60:Future<void>, saveSalaryDraft@310:Future<void>, approveSalary@356:Future<void>, processYearEndCLCashOut@371:Future<void>, fetchRawProfile@441:Future<Map<String, dynamic>>, fetchRawResignation@445:Future<Map<String, dynamic>?>, fetchActiveAcademicYear@456:Future<Map<String, dynamic>?>, fetchHolidaysInRange@460:Future<List<String>>, fetchAttendanceRecords@492:Future<List<Map<String, dynamic>>>, markAttendanceAsPaid@506:Future<void>, fetchSalaryRecord@513:Future<SalaryDto?>, saveSalaryRecord@524:Future<void>, _calculateMonthlySalaryViaEdge@532:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart
+FUNCS: toJson@18:Map<String, dynamic>, toJson@33:Map<String, dynamic>, toJson@45:Map<String, dynamic>, toJson@62:Map<String, dynamic>, toJson@92:Map<String, dynamic>, calculate@132:SalarySlipModel, saveSalarySlip@190:Future<String>, updatePdfUrl@249:Future<void>, fetchSlipsByYear@253:Future<List<SalarySlipModel>>, fetchAllForTeacher@269:Future<List<SalarySlipModel>>, deleteSalarySlip@282:Future<void>, getSignedUrl@286:Future<String>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart
+FUNCS: requestSwap@10:Future<void>, getMyRequests@40:Future<List<Map<String, dynamic>>>, getAllPendingRequests@49:Future<List<Map<String, dynamic>>>, updateRequestStatus@58:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart
+FUNCS: initializePermissions@25:Future<void>, hasPermission@60:bool, checkPermission@96:bool, canView@146:bool, canEdit@147:bool, canDelete@148:bool, getAllowedRoles@150:List<String>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart
+FUNCS: loadSettings@14:Future<Map<String, dynamic>>, saveSettings@41:Future<void>, _getLocal@59:dynamic, _parseValue@64:dynamic
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart
+FUNCS: _recordLoginEvent@15:Future<void>, canUseBiometrics@60:Future<bool>, saveCredentials@66:Future<void>, recordPasswordLoginEvent@72:Future<void>, getSavedEmail@76:Future<String?>, isBiometricEnabled@80:Future<bool>, authenticateWithBiometrics@85:Future<bool>, _clearManualLogout@117:Future<void>, clearManualLogoutFlag@122:Future<void>, disableBiometrics@124:Future<void>, systemReset@130:Future<void>, signOut@137:Future<void>, resetPassword@148:Future<void>, requestOtp@153:Future<Map<String, dynamic>>, verifyOtpAndLogin@171:Future<bool>, refreshSessionOrLogin@217:Future<bool>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\export_service.dart
+FUNCS: exportToCsv@11:Future<String?>, downloadFile@77:Future<String?>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\fee_service.dart
+FUNCS: generateMonthlyFees@9:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\movement_service.dart
+FUNCS: startTracking@20:Future<void>, stopTracking@57:void, _checkMovement@62:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart
+FUNCS: initialize@38:Future<void>, _listenToNotifications@108:void, showPushNotification@151:Future<void>, notifyAdmins@209:Future<void>, notifyUser@233:Future<void>, notifyRole@253:Future<void>, notifyAll@278:Future<void>, handleNotificationClick@300:Future<void>, dispose@345:void
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart
+FUNCS: isOnline@21:Future<bool>, cacheData@35:Future<void>, getCachedData@47:Future<List<Map<String, dynamic>>?>, getLastCacheTime@61:Future<String?>, fetchWithCache@67:Future<List<Map<String, dynamic>>>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\parent_import_service.dart
+FUNCS: importParentsFromCsv@11:Future<Map<String, int>>, downloadTemplate@70:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart
+FUNCS: generateOfficialLetter@12:Future<File>, generateFeeReceipt@198:Future<File>, addCategoryHeader@280:void, addItems@288:void, generateStudentID@514:Future<File>, generateAuditReport@573:Future<File>, generateSalarySlip@646:Future<File>, generateFinancialReport@941:Future<File>, generateFeeAcknowledgment@1089:Future<File>, addCatHeader@1220:void, addCatItems@1224:void, _cleanDescription@1416:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\quote_service.dart
+FUNCS: getDailyQuote@24:Future<String>, _getRandomLocalQuote@66:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\eligibility_engine.dart
+FUNCS: isEligibleForHolidayPay@3:bool, calculateHolidayIneligibilityDeductions@14:double, countIneligibleHolidays@35:int
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\penalty_engine.dart
+FUNCS: calculateLateDeductions@3:double, calculatePhoneDeductions@21:double, calculateAbsentDeductions@25:double
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_calculator.dart
+FUNCS: calculateProratedBase@3:double, calculatePayableDays@49:int
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_service.dart
+FUNCS: generateMonthlySalary@35:Future<Result<SalaryRecord>>, approveSalary@246:Future<Result<void>>, saveSalaryDraft@255:Future<Result<void>>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\school_settings_service.dart
+FUNCS: fetchSettings@41:Future<SchoolSettingsModel>, updateSettings@46:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart
+FUNCS: toJson@24:Map<String, dynamic>, addToQueue@53:Future<void>, attemptSync@82:Future<void>, _processTask@117:Future<bool>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart
+FUNCS: sendSalaryAlert@12:Future<bool>, sendFeeReceipt@33:Future<bool>, sendNewChargeAlert@49:Future<bool>, sendEnrollmentUpdate@67:Future<bool>, sendLeaveNotification@83:Future<bool>, sendStaffOnboarding@97:Future<bool>, sendClosureAlert@123:Future<bool>, sendNotification@144:Future<bool>, sendFeeDueReminder@182:Future<bool>, sendSystemAnnouncement@204:Future<bool>, sendFeeStatement@223:Future<bool>, sendStudentPromotionAlert@239:Future<bool>, _callUltraBypass@259:Future<bool>, broadcastToAdmins@324:Future<void>, sendMonthlyStatement@337:Future<bool>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\academic_year_screen.dart
+FUNCS: createState@12:State<AcademicYearScreen>, initState@22:void, _loadSettings@27:Future<void>, _updateStartMonth@39:Future<void>, _toggleActive@66:Future<void>, _deleteYear@79:Future<void>, _addYear@129:Future<void>, _datePreviewRow@278:Widget, build@289:Widget, _buildGlobalSettingsCard@449:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_correction_review_screen.dart
+FUNCS: createState@16:ConsumerState<AdminAttendanceCorrectionReviewScreen>, initState@25:void, _setupStream@30:void, _refreshData@37:void, _processCorrection@43:Future<void>, _selectTime@106:Future<void>, _showActionDialog@128:void, build@221:Widget, _buildManualEntryFab@339:Widget, _showManualEntryDialog@348:void, _inputDecoration@492:InputDecoration, _displayField@505:Widget, _timeField@529:Widget, _buildStatusChip@548:Widget, build@567:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_editor_screen.dart
+FUNCS: createState@19:ConsumerState<AdminAttendanceEditorScreen>, build@30:Widget, _submitCorrection@173:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_attendance_reports_screen.dart
+FUNCS: createState@16:State<AdminAttendanceReportsScreen>, initState@31:void, _refreshStream@37:void, build@44:Widget, _buildFilterSection@87:Widget, _inputDecoration@192:InputDecoration, _buildRecordCard@205:Widget, _infoItem@308:Widget, _getFormattedPeriod@318:String, _selectPeriod@324:void, _getAttendanceStream@338:Stream<List<Map<String, dynamic>>>, _formatTime@375:String, _formatHours@389:String, _confirmDelete@400:void, _exportData@449:void, _getFilteredRecords@500:Future<List<Map<String, dynamic>>>, _showOverrideDialog@525:void, _timeField@691:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_emergency_override_screen.dart
+FUNCS: createState@11:State<AdminEmergencyOverrideScreen>, initState@22:void, _loadSettings@27:Future<void>, _saveSandwichRule@49:Future<void>, _saveFreezeDate@62:Future<void>, _updateOverride@79:Future<void>, build@105:Widget, _buildOverrideCard@179:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_balance_management_screen.dart
+FUNCS: createState@13:State<AdminLeaveBalanceManagementScreen>, initState@31:void, _initTeachersStream@37:void, _loadInitialYear@45:Future<void>, _getFilteredTeachers@72:List<Map<String, dynamic>>, _showAdjustmentDialog@80:void, build@158:Widget, _buildBody@203:Widget, _buildFilterBar@231:Widget, _buildTeacherCard@307:Widget, _confirmCashOut@365:void, _buildBalanceBadge@398:Widget, _showHistory@406:void, _showGlobalAuditLog@484:void
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_leave_management_screen.dart
+FUNCS: createState@16:ConsumerState<AdminLeaveManagementScreen>, _handleAction@25:Future<void>, _handleBulkAction@114:Future<void>, build@201:Widget, _buildBody@283:Widget, _buildStatusBadge@503:Widget, _showDeleteDialog@518:void, build@578:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_resignation_management_screen.dart
+FUNCS: createState@15:ConsumerState<AdminResignationManagementScreen>, initState@24:void, _fetchResignations@29:Future<void>, _handleStatusUpdate@47:Future<void>, build@117:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\admin_settings_screen.dart
+FUNCS: createState@10:ConsumerState<AdminSettingsScreen>, initState@27:void, _loadSettings@32:Future<void>, _saveSettings@50:Future<void>, build@63:Widget, _buildContent@67:Widget, _buildSectionHeader@200:Widget, _buildAdminTile@215:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\asset_charges_center_master_screen.dart
+FUNCS: createState@11:State<AssetChargesCenterMasterScreen>, initState@18:void, dispose@24:void, build@30:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_intelligence_center_screen.dart
+FUNCS: createState@12:State<AttendanceIntelligenceCenterScreen>, initState@19:void, dispose@25:void, build@31:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\attendance_performance_report_screen.dart
+FUNCS: createState@17:State<AttendancePerformanceReport>, initState@33:void, _loadInitialData@38:Future<void>, _loadPolicies@43:Future<void>, _loadTeachers@57:Future<void>, _calculateMetrics@62:Future<void>, _exportToCSV@136:Future<void>, _exportToPDF@185:Future<void>, build@301:Widget, _buildFilters@318:Widget, _buildEmptyState@376:Widget, _buildReport@389:Widget, _buildScoreCard@407:Widget, _buildTrendSection@434:Widget, _buildDetailsGrid@465:Widget, _DetailItem@486:Widget, _buildExportButtons@506:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\audit_log_screen.dart
+FUNCS: createState@15:State<AuditLogScreen>, initState@28:void, _cleanupOldLogs@33:Future<void>, _fetchModules@46:Future<void>, build@68:Widget, _filterChip@316:Widget, _clearAllLogs@346:Future<void>, _confirmDeleteLog@398:Future<void>, _exportAuditReport@443:Future<void>, _exportAuditCsv@480:Future<void>, _getActionColor@516:Color
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\billing_settings_screen.dart
+FUNCS: createState@9:State<BillingSettingsScreen>, initState@28:void, dispose@34:void, _loadSettings@40:Future<void>, _saveSettings@85:Future<void>, _triggerManualReminder@132:Future<void>, _triggerManualBilling@163:Future<void>, build@195:Widget, _buildSectionHeader@331:Widget, _buildToggleTile@341:Widget, _buildScheduleSelector@359:Widget, _buildBroadcastExpirySelector@418:Widget, _buildLateFeePicker@462:Widget, _buildGenerationDayPicker@522:Widget, _buildGenerationTimePicker@563:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\broadcast_screen.dart
+FUNCS: createState@19:ConsumerState<BroadcastScreen>, initState@40:void, _cleanupOldBroadcasts@46:Future<void>, dispose@63:void, build@69:Widget, createState@101:State<_ComposeTab>, initState@118:void, _loadExpiryConfig@123:Future<void>, _pickFile@132:Future<void>, _removeFile@147:void, _uploadAttachment@151:Future<String?>, _sendBroadcast@177:Future<void>, build@364:Widget, _inputField@442:Widget, _buildLabel@463:Widget, _buildSegmented@468:Widget, _buildAttachmentSelector@507:Widget, _deleteBroadcast@588:Future<void>, _executeDeleteBroadcast@606:Future<void>, _deleteAllBroadcasts@614:Future<void>, _executeDeleteAllBroadcasts@632:Future<void>, build@641:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\charges_panel_screen.dart
+FUNCS: createState@13:State<ChargesPanelScreen>, initState@39:void, dispose@45:void, _logAction@59:Future<void>, _updateClassFee@71:Future<void>, _addTransportLocation@127:Future<void>, _confirmAndDelete@147:Future<void>, build@198:Widget, _buildClassFeeTab@245:Widget, _editClassFeeFromCard@423:void, _buildTransportTab@443:Widget, _editTransportLocation@492:void, _buildGlobalItemsTab@528:Widget, _editGlobalItem@592:void, _showAddGlobalItemDialog@621:Future<void>, _showAddClassFeeExtraDialog@715:Future<void>, _showEditClassFeeExtraDialog@779:Future<void>, _buildCustomCategoriesTab@849:Widget, _buildCategoryCard@892:Widget, _showAddCategoryDialog@983:void, _showAddItemDialog@1036:void, _showEditItemDialog@1082:void, _buildConfigHeader@1128:Widget, _buildTextField@1142:Widget, _buildActionButton@1168:Widget, _buildDataCard@1184:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\data_export_screen.dart
+FUNCS: createState@12:State<DataExportScreen>, _exportWithFeedback@21:Future<void>, _exportFeeReport@44:Future<void>, _exportAttendance@64:Future<void>, _exportSalary@121:Future<void>, _exportStudents@140:Future<void>, build@165:Widget, _buildExportCard@242:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\fee_structure_templates_screen.dart
+FUNCS: createState@12:State<FeeStructureTemplatesScreen>, _getActiveYear@30:Future<Map<String, dynamic>?>, _loadTemplates@38:Future<List<Map<String, dynamic>>>, _loadFeeConfigs@48:Future<Map<String, Map<String, dynamic>>>, _loadStudentCounts@61:Future<Map<String, int>>, _applyTemplate@77:Future<int>, _showTemplateEditor@215:Future<void>, _buildToggleRow@428:Widget, _confirmAndApply@460:Future<void>, _applyAllTemplates@532:Future<void>, build@613:Widget, _buildApplyAllFab@774:Widget?, _buildClassCard@796:Widget, _buildFeeChip@975:Widget, _buildFeeChipSimple@990:Widget, _formatDate@1005:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\finance_insights_center_master_screen.dart
+FUNCS: createState@12:State<FinanceInsightsCenterMasterScreen>, initState@19:void, dispose@25:void, build@31:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\financial_report_screen.dart
+FUNCS: createState@20:State<FinancialReportScreen>, initState@46:void, _fetchAnalytics@51:Future<void>, _buildChartSpots@94:void, _loadOutstandingHeatmap@109:Future<void>, build@126:Widget, _buildNoDataState@154:Widget, _buildShimmerLoading@171:Widget, _buildMainContent@194:Widget, _buildSectionHeader@253:Widget, _buildSummaryCard@278:Widget, _buildChartSection@368:Widget, _buildMonthlyComparison@428:void, _buildMonthlyComparisonChart@449:Widget, _buildSalaryRevenueRatio@548:Widget, _legendDot@640:Widget, _buildOutstandingHeatmap@653:Widget, _buildEmptyCard@728:Widget, _buildExpenseBreakdown@740:Widget, _buildExpenseItem@791:Widget, _buildExportActions@817:Widget, _buildActionButton@841:Widget, _getConsolidatedReportData@873:Future<Map<String, dynamic>>, addToMonth@915:void, _downloadPdf@966:Future<void>, _downloadCsv@1004:Future<void>, build@1083:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_compensation_settings_screen.dart
+FUNCS: createState@10:State<HrCompensationSettingsScreen>, initState@19:void, dispose@28:void, build@34:Widget, _showAddRuleDialog@72:void, _buildIncrementRulesTab@80:Widget, _buildAttendanceRulesTab@89:Widget, _buildGeneralSettingsTab@98:Widget, _buildPredefinedSeedingOption@125:Widget, _buildEmptyGeneralContent@139:Widget, _seedDefaultSettings@176:Future<void>, _buildEditableGeneralItem@197:Widget, _buildAddNewGeneralOption@222:Widget, _getIconForKey@245:IconData, _editSetting@253:void, _inputDeco@302:InputDecoration, build@327:Widget, showFormDialog@381:void, _getRuleLabel@467:String, _getRuleValue@475:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_management_screen.dart
+FUNCS: createState@21:State<HrManagementScreen>, initState@49:void, dispose@55:void, _initialize@63:Future<void>, _loadSelectedStaff@97:Future<void>, _saveProfile@151:Future<void>, _generateAppointmentLetter@180:Future<void>, _showResignationDialog@211:Future<void>, _showAppraisalDialog@305:Future<void>, _buildOverviewTab@422:Widget, _buildResignationTab@511:Widget, _buildAppraisalTab@593:Widget, _buildDocumentsTab@657:Widget, _confirmDeleteDocument@719:Future<void>, _buildCommunicationTab@767:Widget, build@793:Widget, _buildProbationBadge@852:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\hr_settings_screen.dart
+FUNCS: createState@12:ConsumerState<HrSettingsScreen>, initState@44:void, dispose@50:void, _loadData@69:Future<void>, _saveAll@138:Future<void>, _showTemplateDialog@206:Future<void>, build@303:Widget, _buildModulesTab@348:Widget, _buildResignationTab@366:Widget, _buildTemplatesTab@380:Widget, _buildAppraisalTab@410:Widget, _buildWhatsAppTab@417:Widget, _buildFormList@437:Widget, _buildTextField@446:Widget, _parseCsv@459:List<String>, _parseLineList@467:List<String>, _parseRoleMap@475:Map<String, int>, _parseCriteria@486:List<Map<String, dynamic>>, _parseScoreBands@497:List<Map<String, dynamic>>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\add_edit_material_screen.dart
+FUNCS: createState@14:ConsumerState<AddEditMaterialScreen>, initState@34:void, _fetchCategories@50:Future<void>, _save@78:Future<void>, build@119:Widget, _buildTextField@243:Widget, _showAddCategoryDialog@263:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\admin_purchase_management_screen.dart
+FUNCS: createState@12:State<AdminPurchaseManagementScreen>, build@21:Widget, _buildFilterBar@72:Widget, _buildRequestCard@103:Widget, _getStatusColor@202:Color, _handleStatusUpdate@213:Future<void>, build@267:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_dashboard_screen.dart
+FUNCS: createState@16:ConsumerState<InventoryDashboardScreen>, initState@26:void, _initStream@31:void, build@49:Widget, _buildQuickActions@122:Widget, _buildKPIGrid@155:Widget, _buildCategoryBreakdown@179:Widget, _buildLowStockTable@207:Widget, build@279:Widget, build@311:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\inventory_transactions_screen.dart
+FUNCS: createState@14:ConsumerState<InventoryTransactionsScreen>, build@21:Widget, _showDeleteConfirmation@70:Future<void>, _buildTransactionsTable@112:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\materials_list_screen.dart
+FUNCS: createState@16:ConsumerState<MaterialsListScreen>, build@30:Widget, _buildFilters@74:Widget, _buildDropdown@110:Widget, _buildMaterialsList@130:Widget, _navigateToAddEdit@153:Future<void>, _showAdjustStockModal@158:void, _confirmDelete@165:void, build@216:Widget, createState@284:State<AdjustStockModal>, _submit@292:Future<void>, build@313:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\inventory\pending_distribution_screen.dart
+FUNCS: createState@15:ConsumerState<PendingDistributionScreen>, _markDelivered@22:Future<void>, build@43:Widget, _buildList@94:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_master_dashboard_screen.dart
+FUNCS: createState@13:State<LeaveMasterDashboardScreen>, initState@20:void, dispose@26:void, build@32:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\leave_policy_configuration_screen.dart
+FUNCS: createState@12:State<LeavePolicyConfigurationScreen>, initState@21:void, _loadPolicies@26:Future<void>, _updatePolicy@44:Future<void>, build@62:Widget, _buildBody@76:Widget, build@103:Widget, _buildToggle@269:Widget, _buildNumberField@276:Widget, _buildDropdown@304:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\parent_management_screen.dart
+FUNCS: createState@17:State<ParentManagementScreen>, initState@37:void, _initData@45:Future<void>, _fetchPage@57:Future<void>, _onSearchChanged@89:void, _refresh@96:Future<void>, dispose@99:void, _handleCsvImport@107:Future<void>, _deleteParent@202:Future<void>, _executeDeleteParent@229:Future<void>, _unlinkStudent@289:Future<void>, _executeUnlinkStudent@314:Future<void>, _showLinkStudentDialog@326:Future<void>, build@411:Widget, _buildActionHeader@472:Widget, _buildFilterBar@539:Widget, build@625:Widget, createState@761:State<_PulseIndicator>, initState@769:void, dispose@776:void, build@782:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\penalty_appeals_screen.dart
+FUNCS: createState@13:State<PenaltyAppealsScreen>, _handleAppeal@19:Future<void>, _processDecision@38:Future<void>, build@119:Widget, _buildStatusBadge@199:Widget, createState@219:State<_AppealDecisionDialog>, initState@228:void, dispose@238:void, build@246:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_analytics_screen.dart
+FUNCS: createState@11:State<PerformanceAnalyticsScreen>, build@18:Widget, _buildQuickStats@36:Widget, _statCard@57:Widget, _buildRatingDistribution@77:Widget, _buildTopPerformers@141:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\performance_review_screen.dart
+FUNCS: createState@12:State<PerformanceReviewScreen>, initState@33:void, dispose@40:void, _loadInitialData@46:Future<void>, _fetchAttendanceStats@83:Future<void>, _loadReviews@133:Future<void>, _submitReview@146:Future<void>, build@224:Widget, _buildReviewForm@272:Widget, _statItem@371:Widget, _buildIncrementPreview@380:Widget, _buildReviewsList@432:Widget, _inputDecoration@488:InputDecoration
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\real_time_attendance_board.dart
+FUNCS: createState@10:State<RealTimeAttendanceBoard>, initState@22:void, _initializeData@27:Future<void>, build@51:Widget, _buildBoard@64:Widget, _buildStatGrid@119:Widget, _statItem@141:Widget, _buildCategoryList@166:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\role_permissions_screen.dart
+FUNCS: createState@11:State<RolePermissionsScreen>, initState@43:void, _loadPermissionsForRole@48:Future<void>, _updatePermission@83:Future<void>, build@142:Widget, _buildDesktopTable@207:Widget, _buildMobileCards@268:Widget, _buildTabletGrid@285:Widget, _buildInfoBox@315:Widget, _buildToggle@338:Widget, build@364:Widget, _buildMobileToggle@399:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\shift_management_screen.dart
+FUNCS: createState@10:State<ShiftManagementScreen>, initState@22:void, _initShiftStream@27:void, build@32:Widget, _confirmDeleteShift@193:Future<void>, _showShiftDialog@233:void, _buildDialogField@308:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_activity_history_screen.dart
+FUNCS: createState@11:State<StaffActivityHistoryScreen>, initState@22:void, dispose@29:void, _loadStaff@34:Future<void>, build@56:Widget, build@154:Widget, build@256:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_finances_master_screen.dart
+FUNCS: createState@14:State<StaffFinancesMasterScreen>, build@19:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_master_directory_screen.dart
+FUNCS: createState@18:ConsumerState<StaffMasterDirectoryScreen>, initState@25:void, dispose@31:void, build@37:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\staff_registration_screen.dart
+FUNCS: createState@29:ConsumerState<StaffRegistrationScreen>, initState@53:void, _pickImage@67:Future<void>, _registerStaff@88:Future<void>, build@205:Widget, _buildInputCard@462:Widget, _buildTextField@481:Widget, _buildDropdown@511:Widget, _buildJoiningDateTile@530:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\student_master_dashboard_screen.dart
+FUNCS: createState@13:State<StudentMasterDashboardScreen>, initState@20:void, dispose@26:void, build@32:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\teacher_management_screen.dart
+FUNCS: createState@21:ConsumerState<TeacherManagementScreen>, initState@42:void, dispose@48:void, _refresh@57:Future<void>, _fetchTeachers@61:Future<void>, _onSearchChanged@95:void, build@104:Widget, _showAddTeacherDialog@314:void, _buildEmptyState@400:Widget, _showEditTeacherDialog@415:void, _confirmDeleteTeacher@756:void, _buildDialogJoiningDateTile@796:Widget, _buildDropdown@858:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\whatsapp_message_logs_screen.dart
+FUNCS: createState@17:State<WhatsAppMessageLogsScreen>, initState@29:void, _loadData@34:Future<void>, build@61:Widget, _detailRow@180:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\admin\widgets\bulk_leave_apply_view.dart
+FUNCS: createState@13:State<BulkLeaveApplyView>, initState@40:void, _fetchStaffAndBalances@45:Future<void>, _checkConflicts@70:Future<void>, _onApply@82:void, _showSummaryDialog@145:void, _summaryItem@173:Widget, build@187:Widget, _buildInfoCard@228:Widget, _buildDateSelectors@260:Widget, _datePickerTile@286:Widget, _buildWarningBar@318:Widget, _buildStaffSelection@332:Widget, _buildFormFields@388:Widget, _buildHalfDaySwitch@444:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\attendance_screen.dart
+FUNCS: createState@18:State<AttendanceScreen>, initState@47:void, _loadAdminSettings@53:Future<void>, _isOnAllowedWifi@65:Future<bool>, dispose@84:void, _startTimer@89:void, _fetchTodayStatus@125:Future<void>, _getCurrentAndVerifyLocation@211:Future<Position?>, _refreshSession@248:Future<bool>, _formatErrorMessage@258:String, _handleCheckIn@269:Future<void>, build@302:Widget, _buildBody@388:Widget, _handleCheckOutWithData@556:Future<void>, _buildLiveTimer@580:Widget, twoDigits@581:String
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_application_screen.dart
+FUNCS: createState@17:ConsumerState<LeaveApplicationScreen>, initState@35:void, _fetchUserGender@42:Future<void>, _loadActivePolicies@53:Future<void>, _fetchCLBalance@77:Future<void>, _submitRequest@92:Future<void>, _selectDateRange@149:Future<void>, _selectSingleDate@166:Future<void>, _pickFile@182:Future<void>, build@196:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_portal_screen.dart
+FUNCS: createState@15:ConsumerState<LeavePortalScreen>, initState@27:void, _loadAllBalances@32:Future<void>, build@77:Widget, _buildEmptyState@142:Widget, _buildBalanceGrid@155:Widget, _getColorForType@238:Color, _buildTransactionHistory@247:Widget, _buildEligibilityNotice@337:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\leave_status_screen.dart
+FUNCS: createState@11:State<LeaveStatusScreen>, _cancelLeave@19:Future<void>, build@62:Widget, _buildStatusBadge@237:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\attendance\teacher_attendance_history_screen.dart
+FUNCS: createState@11:State<TeacherAttendanceHistoryScreen>, build@20:Widget, _buildFilterBar@84:Widget, _selectDate@116:void, _selectMonth@126:void, _getAttendanceStream@138:Stream<List<Map<String, dynamic>>>, _formatTime@165:String, _formatHours@181:String, _buildAttendanceCard@192:Widget, _getCorrectionColor@309:Color, _showCorrectionDialog@318:void, _buildTimeColumn@395:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\forgot_password_screen.dart
+FUNCS: createState@11:ConsumerState<ForgotPasswordScreen>, _handleReset@19:Future<void>, build@65:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\auth\splash_screen.dart
+FUNCS: createState@16:State<Enterprise3DSplashUI>, initState@26:void, dispose@44:void, build@52:Widget, createState@319:State<ParticleLayer>, initState@328:void, dispose@340:void, build@346:Widget, paint@367:void, shouldRepaint@389:bool, createState@404:State<_AnimatedAura>, initState@412:void, dispose@419:void, build@425:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\calendar_screen.dart
+FUNCS: createState@15:State<CalendarScreen>, initState@55:void, _initStreams@63:void, _fetchInitialData@72:Future<void>, _checkAdmin@90:Future<void>, _syncHolidays@100:Future<void>, dispose@190:void, build@197:Widget, _buildCalendarView@244:Widget, _buildMonthGrid@396:Widget, _buildHolidayList@565:Widget, _buildCategorizedHolidayList@658:Widget, _confirmDelete@751:Future<void>, _showAddDialog@802:void, _showCalendarEntryDialog@838:void, _buildEventList@949:Widget, _showBulkDeleteConfirmation@1053:void, _showEventOptions@1093:void, _buildDetailIcon@1230:Widget, _rsvpButton@1240:Widget, _buildStatBox@1262:Widget, _hexToColor@1271:Color, _getStatusColor@1279:Color
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\event_management_dialog.dart
+FUNCS: createState@11:State<EventManagementDialog>, initState@49:void, _parseTimeOfDay@96:TimeOfDay, _formatTimeOfDay@108:String, _loadEventTypes@114:Future<void>, dispose@130:void, build@143:Widget, _buildRecurrenceSection@222:Widget, _buildTextField@296:Widget, _buildTypeDropdown@312:Widget, _buildVisibilityDropdown@336:Widget, _buildDateRangePicker@353:Widget, _buildTimePicker@401:Widget, _buildReminderSection@426:Widget, _hexToColor@480:Color, _saveEvent@488:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\bulk_leave_dialog.dart
+FUNCS: createState@20:State<BulkLeaveDialog>, initState@46:void, _fetchStaffAndBalances@54:Future<void>, _checkConflicts@80:Future<void>, _onApply@92:void, _showSummaryDialog@155:void, _summaryItem@186:Widget, build@200:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\calendar\widgets\leave_management_dialog.dart
+FUNCS: createState@18:State<LeaveManagementDialog>, initState@27:void, _fetchUserNames@32:Future<void>, _onDelete@53:void, build@100:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\admin_dashboard.dart
+FUNCS: createState@31:ConsumerState<AdminDashboard>, initState@60:void, _fetchDailyQuote@68:Future<void>, _handleManualRefresh@75:Future<void>, _loadUserRole@91:Future<void>, _fetchSummaryData@104:Future<void>, _initDashboardStreams@148:Future<void>, _cleanupAttendance@187:Future<void>, _showEditMyProfileDialog@195:void, build@314:Widget, _buildDashboardContent@318:Widget, _buildDashboardList@330:Widget, _buildStatCards@409:Widget, build@549:Widget, _buildAvatar@673:Widget, build@704:Widget, _buildSectionHeader@824:Widget, _buildGrid@846:Widget, build@898:Widget, createState@989:State<_HoverMenuCard>, initState@999:void, dispose@1011:void, build@1017:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\staff_dashboard.dart
+FUNCS: createState@21:ConsumerState<StaffDashboard>, initState@36:void, _fetchDailyQuote@45:Future<void>, _initStreams@52:void, _checkCredit@65:Future<void>, dispose@75:void, _initNotificationListener@80:void, build@100:Widget, _buildDashboardContent@105:Widget, _buildDashboardList@125:Widget, _buildGridItems@243:List<Widget>, _getHeaderTitle@346:String, _buildWelcomeText@354:Widget, _buildShiftStatus@405:Widget, _buildShiftCard@427:Widget, _buildLeaveBalanceCard@470:Widget, createState@568:State<_StaffHoverMenuCard>, initState@578:void, dispose@590:void, build@596:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\shift_swap_screen.dart
+FUNCS: createState@13:State<ShiftSwapScreen>, initState@22:void, _loadData@27:Future<void>, _showRequestDialog@47:Future<void>, build@107:Widget, _handleStatusChange@172:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\universal_search_delegate.dart
+FUNCS: appBarTheme@16:ThemeData, buildActions@32:List<Widget>?, buildLeading@43:Widget?, buildResults@51:Widget, buildSuggestions@54:Widget, _buildSearchResults@56:Widget, _performSearch@143:Future<Map<String, List<Map<String, dynamic>>>>, _sectionHeader@188:Widget, _resultTile@218:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\dashboard\widgets\upcoming_events_widget.dart
+FUNCS: createState@13:ConsumerState<UpcomingEventsWidget>, initState@24:void, _fetchTypes@29:Future<void>, _initStream@43:void, _fetchManualFallback@50:Future<void>, build@65:Widget, _buildEventsContent@119:Widget, _buildEventCard@191:Widget, _hexToColor@250:Color
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\expense\expense_screen.dart
+FUNCS: createState@14:State<ExpenseScreen>, initState@47:void, dispose@53:void, _initialLoad@61:Future<void>, _fetchSummary@77:Future<void>, _fetchPage@84:Future<void>, _onSearchChanged@132:void, _addExpense@140:Future<void>, build@179:Widget, _confirmDelete@418:Future<void>, _showAddExpenseDialog@445:void, _exportExpenses@500:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\fee\fee_management_screen.dart
+FUNCS: createState@20:ConsumerState<FeeManagementScreen>, dispose@35:void, _fetchMissingStudents@40:Future<void>, _sendBulkReminders@73:Future<void>, _sendBulkMonthlyStatements@184:Future<void>, build@312:Widget, buildHeader@598:Widget, _buildSnapshotBox@611:Widget, _buildInvoiceItem@638:Widget, _buildPaymentItem@686:Widget, _sendWhatsAppStatement@715:Future<void>, _deleteInvoice@781:Future<void>, _buildMiniAction@816:Widget, _exportFees@825:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\my_purchase_requests_screen.dart
+FUNCS: createState@12:ConsumerState<MyPurchaseRequestsScreen>, build@19:Widget, _buildRequestCard@62:Widget, _buildStatusBadge@121:Widget, build@153:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\inventory\purchase_request_form_screen.dart
+FUNCS: createState@13:ConsumerState<PurchaseRequestFormScreen>, _submit@27:Future<void>, build@65:Widget, _buildTextField@152:Widget, Function@158:String?
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\notifications\notification_screen.dart
+FUNCS: createState@15:ConsumerState<NotificationScreen>, initState@28:void, _markAllAsRead@33:Future<void>, _deleteAllAlerts@47:Future<void>, build@96:Widget, _loadBroadcasts@191:Future<List>, _buildNotificationTile@205:Widget, _typeColor@330:Color, _buildAttachmentView@341:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\my_performance_screen.dart
+FUNCS: createState@10:State<MyPerformanceScreen>, build@18:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\staff_documents_screen.dart
+FUNCS: createState@16:State<StaffDocumentsScreen>, initState@30:void, _fetchData@35:Future<void>, build@85:Widget, _buildSectionHeader@122:Widget, _buildOfficialDocCard@140:Widget, _buildSalaryYearGroup@188:Widget, _buildSalarySlipCard@208:Widget, _buildEmptyState@233:Widget, _downloadSlip@247:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\submit_resignation_screen.dart
+FUNCS: createState@12:ConsumerState<SubmitResignationScreen>, dispose@23:void, _selectDate@28:Future<void>, _submit@54:Future<void>, build@81:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_career_hub_screen.dart
+FUNCS: build@10:Widget, build@100:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\profile\teacher_profile_screen.dart
+FUNCS: createState@15:ConsumerState<TeacherProfileScreen>, initState@27:void, _loadProfile@32:Future<void>, build@59:Widget, _buildResignationSection@127:Widget, _buildInfoTile@216:Widget, _buildLoginHistorySection@241:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\my_salary_history_screen.dart
+FUNCS: createState@10:State<MySalaryHistoryScreen>, build@17:Widget, _salaryDetail@111:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\penalty_appeals_staff_screen.dart
+FUNCS: createState@12:State<PenaltyAppealsStaffScreen>, initState@21:void, _fetchData@26:Future<void>, _submitAppeal@44:Future<void>, _showAddAppealDialog@77:void, _inputDecoration@185:InputDecoration, build@195:Widget, _buildEmptyState@235:Widget, _buildAppealsList@250:Widget, _infoSection@311:Widget, _buildStatusIcon@322:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_advances_screen.dart
+FUNCS: createState@15:State<SalaryAdvancesScreen>, build@29:Widget, _handleApproveReject@89:Future<void>, _showRequestDialog@132:void, build@217:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_cost_dashboard.dart
+FUNCS: createState@15:State<SalaryCostDashboard>, initState@52:void, _setupRealtime@59:void, dispose@66:void, _loadData@72:Future<void>, _resetTotals@160:void, build@166:Widget, _buildSummary@238:Widget, _buildMetricCard@302:Widget, _summaryRow@331:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_preview_screen.dart
+FUNCS: createState@10:State<SalaryPreviewScreen>, initState@20:void, _fetchPreviewData@25:Future<void>, build@53:Widget, _buildNoPreview@68:Widget, _buildPreviewContent@89:Widget, _buildSalaryCard@238:Widget, _buildAttendanceDetails@273:Widget, _buildDetailRow@308:Widget, _buildFinancialRow@323:Widget, _buildDisputeNote@354:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_slip_form_screen.dart
+FUNCS: createState@27:ConsumerState<SalarySlipFormScreen>, initState@93:void, _fetchAcademicYears@104:Future<void>, _fetchHistory@124:Future<void>, dispose@152:void, _calculateResults@166:void, _onWorkingDaysChanged@208:void, _onTeacherSelected@223:Future<void>, _submit@514:Future<void>, _saveDraft@727:Future<void>, _showExportDialog@801:void, _addAdditionalDeduction@840:void, _editAdditionalDeduction@879:void, build@926:Widget, _buildGenerateTab@992:Widget, _buildSectionHeader@1189:Widget, _buildCard@1231:Widget, _buildField@1241:Widget, _buildRow@1258:Widget, _buildStaticValue@1263:Widget, _buildAdditionalDeductions@1271:Widget, _buildHistoryTab@1316:Widget, _buildHistoryCard@1403:Widget, _deleteSlip@1483:Future<void>, _buildHistoryStat@1521:Widget, _openSlipPdf@1535:Future<void>, _buildInputDecoration@1563:InputDecoration, _buildTeacherDropdown@1574:Widget, _buildSummaryRow@1605:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\salary\salary_summary_screen.dart
+FUNCS: createState@16:ConsumerState<SalarySummaryScreen>, initState@25:void, _initStreams@32:void, _autoSyncPayroll@39:Future<void>, build@60:Widget, _runPayrollCalculation@152:Future<void>, _approveSalary@178:Future<void>, createState@227:State<_SalaryCard>, initState@234:void, didUpdateWidget@240:void, _initStream@247:void, build@256:Widget, _buildMiniStat@366:Widget, _buildAmountInfo@375:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\fee_payment_history_screen.dart
+FUNCS: _humanizeFeeType@22:String, _cleanPaymentDescription@41:String, createState@83:ConsumerState<FeePaymentHistoryScreen>, initState@95:void, _initStream@103:void, dispose@126:void, build@132:Widget, _buildFilterBar@281:Widget, _buildBalanceHeader@310:Widget, _refreshBalance@378:Future<void>, _showPaymentDialog@403:void, updateTotal@428:void, _sendDueReminder@558:Future<void>, _showAddChargeDialog@678:void, _buildSectionHeader@848:Widget, _buildSnapshotBox@860:Widget, _buildUnpaidInvoicesSection@888:Widget, addCategory@980:void, _buildPaymentsSection@1028:Widget, _buildPremiumHeader@1104:Widget, _buildHeaderAction@1172:Widget, _processPayment@1187:Future<void>, _getSequentialInvoiceNumber@1409:Future<String>, _handleDeleteInvoice@1427:Future<void>, _syncDuesWithPayments@1467:Future<void>, _handlePdfDownload@1558:Future<void>, _generateConsolidatedInvoicePdf@1624:Future<void>, _generateInvoicePdf@1665:Future<void>, _sendInvoiceWhatsApp@1684:Future<void>, _createConsolidatedPayment@1742:Map<String, dynamic>, _deletePayment@1814:Future<void>, _reShareReceipt@1865:Future<void>, _downloadReceipt@2010:Future<void>, _buildStandardFeeReceipt@2096:Future<File>, _sendConsolidatedWhatsApp@2116:Future<void>, build@2165:Widget, _buildMiniAction@2259:Widget, build@2290:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_list_screen.dart
+FUNCS: createState@19:ConsumerState<StudentListScreen>, initState@45:void, dispose@51:void, _refresh@57:Future<void>, _fetchPage@61:Future<void>, _onSearchChanged@92:void, _fetchSessions@100:Future<void>, _sendBulkReminders@136:Future<void>, _addStudent@241:Future<void>, getClassConfig@343:Map<String, dynamic>, nextStep@396:void, prevStep@403:void, buildHeader@409:Widget, buildStep1@453:Widget, buildStep2@549:Widget, buildStep3@651:Widget, buildSummaryRow@752:Widget, buildStep4@765:Widget, _buildDialogField@1255:Widget, build@1271:Widget, _buildEmptyState@1447:Widget, _confirmDelete@1468:void, _showStudentID@1549:void, build@1612:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_profile_screen.dart
+FUNCS: createState@23:ConsumerState<StudentProfileScreen>, initState@31:void, dispose@37:void, build@43:Widget, _fetchFullStudentData@145:Future<Map<String, dynamic>>, _buildOverviewTab@176:Widget, _buildParentTab@204:Widget, _buildAcademicTab@251:Widget, _buildInfoSection@298:Widget, _infoTile@317:Widget, _showEditProfileDialog@339:Future<void>, _confirmDelete@512:void
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\features\student\student_promotion_screen.dart
+FUNCS: createState@15:State<StudentPromotionScreen>, initState@35:void, _fetchDynamicClasses@40:Future<void>, build@66:Widget, _buildYearDropdowns@118:Widget, _buildClassDropdowns@157:Widget, _dropdownDecoration@185:InputDecoration, _fetchStudents@196:Future<void>, _buildEmptyState@218:Widget, _buildStudentList@232:Widget, _buildPromotionBar@306:Widget, _promoteStudents@335:Future<void>
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart
+FUNCS: main@24:void, of@98:State<MyApp>, createState@102:State<MyApp>, initState@109:void, build@116:Widget, createState@166:ConsumerState<AuthWrapper>, initState@177:void, _startSplashTimer@200:void, dispose@209:void, _initDeepLinks@214:Future<void>, _handleDeepLink@229:void, _checkAuth@239:Future<void>, build@303:Widget, createState@324:ConsumerState<LoginPage>, initState@336:void, _checkBiometrics@341:Future<void>, _signIn@364:Future<void>, _handleBiometricLogin@415:Future<void>, build@448:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\app_shell\app_shell.dart
+FUNCS: createState@15:ConsumerState<AppShell>, initState@25:void, _updateCache@32:void, _getViewIndex@53:int, _getViewTitle@57:String, build@177:Widget, _buildDrawerTile@333:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\blinking_badge.dart
+FUNCS: createState@9:State<BlinkingBadge>, initState@17:void, dispose@27:void, build@33:Widget
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\widgets\shared\safe_responsive_wrapper.dart
+FUNCS: build@17:Widget
+

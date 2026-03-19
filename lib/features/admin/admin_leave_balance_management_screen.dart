@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/repositories/leave_repository.dart';
 import '../../data/models/leave_balance_model.dart';
 import 'package:intl/intl.dart';
+import '../../data/services/access_control_service.dart';
 
 class AdminLeaveBalanceManagementScreen extends StatefulWidget {
   final bool showAppBar;
@@ -16,8 +17,10 @@ class AdminLeaveBalanceManagementScreen extends StatefulWidget {
 class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceManagementScreen> {
   final _supabase = Supabase.instance.client;
   final _leaveRepo = LeaveRepository();
+  final _access = AccessControlService();
   bool _isLoading = true;
-  Stream<List<Map<String, dynamic>>>? _teachersStream;
+  late final Stream<List<Map<String, dynamic>>> _teachersStream;
+  Stream<List<Map<String, dynamic>>>? _leaveBalancesStream;
   
   String? _activeYearId;
   String _searchQuery = '';
@@ -26,6 +29,8 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
   
   final List<String> _departments = ['All', 'Primary', 'Secondary', 'Admin', 'Support'];
   final List<String> _leaveTypes = ['casual', 'medical', 'unpaid', 'other'];
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -39,7 +44,16 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
         .from('profiles')
         .stream(primaryKey: ['id'])
         .neq('role', 'admin')
-        .order('full_name');
+        .order('full_name')
+        .asBroadcastStream();
+  }
+
+  void _initLeaveBalancesStream() {
+    if (_activeYearId == null) return;
+    _leaveBalancesStream = _supabase
+        .from('leave_balances')
+        .stream(primaryKey: ['id'])
+        .asBroadcastStream();
   }
 
   Future<void> _loadInitialYear() async {
@@ -63,6 +77,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
           _activeYearId = fallbackYear.first['id'];
         }
       }
+      _initLeaveBalancesStream();
       if (mounted) setState(() => _isLoading = false);
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
@@ -78,6 +93,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
   }
 
   void _showAdjustmentDialog(String teacherId, String teacherName, String leaveType) {
+    if (!_canEditStaffIntel) return;
     final amountController = TextEditingController();
     final reasonController = TextEditingController();
     bool isCredit = true;
@@ -156,9 +172,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
 
   @override
   Widget build(BuildContext context) {
-    if (_teachersStream == null) _initTeachersStream();
-    
-    if (_isLoading) {
+    if (_isLoading || _leaveBalancesStream == null) {
       return Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -206,22 +220,43 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
         _buildFilterBar(),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: _teachersStream!,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-              final teachers = snapshot.data ?? [];
+            stream: _teachersStream,
+            builder: (context, teacherSnapshot) {
+              if (teacherSnapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+              final teachers = teacherSnapshot.data ?? [];
               final filtered = _getFilteredTeachers(teachers);
-              
+
               if (filtered.isEmpty) return const Center(child: Text('No staff found.', style: TextStyle(color: Colors.white54)));
 
-              return ListView.builder(
-                itemCount: filtered.length,
-                itemBuilder: (context, index) {
-                  final teacher = filtered[index];
-                  return _buildTeacherCard(teacher);
+              return StreamBuilder<List<Map<String, dynamic>>>(
+                stream: _leaveBalancesStream,
+                builder: (context, balanceSnapshot) {
+                  final balances = (balanceSnapshot.data ?? const <Map<String, dynamic>>[])
+                      .where((balance) =>
+                          balance['academic_year_id']?.toString() == _activeYearId &&
+                          balance['leave_type']?.toString() == _selectedLeaveType)
+                      .toList();
+                  final balancesByUserId = <String, Map<String, dynamic>>{};
+                  for (final balance in balances) {
+                    final userId = balance['user_id']?.toString();
+                    if (userId != null && userId.isNotEmpty) {
+                      balancesByUserId[userId] = balance;
+                    }
+                  }
+
+                  return ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final teacher = filtered[index];
+                      return _buildTeacherCard(
+                        teacher,
+                        balancesByUserId[teacher['id']?.toString() ?? ''],
+                      );
+                    },
+                  );
                 },
               );
-            }
+            },
           ),
         ),
       ],
@@ -294,6 +329,7 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
                   items: _leaveTypes.map((t) => DropdownMenuItem(value: t, child: Text(t.toUpperCase(), style: const TextStyle(fontSize: 12)))).toList(),
                   onChanged: (v) {
                     setState(() => _selectedLeaveType = v!);
+                    _initLeaveBalancesStream();
                   },
                 ),
               ),
@@ -304,65 +340,53 @@ class _AdminLeaveBalanceManagementScreenState extends State<AdminLeaveBalanceMan
     );
   }
 
-  Widget _buildTeacherCard(Map<String, dynamic> teacher) {
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase
-          .from('leave_balances')
-          .stream(primaryKey: ['id'])
-          .eq('user_id', teacher['id']),
-      builder: (context, snapshot) {
-        final allBalData = snapshot.data ?? [];
-        final balData = allBalData.isEmpty ? null : allBalData.firstWhere(
-          (b) => b['academic_year_id'] == _activeYearId && b['leave_type'] == _selectedLeaveType,
-          orElse: () => {},
-        );
-        
-        final currentBalance = (balData?['current_balance'] ?? 0).toDouble();
-        final accumulatedBalance = (balData?['accumulated_balance'] ?? 0).toDouble();
-        return Card(
-          elevation: 4,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          color: const Color(0xFF2B140F),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
-          child: ListTile(
-            title: Text(teacher['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildTeacherCard(Map<String, dynamic> teacher, Map<String, dynamic>? balData) {
+    final currentBalance = (balData?['current_balance'] ?? 0).toDouble();
+    final accumulatedBalance = (balData?['accumulated_balance'] ?? 0).toDouble();
+    return Card(
+      elevation: 4,
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      color: const Color(0xFF2B140F),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: const Color(0xFFFFAA00).withValues(alpha: 0.3))),
+      child: ListTile(
+        title: Text(teacher['full_name'] ?? 'Unknown', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Dept: ${teacher['department'] ?? "N/A"}', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.7))),
+            const SizedBox(height: 6),
+            Row(
               children: [
-                Text('Dept: ${teacher['department'] ?? "N/A"}', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.7))),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    _buildBalanceBadge('Usable', currentBalance, Colors.lightBlueAccent),
-                    const SizedBox(width: 8),
-                    _buildBalanceBadge('Accrued', accumulatedBalance, const Color(0xFFFFAA00)),
-                  ],
-                ),
+                _buildBalanceBadge('Usable', currentBalance, Colors.lightBlueAccent),
+                const SizedBox(width: 8),
+                _buildBalanceBadge('Accrued', accumulatedBalance, const Color(0xFFFFAA00)),
               ],
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_selectedLeaveType == 'casual' && currentBalance > 0)
-                  IconButton(
-                    icon: const Icon(Icons.account_balance_wallet_outlined, color: Colors.greenAccent),
-                    tooltip: 'Year-End Cash-out',
-                    onPressed: () => _confirmCashOut(teacher['id'], teacher['full_name'], currentBalance),
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.settings_suggest_rounded, color: Color(0xFFFFAA00)),
-                  onPressed: () => _showAdjustmentDialog(teacher['id'], teacher['full_name'], _selectedLeaveType),
-                ),
-              ],
-            ),
-            onTap: () => _showHistory(teacher['id'], teacher['full_name'], _selectedLeaveType),
-          ),
-        );
-      },
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_canEditStaffIntel && _selectedLeaveType == 'casual' && currentBalance > 0)
+              IconButton(
+                icon: const Icon(Icons.account_balance_wallet_outlined, color: Colors.greenAccent),
+                tooltip: 'Year-End Cash-out',
+                onPressed: () => _confirmCashOut(teacher['id'], teacher['full_name'], currentBalance),
+              ),
+            if (_canEditStaffIntel)
+              IconButton(
+                icon: const Icon(Icons.settings_suggest_rounded, color: Color(0xFFFFAA00)),
+                onPressed: () => _showAdjustmentDialog(teacher['id'], teacher['full_name'], _selectedLeaveType),
+              ),
+          ],
+        ),
+        onTap: () => _showHistory(teacher['id'], teacher['full_name'], _selectedLeaveType),
+      ),
     );
   }
 
   void _confirmCashOut(String teacherId, String teacherName, double balance) {
+    if (!_canEditStaffIntel) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(

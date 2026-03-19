@@ -16,17 +16,81 @@ class EventRepository {
     var query = _supabase.from('campus_events').select('*, event_types(*)');
     
     if (start != null) {
-      // Find events that intersect with the given range (start, end)
-      // or simply fetch all if no specific start/end provided for filtering.
-      // But usually this is used for "all events in a month"
       query = query.gte('end_date', start.toIso8601String().split('T')[0]);
     }
     if (end != null) {
       query = query.lte('start_date', end.toIso8601String().split('T')[0]);
     }
 
+    // Also fetch recurring events that might have ended after the start date
+    // or are still active. Note: Complex recurrence filtering is done on the client side
+    // to keep the query simple and efficient.
+    
     final response = await query.order('start_date').order('start_time');
     return List<Map<String, dynamic>>.from(response);
+  }
+
+  // Check for conflicts
+  Future<List<Map<String, dynamic>>> checkConflicts(
+    String startDate, 
+    String endDate, 
+    String startTime, 
+    String endTime, 
+    {String? excludeId}
+  ) async {
+    var query = _supabase.from('campus_events').select()
+        .eq('event_status', 'Scheduled')
+        .lte('start_date', endDate)
+        .gte('end_date', startDate)
+        .lt('start_time', endTime)
+        .gt('end_time', startTime);
+
+    if (excludeId != null) {
+      query = query.neq('id', excludeId);
+    }
+
+    final response = await query;
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  // RSVP Management
+  Future<void> updateRSVP(String eventId, String status) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    await _supabase.from('event_rsvps').upsert({
+      'event_id': eventId,
+      'user_id': user.id,
+      'status': status,
+      'responded_at': DateTime.now().toIso8601String(),
+    }, onConflict: 'event_id,user_id');
+  }
+
+  Future<Map<String, dynamic>?> getUserRSVP(String eventId) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return null;
+
+    final response = await _supabase.from('event_rsvps')
+        .select()
+        .eq('event_id', eventId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+    return response;
+  }
+
+  Future<Map<String, int>> getRSVPStats(String eventId) async {
+    final response = await _supabase.from('event_rsvps')
+        .select('status')
+        .eq('event_id', eventId);
+    
+    final stats = {'confirmed': 0, 'declined': 0, 'pending': 0};
+    for (final r in response) {
+      final status = r['status'] as String;
+      if (stats.containsKey(status)) {
+        stats[status] = stats[status]! + 1;
+      }
+    }
+    return stats;
   }
 
   Stream<List<Map<String, dynamic>>> watchEvents() {

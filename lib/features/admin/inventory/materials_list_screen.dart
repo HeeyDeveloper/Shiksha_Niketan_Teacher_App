@@ -1,15 +1,16 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigation_provider.dart';
 import '../../../core/navigation/view_arguments_provider.dart';
-import '../../../core/navigation/view_registry.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/material_model.dart' as model;
+import '../../../data/services/access_control_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'add_edit_material_screen.dart';
 
 class MaterialsListScreen extends ConsumerStatefulWidget {
   const MaterialsListScreen({super.key});
@@ -20,6 +21,7 @@ class MaterialsListScreen extends ConsumerStatefulWidget {
 
 class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
   final _inventoryRepo = InventoryRepository();
+  final _access = AccessControlService();
 
   String _searchQuery = '';
   String _selectedCategory = 'All';
@@ -27,6 +29,9 @@ class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
 
   final List<String> _categories = ['All', 'Regular Uniform', 'Sports Uniform', 'Accessories', 'Books', 'Custom'];
   final List<String> _statuses = ['All', 'In Stock', 'Low Stock', 'Out of Stock'];
+
+  bool get _canEditAssetCharges => _access.currentUserCanEdit('Asset & Charges');
+  bool get _canDeleteAssetCharges => _access.currentUserCanDelete('Asset & Charges');
 
   @override
   Widget build(BuildContext context) {
@@ -62,12 +67,14 @@ class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
         Positioned(
           bottom: 24,
           right: 24,
-          child: FloatingActionButton.extended(
-            onPressed: () => _navigateToAddEdit(),
-            backgroundColor: primaryColor,
-            icon: const Icon(Icons.add, color: Colors.black87),
-            label: Text('Add Material', style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold)),
-          ),
+          child: _canEditAssetCharges
+              ? FloatingActionButton.extended(
+                  onPressed: () => _navigateToAddEdit(),
+                  backgroundColor: primaryColor,
+                  icon: const Icon(Icons.add, color: Colors.black87),
+                  label: Text('Add Material', style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold)),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -144,9 +151,9 @@ class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
         final m = filteredMaterials[index];
         return _MaterialCard(
           material: m,
-          onEdit: () => _navigateToAddEdit(m),
-          onAdjustStock: () => _showAdjustStockModal(m),
-          onDelete: () => _confirmDelete(m),
+          onEdit: _canEditAssetCharges ? () => _navigateToAddEdit(m) : null,
+          onAdjustStock: _canEditAssetCharges ? () => _showAdjustStockModal(m) : null,
+          onDelete: _canDeleteAssetCharges ? () => _confirmDelete(m) : null,
         );
       },
     );
@@ -165,6 +172,7 @@ class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
   }
 
   void _confirmDelete(model.Material m) {
+    if (!_canDeleteAssetCharges) return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -203,9 +211,9 @@ class _MaterialsListScreenState extends ConsumerState<MaterialsListScreen> {
 
 class _MaterialCard extends StatelessWidget {
   final model.Material material;
-  final VoidCallback onEdit;
-  final VoidCallback onAdjustStock;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onAdjustStock;
+  final VoidCallback? onDelete;
 
   const _MaterialCard({
     required this.material,
@@ -267,9 +275,12 @@ class _MaterialCard extends StatelessWidget {
           
           Row(
             children: [
-              IconButton(icon: const Icon(Icons.add_shopping_cart_rounded, color: Color(0xFFF2C94C)), onPressed: onAdjustStock, tooltip: 'Adjust Stock'),
-              IconButton(icon: const Icon(Icons.edit_outlined, color: Colors.white54), onPressed: onEdit, tooltip: 'Edit'),
-              IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: onDelete, tooltip: 'Delete'),
+              if (onAdjustStock != null)
+                IconButton(icon: const Icon(Icons.add_shopping_cart_rounded, color: Color(0xFFF2C94C)), onPressed: onAdjustStock, tooltip: 'Adjust Stock'),
+              if (onEdit != null)
+                IconButton(icon: const Icon(Icons.edit_outlined, color: Colors.white54), onPressed: onEdit, tooltip: 'Edit'),
+              if (onDelete != null)
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: onDelete, tooltip: 'Delete'),
             ],
           )
         ],

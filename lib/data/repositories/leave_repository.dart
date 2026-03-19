@@ -10,6 +10,7 @@ import './attendance_repository.dart';
 import '../services/notification_service.dart';
 import '../models/leave_policy_model.dart';
 import 'package:intl/intl.dart';
+import '../../core/config/backend_config.dart';
 
 class LeaveRepository {
   final _supabase = Supabase.instance.client;
@@ -26,7 +27,19 @@ class LeaveRepository {
           fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
         );
 
-    return _supabase.storage.from('leave-documents').getPublicUrl(filePath);
+    // Return the storage path instead of a public URL
+    return filePath;
+  }
+
+  Future<String> getSignedUrl(String path) async {
+    try {
+      return await _supabase.storage
+          .from('leave-documents')
+          .createSignedUrl(path, 3600); // 1 hour expiry
+    } catch (e) {
+      debugPrint('Error generating signed URL for leave document: $e');
+      return '';
+    }
   }
 
   Future<List<LeavePolicyModel>> getLeavePolicies() async {
@@ -62,6 +75,22 @@ class LeaveRepository {
     final policies = await getLeavePolicies();
     final typeStr = leave.leaveType.toString().split('.').last;
     final policy = policies.firstWhere((p) => p.leaveType == typeStr, orElse: () => throw Exception('Leave policy not found for $typeStr'));
+    
+    // Rule: Probationary staff cannot apply for Casual Leave
+    if (typeStr == 'casual') {
+      final hrRes = await _supabase.from('staff_hr_profiles').select('probation_period_months, employment_status').eq('staff_id', leave.userId).maybeSingle();
+      if (hrRes != null && hrRes['employment_status'] == 'probation') {
+        final profileRes = await _supabase.from('profiles').select('date_of_joining').eq('id', leave.userId).single();
+        final joiningDate = DateTime.tryParse(profileRes['date_of_joining'] ?? '');
+        if (joiningDate != null) {
+          final int probationMonths = ((hrRes['probation_period_months'] ?? 6) as num).toInt();
+          final probationEndDate = DateTime(joiningDate.year, joiningDate.month + probationMonths, joiningDate.day);
+          if (DateTime.now().isBefore(probationEndDate)) {
+             throw Exception('Casual Leave is not available during probation period (ends ${DateFormat('yyyy-MM-dd').format(probationEndDate)}).');
+          }
+        }
+      }
+    }
 
     // 2.a Lead Time Validation
     if (policy.minLeadHours > 0) {
@@ -235,7 +264,7 @@ class LeaveRepository {
           DateTime.parse(fullLeave['start_date']),
           DateTime.parse(fullLeave['end_date']),
           fullLeave['leave_type'],
-          fullLeave['reason'],
+          remarks ?? 'Approved Leave',
           isHalfDay: fullLeave['is_half_day'] ?? false,
         );
       } catch (e) {
@@ -566,6 +595,11 @@ class LeaveRepository {
   }
 
   Future<void> checkAndCreditMonthlyCL(String userId, String academicYearId) async {
+    if (BackendConfig.useEdgeLeave) {
+      await _checkAndCreditMonthlyCLViaEdge(userId, academicYearId);
+      return;
+    }
+
     final now = DateTime.now();
     final monthKey = "${now.year}-${now.month.toString().padLeft(2, '0')}";
     
@@ -716,6 +750,11 @@ class LeaveRepository {
     required String academicYearId,
     required String adminId,
   }) async {
+    if (BackendConfig.useEdgeLeave) {
+      await _processYearEndCashOutViaEdge(userId, academicYearId, adminId);
+      return;
+    }
+
     final balance = await getLeaveBalance(userId, academicYearId, 'casual');
     if (balance == null || balance.currentBalance <= 0) return;
 
@@ -819,5 +858,37 @@ class LeaveRepository {
       newValue: {'status': 'cancelled'},
       reason: 'Staff cancelled their own pending leave request.',
     );
+  }
+
+  /// Enterprise Backend Calculation (Monthly Accrual + Edge)
+  Future<void> _checkAndCreditMonthlyCLViaEdge(String userId, String academicYearId) async {
+    try {
+      final now = DateTime.now();
+      await _supabase.functions.invoke(
+        'monthly-leave-accrual',
+        body: {
+          'user_id': userId,
+          'month': now.month,
+          'year': now.year,
+        },
+      ).timeout(BackendConfig.functionTimeout);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Enterprise Backend Calculation (Year-End Cashout + Edge)
+  Future<void> _processYearEndCashOutViaEdge(String userId, String academicYearId, String adminId) async {
+    try {
+      await _supabase.functions.invoke(
+        'year-end-leave-cashout',
+        body: {
+          'academic_year_id': academicYearId,
+          'user_id': userId,
+        },
+      ).timeout(BackendConfig.functionTimeout);
+    } catch (e) {
+      rethrow;
+    }
   }
 }

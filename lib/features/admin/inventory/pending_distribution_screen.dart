@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../data/repositories/inventory_repository.dart';
 import '../../../data/models/student_material_allocation_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../data/services/access_control_service.dart';
 
 class PendingDistributionScreen extends ConsumerStatefulWidget {
   const PendingDistributionScreen({super.key});
@@ -17,9 +18,14 @@ class PendingDistributionScreen extends ConsumerStatefulWidget {
 
 class _PendingDistributionScreenState extends ConsumerState<PendingDistributionScreen> {
   final _repo = InventoryRepository();
+  final _access = AccessControlService();
   bool _isActionProcessing = false;
 
+  bool get _canEditAssetCharges =>
+      _access.currentUserCanEdit('Asset & Charges');
+
   Future<void> _markDelivered(StudentMaterialAllocation alloc) async {
+    if (!_canEditAssetCharges) return;
     final adminId = Supabase.instance.client.auth.currentUser!.id;
     setState(() => _isActionProcessing = true);
     try {
@@ -166,7 +172,9 @@ class _PendingDistributionScreenState extends ConsumerState<PendingDistributionS
                   foregroundColor: Colors.black87,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
-                onPressed: () => _markDelivered(alloc),
+                onPressed: (_canEditAssetCharges && !_isActionProcessing)
+                    ? () => _markDelivered(alloc)
+                    : null,
                 icon: const Icon(Icons.check_box_rounded),
                 label: const Text('Mark Delivered', style: TextStyle(fontWeight: FontWeight.bold)),
               ),

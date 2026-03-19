@@ -1,0 +1,133 @@
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\mappers\salary_mapper.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\attendance_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_balance_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\leave_policy_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\material_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\material_transaction_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\purchase_request_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\resignation_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\student_material_allocation_model.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\domain\salary_domain.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\models\dto\salary_dto.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\attendance_repository.dart
+TABLES: academic_years, attendance, campus_calendar, campus_events, leave_requests, profiles, shifts
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\audit_log_repository.dart
+TABLES: audit_logs
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\event_repository.dart
+TABLES: campus_events, event_rsvps, event_types
+STREAMS: 'id'
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\hr_lifecycle_repository.dart
+TABLES: hr_document_templates, profiles, staff_appraisals, staff_documents, staff_exit_clearance_items, staff_exit_clearance_templates, staff_hr_profiles, staff_increment_history, staff_resignations, staff-documents, system_settings, whatsapp_message_logs
+BUCKETS: staff-documents
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\inventory_repository.dart
+TABLES: material_transactions, materials, student_material_allocations
+STREAMS: 'allocation_id' | 'id' | 'material_id'
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\leave_repository.dart
+TABLES: academic_years, attendance, campus_calendar, leave_balances, leave_policy_configuration, leave_requests, leave_transactions, leave-documents, notifications, profiles, staff_hr_profiles
+BUCKETS: leave-documents
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\profile_repository.dart
+TABLES: profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\purchase_request_repository.dart
+TABLES: purchase_requests
+STREAMS: 'id'
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\resignation_repository.dart
+TABLES: resignations
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_repository.dart
+TABLES: academic_years, attendance, audit_logs, campus_calendar, campus_events, leave_balances, leave_transactions, profiles, resignations, salaries
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\salary_slip_repository.dart
+TABLES: academic_years, salary_deductions, salary_earnings, salary_slips, salary-slips
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\repositories\shift_swap_repository.dart
+TABLES: notifications, shift_swap_requests
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\access_control_service.dart
+TABLES: role_permissions
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\admin_settings_provider.dart
+TABLES: app_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\auth_service.dart
+TABLES: user_login_history
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\export_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\fee_service.dart
+TABLES: charges_panel, fee_invoices, student_academic_records
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\movement_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\notification_service.dart
+TABLES: notifications, profiles
+STREAMS: 'id'
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\offline_cache_service.dart
+TABLES: profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\parent_import_service.dart
+TABLES: parents
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\pdf_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\quote_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\school_settings_service.dart
+TABLES: school_settings
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\sync_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\whatsapp_service.dart
+TABLES: profiles
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\eligibility_engine.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\penalty_engine.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_calculator.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_providers.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\data\services\salary\salary_service.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\config\backend_config.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\constants\app_constants.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\constants\school_constants.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\app_navigation_provider.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_arguments_provider.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\navigation\view_registry.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\responsive_util.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\result.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\core\utils\stream_resilience.dart
+
+FILE: C:\Users\ayush\Desktop\School_Teacher_App\lib\main.dart
+

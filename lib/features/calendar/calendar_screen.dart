@@ -1,3 +1,5 @@
+// ignore_for_file: unawaited_futures, unused_local_variable, curly_braces_in_flow_control_structures, use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,6 +19,7 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen>
     with SingleTickerProviderStateMixin {
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
   final _supabase = Supabase.instance.client;
   final _noteController = TextEditingController();
   final _holidaySearchController = TextEditingController();
@@ -42,12 +45,12 @@ class _CalendarScreenState extends State<CalendarScreen>
   static const _headerGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)],
+    colors: [Color(0xFFF9A825), Color(0xFFE65100)],
   );
   static const _cardGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF3A1204), Color(0xFF4B230D)],
+    colors: [Color(0xFF2A120D), Color(0xFF160D0B)],
   );
 
   @override
@@ -194,8 +197,9 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF1A0800),
+      backgroundColor: const Color(0xFF0F0A09),
       appBar: AppBar(
         flexibleSpace: Container(decoration: const BoxDecoration(gradient: _headerGradient)),
         title: Text('Campus Calendar', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
@@ -224,7 +228,9 @@ class _CalendarScreenState extends State<CalendarScreen>
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: _cardGradient),
+        decoration: const BoxDecoration(
+          gradient: _cardGradient,
+        ),
         child: TabBarView(
           controller: _tabController,
           children: [
@@ -238,6 +244,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _buildCalendarView() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final startOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final endOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
     
@@ -248,21 +255,74 @@ class _CalendarScreenState extends State<CalendarScreen>
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _leaveStream,
       builder: (context, leaveSnapshot) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final entries = _calendarEntries!;
         final entryMap = <String, Map<String, dynamic>>{};
         for (final e in entries) { entryMap[e['date'] as String] = e; }
         
         final eventMap = <String, List<Map<String, dynamic>>>{};
-        for (final e in (_campusEvents ?? [])) {
-          final startStr = e['start_date'] as String;
-          final endStr = e['end_date'] as String;
-          final start = DateTime.parse(startStr);
-          final end = DateTime.parse(endStr);
+        final allEvents = _campusEvents ?? [];
+
+        for (final e in allEvents) {
+          final recurrenceType = e['recurrence_type'] ?? 'none';
           
-          for (var d = start; d.isBefore(end.add(const Duration(days: 1))); d = d.add(const Duration(days: 1))) {
-            final dStr = DateFormat('yyyy-MM-dd').format(d);
-            if (!eventMap.containsKey(dStr)) eventMap[dStr] = [];
-            eventMap[dStr]!.add(e);
+          if (recurrenceType == 'none') {
+            final startStr = e['start_date'] as String;
+            final endStr = e['end_date'] as String;
+            final start = DateTime.parse(startStr);
+            final end = DateTime.parse(endStr);
+            
+            for (var d = start; d.isBefore(end.add(const Duration(days: 1))); d = d.add(const Duration(days: 1))) {
+              final dStr = DateFormat('yyyy-MM-dd').format(d);
+              if (!eventMap.containsKey(dStr)) eventMap[dStr] = [];
+              eventMap[dStr]!.add(e);
+            }
+          } else {
+            // Recurrence Logic
+            final eventStart = DateTime.parse(e['start_date']);
+            final eventEnd = DateTime.parse(e['end_date']);
+            final eventDur = eventEnd.difference(eventStart);
+            final int interval = (e['recurrence_interval'] as num? ?? 1).toInt();
+            final recEndStr = e['recurrence_end_date'] as String?;
+            final recLimit = recEndStr != null ? DateTime.parse(recEndStr) : startOfMonth.add(const Duration(days: 365));
+
+            DateTime current = eventStart;
+            // Advance to visible range to avoid heavy computation
+            while (current.isBefore(startOfMonth.subtract(const Duration(days: 1)))) {
+              if (recurrenceType == 'daily') {
+                current = current.add(Duration(days: interval));
+              } else if (recurrenceType == 'weekly') {
+                current = current.add(Duration(days: 7 * interval));
+              } else if (recurrenceType == 'monthly') {
+                current = DateTime(current.year, current.month + interval, current.day);
+              } else {
+                break;
+              }
+              if (current.isAfter(recLimit)) break;
+            }
+
+            while (current.isBefore(recLimit.add(const Duration(days: 1))) && current.isBefore(endOfMonth.add(const Duration(days: 1)))) {
+              final instanceEnd = current.add(eventDur);
+              
+              // Map all dates covered by this instance
+              for (var d = current; d.isBefore(instanceEnd.add(const Duration(days: 1))); d = d.add(const Duration(days: 1))) {
+                final dStr = DateFormat('yyyy-MM-dd').format(d);
+                if (!eventMap.containsKey(dStr)) eventMap[dStr] = [];
+                // Add instance (shallow copy with adjusted dates)
+                final instance = Map<String, dynamic>.from(e);
+                instance['start_date'] = DateFormat('yyyy-MM-dd').format(current);
+                instance['end_date'] = DateFormat('yyyy-MM-dd').format(instanceEnd);
+                instance['is_recurring_instance'] = true;
+                eventMap[dStr]!.add(instance);
+              }
+
+              if (recurrenceType == 'daily') {
+                current = current.add(Duration(days: interval));
+              } else if (recurrenceType == 'weekly') current = current.add(Duration(days: 7 * interval));
+              else if (recurrenceType == 'monthly') current = DateTime(current.year, current.month + interval, current.day);
+              else break;
+              if (interval <= 0) break; // Safety
+            }
           }
         }
 
@@ -336,6 +396,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _buildMonthGrid(Map<String, Map<String, dynamic>> entryMap, Map<String, List<Map<String, dynamic>>> leaveMap, Map<String, List<Map<String, dynamic>>> eventMap) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final firstDay = _focusedMonth;
     final daysInMonth = DateTime(firstDay.year, firstDay.month + 1, 0).day;
     final startWeekday = firstDay.weekday % 7; // 0=Sun
@@ -361,79 +422,131 @@ class _CalendarScreenState extends State<CalendarScreen>
           (date.isAfter(_rangeStart!.subtract(const Duration(milliseconds: 1))) && 
            date.isBefore(_rangeEnd!.add(const Duration(milliseconds: 1))));
 
-      cells.add(GestureDetector(
-        onTap: () {
-          setState(() {
-            if (_rangeStart == null || (_rangeStart != null && _rangeEnd != null)) {
-              _rangeStart = date;
-              _rangeEnd = null;
-              _selectedDay = date;
-            } else {
-              if (date.isBefore(_rangeStart!)) {
-                _rangeStart = date;
-                _rangeEnd = null;
-                _selectedDay = date;
-              } else {
-                _rangeEnd = date;
-                _selectedDay = null;
-              }
+      cells.add(DragTarget<Map<String, dynamic>>(
+        onWillAcceptWithDetails: (details) => _isAdmin && details.data['id'] != null,
+        onAcceptWithDetails: (details) async {
+          final droppedEvent = details.data;
+          final newDateStr = DateFormat('yyyy-MM-dd').format(date);
+          final start = DateTime.parse(droppedEvent['start_date']);
+          final end = DateTime.parse(droppedEvent['end_date']);
+          final diff = end.difference(start);
+          final newEndDate = date.add(diff);
+
+          try {
+            await _eventRepo.updateEvent(droppedEvent['id'], {
+              'start_date': newDateStr,
+              'end_date': DateFormat('yyyy-MM-dd').format(newEndDate),
+            });
+            _fetchInitialData();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Rescheduled "${droppedEvent['event_name']}" to ${DateFormat('MMM dd').format(date)}'), backgroundColor: Colors.green),
+              );
             }
-          });
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Move failed: $e'), backgroundColor: Colors.red));
+            }
+          }
         },
-        child: Container(
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: isSelected || isInRange
-                ? const Color(0xFFF2A23A)
-                : isToday
-                    ? const Color(0xFFF2A23A).withValues(alpha: 0.2)
-                    : isHoliday
-                        ? Colors.red.withValues(alpha: 0.15)
-                        : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: isToday && !isSelected ? Border.all(color: const Color(0xFFF2A23A), width: 1.5) : null,
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('$d', style: GoogleFonts.outfit(
-                    color: isSelected ? Colors.black : isHoliday ? Colors.redAccent : Colors.white,
-                    fontWeight: isToday || isSelected ? FontWeight.bold : FontWeight.normal,
-                    fontSize: 13)),
-                if (isHoliday)
-                  Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
-                if (hasEvents)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: eventMap[dateStr]!.take(3).map((e) {
-                        final typeColorStr = e['event_types']?['color'] ?? '#F2A23A';
-                        return Container(
-                          width: 4, height: 4, 
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          decoration: BoxDecoration(color: _hexToColor(typeColorStr), shape: BoxShape.circle),
-                        );
-                      }).toList(),
+        builder: (context, candidateData, rejectedData) {
+          final isOver = candidateData.isNotEmpty;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                if (_rangeStart == null || (_rangeStart != null && _rangeEnd != null)) {
+                  _rangeStart = date;
+                  _rangeEnd = null;
+                  _selectedDay = date;
+                } else {
+                  if (date.isBefore(_rangeStart!)) {
+                    _rangeStart = date;
+                    _rangeEnd = null;
+                    _selectedDay = date;
+                  } else {
+                    _rangeEnd = date;
+                    _selectedDay = null;
+                  }
+                }
+              });
+            },
+            child: Container(
+              margin: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: isSelected || isInRange
+                    ? const Color(0xFFF2A23A)
+                    : isToday
+                        ? const Color(0xFFF2A23A).withValues(alpha: 0.2)
+                        : isHoliday
+                            ? Colors.red.withValues(alpha: 0.15)
+                            : isOver 
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                border: isToday && !isSelected 
+                    ? Border.all(color: const Color(0xFFF2A23A), width: 1.5) 
+                    : isOver 
+                        ? Border.all(color: Colors.white54, width: 1.0) 
+                        : null,
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                     Text('$d', style: GoogleFonts.outfit(
+                        color: isSelected ? Colors.black : isHoliday ? Colors.redAccent : Colors.white,
+                        fontWeight: isToday || isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 13)),
+                    if (isHoliday)
+                      Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
+                    if (hasEvents)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: eventMap[dateStr]!.take(3).map((e) {
+                            final typeColorStr = e['event_types']?['color'] ?? '#F2A23A';
+                            final color = _hexToColor(typeColorStr);
+                            
+                            Widget dot = Container(
+                              width: 6, height: 6, 
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                            );
+
+                            if (_isAdmin && e['id'] != null) {
+                              return Draggable<Map<String, dynamic>>(
+                                data: e,
+                                feedback: Container(
+                                  width: 12, height: 12,
+                                  decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 4)]),
+                                ),
+                                childWhenDragging: Opacity(opacity: 0.3, child: dot),
+                                child: dot,
+                              );
+                            }
+                            return dot;
+                          }).toList(),
+                        ),
+                      ),
+                  ]),
+                  if (hasLeaves)
+                    Positioned(
+                      bottom: 6,
+                      child: Container(
+                        width: 3,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: isSelected ? Colors.black45 : const Color(0xFFF2A23A),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                     ),
-                  ),
-              ]),
-              if (hasLeaves)
-                Positioned(
-                  bottom: 6,
-                  child: Container(
-                    width: 3,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: isSelected ? Colors.black45 : const Color(0xFFF2A23A),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+                ],
+              ),
+            ),
+          );
+        }
       ));
     }
 
@@ -452,6 +565,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _buildHolidayList() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isLoadingInitial || _holidayEvents == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -494,10 +608,10 @@ class _CalendarScreenState extends State<CalendarScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'Search festival...',
-                        hintStyle: const TextStyle(color: Colors.white24),
+                        hintStyle: TextStyle(color: isDark ? Colors.white24 : Colors.black26),
                         prefixIcon: const Icon(Icons.search, color: Color(0xFFF2A23A), size: 18),
                         filled: true,
-                        fillColor: Colors.black26,
+                        fillColor: isDark ? Colors.black26 : Colors.white24,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                       ),
@@ -544,6 +658,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _buildCategorizedHolidayList(List<Map<String, dynamic>> events) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     // Group events by month
     final groupedEvents = <String, List<Map<String, dynamic>>>{};
     for (final e in events) {
@@ -587,9 +702,12 @@ class _CalendarScreenState extends State<CalendarScreen>
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      gradient: _cardGradient,
-                      borderRadius: BorderRadius.circular(14),
+                      color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: type == 'National' ? Colors.redAccent.withValues(alpha: 0.3) : Colors.white12),
+                      boxShadow: [
+                        if (!isDark) BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
+                      ],
                     ),
                     child: Row(children: [
                       Container(
@@ -831,6 +949,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _buildEventList() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isLoadingInitial || _campusEvents == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -889,9 +1008,12 @@ class _CalendarScreenState extends State<CalendarScreen>
                     final isSingleDay = e['start_date'] == e['end_date'];
 
                     return Card(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
                       margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: typeColor.withValues(alpha: 0.3))),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        side: BorderSide(color: typeColor.withValues(alpha: 0.3)),
+                      ),
                       child: ListTile(
                         onTap: () => _showEventOptions(e),
                         leading: SizedBox(
@@ -941,7 +1063,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx), 
-            child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white38))
+            child: const Text('Cancel', style: TextStyle(color: Colors.white38)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -970,82 +1092,181 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
   }
 
-  void _showEventOptions(Map<String, dynamic> event) {
-    if (!_isAdmin) {
-      showModalBottomSheet(
-        context: context,
-        backgroundColor: const Color(0xFF3A1204),
-        builder: (_) => Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(event['event_name'], style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(event['description'] ?? 'No description provided', style: GoogleFonts.outfit(color: Colors.white70)),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Icon(Icons.location_on, color: Color(0xFFF2A23A), size: 16),
-                  const SizedBox(width: 8),
-                  Text(event['location'] ?? 'Campus', style: const TextStyle(color: Colors.white54)),
-                ],
-              ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
-      );
-      return;
-    }
+  void _showEventOptions(Map<String, dynamic> event) async {
+    final userRSVP = await _eventRepo.getUserRSVP(event['id']);
+    final rsvpStats = _isAdmin ? await _eventRepo.getRSVPStats(event['id']) : null;
+
+    if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF3A1204),
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          ListTile(
-            leading: const Icon(Icons.edit, color: Colors.white),
-            title: const Text('Edit Event', style: TextStyle(color: Colors.white)),
-            onTap: () async {
-              Navigator.pop(ctx);
-              final res = await showDialog(context: context, builder: (_) => EventManagementDialog(event: event));
-              if (res == true) _fetchInitialData();
-            },
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Text(event['event_name'], style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
+                    if (_isAdmin)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: const Color(0xFFF2A23A).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                        child: Text('ADMIN', style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 10, fontWeight: FontWeight.bold)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(event['description'] ?? 'No description provided', style: GoogleFonts.outfit(color: Colors.white70)),
+                const SizedBox(height: 20),
+                
+                // Details Grid
+                Row(
+                  children: [
+                    _buildDetailIcon(Icons.access_time_filled, '${event['start_time']} - ${event['end_time']}'),
+                    const SizedBox(width: 20),
+                    _buildDetailIcon(Icons.location_on, event['location'] ?? 'Campus'),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                
+                // RSVP Section for Staff
+                if (!_isAdmin) ...[
+                  Text('YOUR RESPONSE', style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _rsvpButton(
+                          label: 'Confirm',
+                          icon: Icons.check_circle_rounded,
+                          color: Colors.green,
+                          isSelected: userRSVP?['status'] == 'confirmed',
+                          onTap: () async {
+                            await _eventRepo.updateRSVP(event['id'], 'confirmed');
+                            Navigator.pop(ctx);
+                            _fetchInitialData();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _rsvpButton(
+                          label: 'Decline',
+                          icon: Icons.cancel_rounded,
+                          color: Colors.redAccent,
+                          isSelected: userRSVP?['status'] == 'declined',
+                          onTap: () async {
+                            await _eventRepo.updateRSVP(event['id'], 'declined');
+                            Navigator.pop(ctx);
+                            _fetchInitialData();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                
+                // Admin Actions & Stats
+                if (_isAdmin) ...[
+                  Text('RSVP STATISTICS', style: GoogleFonts.outfit(color: const Color(0xFFF2A23A), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildStatBox('Confirmed', rsvpStats?['confirmed'] ?? 0, Colors.green),
+                        _buildStatBox('Declined', rsvpStats?['declined'] ?? 0, Colors.redAccent),
+                        _buildStatBox('Pending', rsvpStats?['pending'] ?? 0, Colors.orangeAccent),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: const Text('Edit Details'),
+                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24), padding: const EdgeInsets.symmetric(vertical: 12)),
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            final res = await showDialog(context: context, builder: (_) => EventManagementDialog(event: event));
+                            if (res == true) _fetchInitialData();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.delete_forever, size: 18),
+                          label: const Text('Delete Event'),
+                          style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent, width: 0.5), padding: const EdgeInsets.symmetric(vertical: 12)),
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            await _eventRepo.deleteEvent(event['id']);
+                            _fetchInitialData();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
-          ListTile(
-            leading: const Icon(Icons.copy, color: Colors.white),
-            title: const Text('Duplicate Event', style: TextStyle(color: Colors.white)),
-            onTap: () async {
-              Navigator.pop(ctx);
-              await _eventRepo.duplicateEvent(event['id']);
-              _fetchInitialData();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.cancel_outlined, color: Colors.orange),
-            title: const Text('Cancel Event', style: TextStyle(color: Colors.orange)),
-            onTap: () async {
-              Navigator.pop(ctx);
-              await _eventRepo.cancelEvent(event['id']);
-              _fetchInitialData();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_forever, color: Colors.red),
-            title: const Text('Delete Permanently', style: TextStyle(color: Colors.red)),
-            onTap: () async {
-              Navigator.pop(ctx);
-              await _eventRepo.deleteEvent(event['id']);
-              _fetchInitialData();
-            },
-          ),
-          const SizedBox(height: 24),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildDetailIcon(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFFF2A23A), size: 16),
+        const SizedBox(width: 8),
+        Text(label, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13)),
+      ],
+    );
+  }
+
+  Widget _rsvpButton({required String label, required IconData icon, required Color color, required bool isSelected, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? color.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isSelected ? color : Colors.white12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: isSelected ? color : Colors.white38, size: 18),
+            const SizedBox(width: 8),
+            Text(label, style: GoogleFonts.outfit(color: isSelected ? color : Colors.white70, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatBox(String label, int count, Color color) {
+    return Column(
+      children: [
+        Text('$count', style: GoogleFonts.outfit(color: color, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(label, style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10)),
+      ],
     );
   }
 

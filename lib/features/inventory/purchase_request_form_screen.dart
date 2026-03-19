@@ -123,7 +123,7 @@ class _PurchaseRequestFormScreenState extends ConsumerState<PurchaseRequestFormS
                 subtitle: Text('Flag this for immediate administrative review', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
                 value: _isUrgent,
                 onChanged: (v) => setState(() => _isUrgent = v),
-                activeColor: Colors.redAccent,
+                activeThumbColor: Colors.redAccent,
                 contentPadding: EdgeInsets.zero,
               ),
               const SizedBox(height: 40),

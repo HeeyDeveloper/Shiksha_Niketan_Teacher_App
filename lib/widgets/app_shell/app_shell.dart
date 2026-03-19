@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/navigation/app_navigation_provider.dart';
 import '../../core/navigation/view_registry.dart';
-import '../../main.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/access_control_service.dart';
+import '../../widgets/shared/safe_responsive_wrapper.dart';
+import '../../widgets/shared/responsive_viewport_frame.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   final String role;
@@ -16,25 +19,94 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  // Map ViewId to its index in the IndexedStack
-  final Map<ViewId, int> _viewIndexMap = {};
-  final List<Widget> _viewStack = [];
+  /// LRU Cache to manage views in the IndexedStack.
+  /// We keep a maximum of 5 unique views alive at once to optimize memory.
+  final List<ViewState> _activeViewCache = [];
+  static const int _maxCacheSize = 5;
+  late final VoidCallback _permissionsRefreshListener;
 
-  int _getOrAddViewIndex(ViewId viewId) {
-    if (_viewIndexMap.containsKey(viewId)) {
-      return _viewIndexMap[viewId]!;
+  @override
+  void initState() {
+    super.initState();
+    // Initialize cache with current state
+    final initialNav = ref.read(appNavigationProvider);
+    _updateCache(initialNav.currentViewState);
+    _permissionsRefreshListener = _onPermissionsChanged;
+    AccessControlService()
+        .permissionsVersionListenable
+        .addListener(_permissionsRefreshListener);
+    unawaited(AccessControlService().startPermissionSync(role: widget.role));
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role != widget.role) {
+      unawaited(AccessControlService().startPermissionSync(role: widget.role));
     }
+  }
+
+  @override
+  void dispose() {
+    AccessControlService()
+        .permissionsVersionListenable
+        .removeListener(_permissionsRefreshListener);
+    unawaited(AccessControlService().stopPermissionSync());
+    super.dispose();
+  }
+
+  void _updateCache(ViewState state) {
+    if (!mounted) return;
     
-    final index = _viewIndexMap.length;
-    _viewIndexMap[viewId] = index;
-    return index;
+    final existingIndex = _activeViewCache.indexOf(state);
+    if (existingIndex != -1) {
+      // Update LRU: move to end
+      final foundState = _activeViewCache.removeAt(existingIndex);
+      setState(() {
+        _activeViewCache.add(foundState);
+      });
+    } else {
+      // Check if we need to prune the cache
+      setState(() {
+        if (_activeViewCache.length >= _maxCacheSize) {
+          _activeViewCache.removeAt(0);
+        }
+        _activeViewCache.add(state);
+      });
+    }
+  }
+
+  void _onPermissionsChanged() {
+    if (!mounted) return;
+    setState(() {});
+    unawaited(_ensureCurrentViewStillAllowed());
+  }
+
+  Future<void> _ensureCurrentViewStillAllowed() async {
+    final currentView = ref.read(appNavigationProvider).currentViewState;
+    final result = await evaluateRolePermissionForView(currentView);
+    if (!mounted || result.allowed) return;
+    final redirectTo = result.redirectTo ?? ViewId.dashboard;
+    ref.read(appNavigationProvider.notifier).navigateTo(
+      redirectTo,
+      clearHistory: true,
+    );
+  }
+
+  int _getViewIndex(ViewState state) {
+    return _activeViewCache.indexOf(state);
   }
 
   String _getViewTitle(ViewId viewId) {
     final isStaff = widget.role.toLowerCase() != 'admin';
     switch (viewId) {
       case ViewId.dashboard:
-        return isStaff ? 'Instructor Portal' : 'Shiksha Niketan';
+        if (!isStaff) return 'Shiksha Niketan';
+        final acs = AccessControlService();
+        if (acs.hasPermission(widget.role, UserPermission.manageFinances)) return 'Financial Hub';
+        if (acs.hasPermission(widget.role, UserPermission.manageInventory)) return 'Logistics Hub';
+        if (widget.role.toLowerCase() == 'teacher') return 'Instructor Portal';
+        return 'Staff Portal';
       case ViewId.attendanceIntelligence:
         return 'Attendance Intelligence';
       case ViewId.staffIntel:
@@ -139,25 +211,43 @@ class _AppShellState extends ConsumerState<AppShell> {
         return 'My Requests';
       case ViewId.careerHub:
         return 'Career & Resignation';
+      case ViewId.shiftSwap:
+        return 'Shift Swap Management';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isStaff = widget.role.toLowerCase() != 'admin';
-    final acs = AccessControlService();
+    // Listen to navigation changes and update LRU cache outside of build
+    ref.listen<AppNavigationState>(appNavigationProvider, (previous, next) {
+      if (previous?.currentViewState != next.currentViewState) {
+        _updateCache(next.currentViewState);
+      }
+    });
+
     final navState = ref.watch(appNavigationProvider);
-    final currentIndex = _getOrAddViewIndex(navState.currentView);
+    final currentIndex = _getViewIndex(navState.currentViewState);
     final notifier = ref.read(appNavigationProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A0F0B),
+    final isStaff = widget.role.toLowerCase() != 'admin';
+    final acs = AccessControlService();
+
+    final shell = Scaffold(
+      backgroundColor: const Color(0xFF0F0A09),
       appBar: AppBar(
         title: Text(
-          _getViewTitle(navState.currentView),
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
+          _getViewTitle(navState.currentViewState.viewId),
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold, 
+            fontSize: 18,
+            color: const Color(0xFFF9A825),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        leading: navState.history.isNotEmpty 
+        backgroundColor: const Color(0xFF160D0B),
+        iconTheme: const IconThemeData(color: Color(0xFFF9A825)),
+        leading: navState.stack.length > 1 
           ? IconButton(
               icon: const Icon(Icons.arrow_back),
               onPressed: () => notifier.goBack(),
@@ -168,24 +258,21 @@ class _AppShellState extends ConsumerState<AppShell> {
             )),
         actions: [
           IconButton(
-            icon: Icon(MyApp.of(context).isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
-            onPressed: () => MyApp.of(context).toggleTheme(),
-            tooltip: 'Toggle Theme',
-          ),
-          IconButton(
             icon: const Icon(Icons.logout, color: Colors.white, size: 20),
             onPressed: () async => await AuthService().signOut(),
           ),
         ],
       ),
       drawer: Drawer(
-        backgroundColor: const Color(0xFF1A0F0B),
+        backgroundColor: const Color(0xFF160D0B),
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
             DrawerHeader(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [Color(0xFFF2A23A), Color(0xFFE38FA2)]),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [const Color(0xFFF9A825), const Color(0xFF3E2723)],
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,14 +320,20 @@ class _AppShellState extends ConsumerState<AppShell> {
             if (isStaff) ...[
               if (acs.canView(widget.role, 'Staff Finances'))
                 _buildDrawerTile(Icons.payments, 'Staff Finances', ViewId.staffFinances),
-              ...[
-                if (acs.canView(widget.role, 'Attendance IQ'))
-                  _buildDrawerTile(Icons.insights, 'Attendance IQ', ViewId.attendanceIntelligence),
-                if (acs.canView(widget.role, 'Staff Intel'))
-                  _buildDrawerTile(Icons.badge, 'Staff Intel', ViewId.staffIntel),
-                if (acs.canView(widget.role, 'Students'))
-                  _buildDrawerTile(Icons.school, 'Students', ViewId.students),
-              ]
+              if (acs.canView(widget.role, 'Attendance IQ'))
+                _buildDrawerTile(Icons.insights, 'Attendance IQ', ViewId.attendanceIntelligence),
+              if (acs.canView(widget.role, 'Staff Intel'))
+                _buildDrawerTile(Icons.badge, 'Staff Intel', ViewId.staffIntel),
+              if (acs.canView(widget.role, 'Students'))
+                _buildDrawerTile(Icons.school, 'Students', ViewId.students),
+              if (acs.canView(widget.role, 'Finance & Insights'))
+                _buildDrawerTile(Icons.pie_chart, 'Finance & Insights', ViewId.financeInsights),
+              if (acs.canView(widget.role, 'Asset & Charges'))
+                _buildDrawerTile(Icons.inventory_2, 'Asset & Charges', ViewId.assetCharges),
+              if (acs.canView(widget.role, 'Acad Years'))
+                _buildDrawerTile(Icons.history_edu, 'Acad Years', ViewId.academicYears),
+              if (acs.canView(widget.role, 'Broadcast'))
+                _buildDrawerTile(Icons.campaign, 'Broadcast', ViewId.broadcast),
             ],
 
             if (!isStaff) ...[
@@ -255,13 +348,21 @@ class _AppShellState extends ConsumerState<AppShell> {
           ],
         ),
       ),
-      body: IndexedStack(
-        index: currentIndex,
-        children: _viewIndexMap.keys.map((viewId) => ViewRegistry.getView(viewId, ref, widget.role)).toList(),
+      body: ResponsiveViewportFrame(
+        fillHeight: true,
+        child: IndexedStack(
+          index: currentIndex == -1 ? 0 : currentIndex,
+          children: _activeViewCache
+              .map((state) => Container(
+                    key: ValueKey(state),
+                    child: ViewRegistry.getViewFromState(state, ref, widget.role),
+                  ))
+              .toList(),
+        ),
       ),
       bottomNavigationBar: widget.role == 'admin' 
         ? BottomNavigationBar(
-            currentIndex: navState.currentView == ViewId.dashboard ? 0 : 1,
+            currentIndex: navState.currentViewState.viewId == ViewId.dashboard ? 0 : 1,
             onTap: (i) {
               if (i == 0) {
                 notifier.navigateTo(ViewId.dashboard, clearHistory: true);
@@ -276,12 +377,29 @@ class _AppShellState extends ConsumerState<AppShell> {
           )
         : null,
     );
+
+    return SafeResponsiveWrapper(
+      desktop: shell,
+      // For now, tablet and mobile will share the desktop view until Step 5
+      tablet: shell,
+      mobile: shell,
+    );
   }
 
   Widget _buildDrawerTile(IconData icon, String title, ViewId viewId) {
     return ListTile(
-      leading: Icon(icon, color: Colors.white70),
-      title: Text(title, style: GoogleFonts.outfit(color: Colors.white)),
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      horizontalTitleGap: 8,
+      minLeadingWidth: 20,
+      visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+      leading: Icon(icon, color: Colors.white70, size: 20),
+      title: Text(
+        title,
+        style: GoogleFonts.outfit(color: Colors.white),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       onTap: () {
         Navigator.pop(context); // Close drawer
         ref.read(appNavigationProvider.notifier).navigateTo(viewId, clearHistory: viewId == ViewId.dashboard);

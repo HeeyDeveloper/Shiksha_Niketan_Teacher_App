@@ -190,7 +190,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
                     color: isDark ? Colors.white38 : Colors.black45,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 _buildExportCard(
                   title: 'Fee Reports',
                   subtitle: 'All fee payment records with student name, amount, mode',
@@ -223,6 +223,17 @@ class _DataExportScreenState extends State<DataExportScreen> {
                   isDark: isDark,
                   onTap: () => _exportWithFeedback('Student Directory', _exportStudents),
                 ),
+                const SizedBox(height: 32),
+                Center(
+                  child: Text(
+                    'Files will be exported in .xlsx format',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11,
+                      color: isDark ? Colors.white24 : Colors.black26,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
               ],
             ),
     );
@@ -237,34 +248,57 @@ class _DataExportScreenState extends State<DataExportScreen> {
     required VoidCallback onTap,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.grey.withValues(alpha: 0.15)),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05),
+        ),
+        boxShadow: isDark ? [] : [
+          BoxShadow(
+            color: color.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         leading: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(14),
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: Icon(icon, color: color, size: 24),
+          child: Icon(icon, color: color, size: 22),
         ),
-        title: Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+        title: Text(
+          title, 
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold, 
+            fontSize: 16,
+            color: isDark ? Colors.white : Colors.black87,
+          ),
+        ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(subtitle, style: GoogleFonts.outfit(fontSize: 12, color: isDark ? Colors.white38 : Colors.black45)),
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            subtitle, 
+            style: GoogleFonts.outfit(
+              fontSize: 12, 
+              color: isDark ? Colors.white38 : Colors.black54,
+              height: 1.2,
+            ),
+          ),
         ),
         trailing: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
+            color: color.withValues(alpha: 0.08),
+            shape: BoxShape.circle,
           ),
-          child: Icon(Icons.download_rounded, color: color, size: 20),
+          child: Icon(Icons.file_download_outlined, color: color, size: 18),
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onTap: onTap,

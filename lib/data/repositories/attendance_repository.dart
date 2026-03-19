@@ -2,11 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/whatsapp_service.dart';
+import '../services/sync_service.dart';
 import './audit_log_repository.dart';
+import '../../core/config/backend_config.dart';
 
 class AttendanceRepository {
   final _supabase = Supabase.instance.client;
   static bool _nightlyAbsentsProcessed = false;
+  static const Duration _holidayCacheTtl = Duration(minutes: 10);
+  static const Duration _shiftCacheTtl = Duration(minutes: 5);
+  static final Map<String, _HolidayCacheEntry> _holidayCache = {};
+  static final Map<String, _ShiftCacheEntry> _shiftCache = {};
 
   Future<Position> getCurrentPosition() async {
     bool serviceEnabled;
@@ -88,6 +94,11 @@ class AttendanceRepository {
   /// 3. Otherwise, defaults to Working Day.
   Future<bool> isHoliday(DateTime date) async {
     final dateStr = date.toIso8601String().split('T')[0];
+    final cachedHoliday = _holidayCache[dateStr];
+    if (cachedHoliday != null &&
+        DateTime.now().difference(cachedHoliday.fetchedAt) < _holidayCacheTtl) {
+      return cachedHoliday.value;
+    }
     
     // Check Calendar Single Source of Truth
     final calendarEntry = await _supabase.from('campus_calendar')
@@ -97,7 +108,12 @@ class AttendanceRepository {
 
     if (calendarEntry != null) {
       // Admin Override or Explicit Entry logic
-      return calendarEntry['day_type'] == 'Holiday';
+      final isHoliday = calendarEntry['day_type'] == 'Holiday';
+      _holidayCache[dateStr] = _HolidayCacheEntry(
+        value: isHoliday,
+        fetchedAt: DateTime.now(),
+      );
+      return isHoliday;
     }
 
     // 2. Check Campus Events marked as Holiday (Range Check)
@@ -109,15 +125,20 @@ class AttendanceRepository {
         .maybeSingle();
     
     if (eventEntry != null) {
+      _holidayCache[dateStr] = _HolidayCacheEntry(
+        value: true,
+        fetchedAt: DateTime.now(),
+      );
       return true;
     }
 
     // Mandatory Sunday Rule: Sunday is Always a Holiday by default
-    if (date.weekday == DateTime.sunday) {
-      return true;
-    }
-
-    return false;
+    final isHoliday = date.weekday == DateTime.sunday;
+    _holidayCache[dateStr] = _HolidayCacheEntry(
+      value: isHoliday,
+      fetchedAt: DateTime.now(),
+    );
+    return isHoliday;
   }
 
   /// Resolves the active shift for a given user on a specific date.
@@ -126,6 +147,15 @@ class AttendanceRepository {
   /// 3. Fallbacks to Weekday Shift if specific ones are null.
   Future<Map<String, dynamic>?> resolveActiveShift(String userId, DateTime date) async {
     try {
+      if (_supabase.auth.currentSession == null) return null;
+      final dateStr = date.toIso8601String().split('T')[0];
+      final cacheKey = '$userId|$dateStr';
+      final cachedShift = _shiftCache[cacheKey];
+      if (cachedShift != null &&
+          DateTime.now().difference(cachedShift.fetchedAt) < _shiftCacheTtl) {
+        return cachedShift.value;
+      }
+
       final profile = await _supabase.from('profiles')
           .select('weekday_shift_id, saturday_shift_id, holiday_working_shift_id, shift_effective_from, shifts!weekday_shift_id(*)')
           .eq('id', userId)
@@ -138,7 +168,12 @@ class AttendanceRepository {
         final compareEffFrom = DateTime(effFrom.year, effFrom.month, effFrom.day);
         
         if (compareDate.isBefore(compareEffFrom)) {
-          return profile['shifts'] as Map<String, dynamic>?;
+          final shift = profile['shifts'] as Map<String, dynamic>?;
+          _shiftCache[cacheKey] = _ShiftCacheEntry(
+            value: shift,
+            fetchedAt: DateTime.now(),
+          );
+          return shift;
         }
       }
 
@@ -146,7 +181,6 @@ class AttendanceRepository {
       String? targetShiftId;
 
       if (isHolidayDay) {
-        final dateStr = date.toIso8601String().split('T')[0];
         final calendar = await _supabase.from('campus_calendar').select('day_type').eq('date', dateStr).maybeSingle();
         if (calendar?['day_type'] == 'Working') {
           targetShiftId = profile['holiday_working_shift_id'];
@@ -159,135 +193,203 @@ class AttendanceRepository {
 
       if (targetShiftId != null) {
         if (targetShiftId == profile['weekday_shift_id']) {
-          return profile['shifts'] as Map<String, dynamic>?;
+          final shift = profile['shifts'] as Map<String, dynamic>?;
+          _shiftCache[cacheKey] = _ShiftCacheEntry(
+            value: shift,
+            fetchedAt: DateTime.now(),
+          );
+          return shift;
         }
         final shift = await _supabase.from('shifts').select().eq('id', targetShiftId).single();
-        return shift as Map<String, dynamic>?;
+        final resolvedShift = shift as Map<String, dynamic>?;
+        _shiftCache[cacheKey] = _ShiftCacheEntry(
+          value: resolvedShift,
+          fetchedAt: DateTime.now(),
+        );
+        return resolvedShift;
       }
 
-      return profile['shifts'] as Map<String, dynamic>?;
+      final fallbackShift = profile['shifts'] as Map<String, dynamic>?;
+      _shiftCache[cacheKey] = _ShiftCacheEntry(
+        value: fallbackShift,
+        fetchedAt: DateTime.now(),
+      );
+      return fallbackShift;
     } catch (e) {
+      final errorStr = e.toString();
+      if (errorStr.contains('close') || errorStr.contains('NoSuchMethodError')) {
+        // Suppress noisy internal Supabase/Flutter lifecycle errors during restarts
+        return null;
+      }
       debugPrint('Error resolving active shift: $e');
       return null;
     }
   }
 
   Future<void> checkIn(String userId, String academicYearId, double lat, double lng) async {
-    await _retry(() async {
-      final now = DateTime.now();
-      final dateStr = now.toIso8601String().split('T')[0];
-      
-      if (await isHoliday(now)) {
-        throw Exception('Attendance not allowed: Today is a school holiday or non-working Sunday.');
-      }
+    final now = DateTime.now();
+    final dateStr = now.toIso8601String().split('T')[0];
 
-      // Hard Guard: Check for approved leave
-      final leave = await _supabase.from('leave_requests')
-          .select('id, is_half_day, leave_type, half_day_period')
-          .eq('user_id', userId)
-          .eq('status', 'approved')
-          .lte('start_date', dateStr)
-          .gte('end_date', dateStr)
-          .maybeSingle();
-
-      if (leave != null && leave['is_half_day'] != true) {
-        throw Exception('Attendance not allowed: You are currently on an approved full-day leave.');
-      }
-
-      String status = 'present';
-      bool isLate = false;
-      try {
-        final shift = await resolveActiveShift(userId, now);
-        
-        if (shift != null) {
-          final lateAfterTimeStr = shift['late_after_time'];
-          final lateTime = parseShiftTime(lateAfterTimeStr, now);
-          
-          if (now.isAfter(lateTime)) {
-            status = 'late';
-            isLate = true;
-          }
+    try {
+      await _retry(() async {
+        if (await isHoliday(now)) {
+          throw Exception('Attendance not allowed: Today is a school holiday or non-working Sunday.');
         }
-      } catch (e) {
-        debugPrint('Shift logic error: $e. Defaulting to present.');
-      }
 
-      String? remarks;
-      if (leave != null) {
-        remarks = "Approved Half-Day Leave (${leave['half_day_period']})";
-      }
+        // Hard Guard: Check for approved leave
+        final leave = await _supabase.from('leave_requests')
+            .select('id, is_half_day, leave_type, half_day_period')
+            .eq('user_id', userId)
+            .eq('status', 'approved')
+            .lte('start_date', dateStr)
+            .gte('end_date', dateStr)
+            .maybeSingle();
 
-      await _supabase.from('attendance').insert({
-        'user_id': userId,
-        'academic_year_id': academicYearId,
-        'date': dateStr,
-        'check_in': now.toUtc().toIso8601String(),
-        'status': status,
-        'is_late': isLate,
-        'check_in_lat': lat,
-        'check_in_lng': lng,
-        'leave_type': leave?['leave_type'],
-        if (remarks != null) 'remarks': remarks,
+        if (leave != null && leave['is_half_day'] != true) {
+          throw Exception('Attendance not allowed: You are currently on an approved full-day leave.');
+        }
+
+        String status = 'present';
+        bool isLate = false;
+        try {
+          final shift = await resolveActiveShift(userId, now);
+          
+          if (shift != null) {
+            final lateAfterTimeStr = shift['late_after_time'];
+            final lateTime = parseShiftTime(lateAfterTimeStr, now);
+            
+            if (now.isAfter(lateTime)) {
+              status = 'late';
+              isLate = true;
+            }
+          }
+        } catch (e) {
+          debugPrint('Shift logic error: $e. Defaulting to present.');
+        }
+
+        String? remarks;
+        if (leave != null) {
+          remarks = "Approved Half-Day Leave (${leave['half_day_period']})";
+        }
+
+        await _supabase.from('attendance').insert({
+          'user_id': userId,
+          'academic_year_id': academicYearId,
+          'date': dateStr,
+          'check_in': now.toUtc().toIso8601String(),
+          'status': status,
+          'is_late': isLate,
+          'check_in_lat': lat,
+          'check_in_lng': lng,
+          'leave_type': leave?['leave_type'],
+          if (remarks != null) 'remarks': remarks,
+        });
       });
-    });
+    } catch (e) {
+      final errorStr = e.toString();
+      if (errorStr.contains('SocketException') || errorStr.contains('Timeout') || errorStr.contains('121')) {
+        debugPrint('Attendance: Network error caught. Queuing check-in offline.');
+        await SyncService().addToQueue(
+          table: 'attendance',
+          operation: 'INSERT',
+          data: {
+            'user_id': userId,
+            'academic_year_id': academicYearId,
+            'date': dateStr,
+            'check_in': now.toUtc().toIso8601String(),
+            'check_in_lat': lat,
+            'check_in_lng': lng,
+            'remarks': 'Checked in offline (Pending Sync)',
+          },
+        );
+        return;
+      }
+      rethrow;
+    }
   }
 
   Future<void> checkOut(String attendanceId, double lat, double lng) async {
-    await _retry(() async {
-      final now = DateTime.now();
-      final record = await _supabase.from('attendance').select('check_in, user_id').eq('id', attendanceId).single();
-      
-      final checkInTime = DateTime.parse(record['check_in']).toUtc();
-      final userId = record['user_id'];
-      final workedHours = now.toUtc().difference(checkInTime).inSeconds / 3600.0;
+    final now = DateTime.now();
+    try {
+      await _retry(() async {
+        final record = await _supabase.from('attendance').select('check_in, user_id').eq('id', attendanceId).single();
+        
+        final checkInTime = DateTime.parse(record['check_in']).toUtc();
+        final userId = record['user_id'];
+        final workedHours = now.toUtc().difference(checkInTime).inSeconds / 3600.0;
 
-      String finalizedStatus = 'present'; 
-      bool isEarlyExit = false;
-      try {
-        final shift = await resolveActiveShift(userId, now);
+        String finalizedStatus = 'present'; 
+        bool isEarlyExit = false;
+        try {
+          final shift = await resolveActiveShift(userId, now);
 
-        if (shift != null) {
-          final startTimeStr = shift['start_time'];
-          final endTimeStr = shift['end_time'];
-          
-          double minFull = 8.0;
-          if (startTimeStr != null && endTimeStr != null) {
-            final start = parseShiftTime(startTimeStr, now);
-            final end = parseShiftTime(endTimeStr, now);
-            minFull = end.difference(start).inSeconds / 3600.0;
+          if (shift != null) {
+            final startTimeStr = shift['start_time'];
+            final endTimeStr = shift['end_time'];
+            
+            double minFull = 8.0;
+            if (startTimeStr != null && endTimeStr != null) {
+              final start = parseShiftTime(startTimeStr, now);
+              final end = parseShiftTime(endTimeStr, now);
+              minFull = end.difference(start).inSeconds / 3600.0;
+            }
+
+            const double minHalf = 4.0;
+            final shiftEndTime = endTimeStr != null ? parseShiftTime(endTimeStr, now) : null;
+            
+            if (workedHours < minHalf) {
+              finalizedStatus = 'absent';
+            } else if (workedHours < minFull) {
+              finalizedStatus = 'half_day';
+            }
+
+            if (shiftEndTime != null && now.isBefore(shiftEndTime)) {
+              isEarlyExit = true;
+            }
           }
-
-          const double minHalf = 4.0;
-          final shiftEndTime = endTimeStr != null ? parseShiftTime(endTimeStr, now) : null;
-          
-          if (workedHours < minHalf) {
-            finalizedStatus = 'absent';
-          } else if (workedHours < minFull) {
-            finalizedStatus = 'half_day';
-          }
-
-          if (shiftEndTime != null && now.isBefore(shiftEndTime)) {
-            isEarlyExit = true;
-          }
+        } catch (e) {
+          debugPrint('Error calculating final status: $e');
         }
-      } catch (e) {
-        debugPrint('Error calculating final status: $e');
-      }
 
-      await _supabase.from('attendance').update({
-        'check_out': now.toUtc().toIso8601String(),
-        'check_out_lat': lat,
-        'check_out_lng': lng,
-        'worked_hours': workedHours,
-        'status': finalizedStatus,
-        'is_early_exit': isEarlyExit,
-        'remarks': finalizedStatus == 'absent' ? 'Insufficient worked hours' : (isEarlyExit ? 'Early Exit' : null),
-      }).eq('id', attendanceId);
-    });
+        await _supabase.from('attendance').update({
+          'check_out': now.toUtc().toIso8601String(),
+          'check_out_lat': lat,
+          'check_out_lng': lng,
+          'worked_hours': workedHours,
+          'status': finalizedStatus,
+          'is_early_exit': isEarlyExit,
+          'remarks': finalizedStatus == 'absent' ? 'Insufficient worked hours' : (isEarlyExit ? 'Early Exit' : null),
+        }).eq('id', attendanceId);
+      });
+    } catch (e) {
+      final errorStr = e.toString();
+      if (errorStr.contains('SocketException') || errorStr.contains('Timeout') || errorStr.contains('121')) {
+        debugPrint('Attendance: Network error caught. Queuing check-out offline.');
+        await SyncService().addToQueue(
+          table: 'attendance',
+          operation: 'UPDATE',
+          data: {
+            'id': attendanceId,
+            'check_out': now.toUtc().toIso8601String(),
+            'check_out_lat': lat,
+            'check_out_lng': lng,
+            'remarks': 'Checked out offline (Pending Sync)',
+          },
+        );
+        return;
+      }
+      rethrow;
+    }
   }
 
   Future<void> autoProcessNightlyAbsents() async {
     if (_nightlyAbsentsProcessed) return;
+
+    if (BackendConfig.useEdgeAttendance) {
+      await _triggerNightlyProcessViaEdge();
+      _nightlyAbsentsProcessed = true;
+      return;
+    }
 
     // Resilience: Only attempt if we have a session to avoid immediate RLS failure
     if (_supabase.auth.currentSession == null) return;
@@ -580,4 +682,40 @@ class AttendanceRepository {
       await _supabase.from('attendance').upsert(batch, onConflict: 'user_id,date');
     }
   }
+
+  /// Enterprise Backend Calculation (Nightly Rule 6 + Edge)
+  Future<void> _triggerNightlyProcessViaEdge() async {
+    try {
+      await _supabase.functions.invoke(
+        'nightly-attendance-processor',
+        body: {
+          'date': DateTime.now().subtract(const Duration(days: 1)).toIso8601String().split('T')[0],
+          'force_reprocess': false,
+        },
+      ).timeout(BackendConfig.functionTimeout);
+    } catch (e) {
+      // For now, rethrow to ensure visibility of failure during rollout
+      rethrow;
+    }
+  }
+}
+
+class _HolidayCacheEntry {
+  final bool value;
+  final DateTime fetchedAt;
+
+  const _HolidayCacheEntry({
+    required this.value,
+    required this.fetchedAt,
+  });
+}
+
+class _ShiftCacheEntry {
+  final Map<String, dynamic>? value;
+  final DateTime fetchedAt;
+
+  const _ShiftCacheEntry({
+    required this.value,
+    required this.fetchedAt,
+  });
 }

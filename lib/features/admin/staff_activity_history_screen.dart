@@ -86,7 +86,7 @@ class _StaffActivityHistoryScreenState extends State<StaffActivityHistoryScreen>
               _isLoadingStaff
                   ? const LinearProgressIndicator()
                   : DropdownButtonFormField<String>(
-                      value: _selectedUserId,
+                      initialValue: _selectedUserId,
                       decoration: InputDecoration(
                         labelText: 'Select Staff',
                         labelStyle: GoogleFonts.outfit(color: Colors.white70),

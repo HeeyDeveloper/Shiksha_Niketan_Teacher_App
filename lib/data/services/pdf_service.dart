@@ -1059,7 +1059,7 @@ class PdfService {
                   pw.SizedBox(height: 25),
                 ],
               );
-            }).toList(),
+            }),
 
             pw.SizedBox(height: 40),
             pw.Center(

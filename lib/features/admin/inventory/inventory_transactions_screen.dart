@@ -1,10 +1,14 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/navigation/app_navigation_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../data/repositories/inventory_repository.dart';
+import '../../../core/utils/responsive_util.dart';
 import '../../../data/models/material_transaction_model.dart';
+import '../../../data/services/access_control_service.dart';
 
 class InventoryTransactionsScreen extends ConsumerStatefulWidget {
   const InventoryTransactionsScreen({super.key});
@@ -15,6 +19,10 @@ class InventoryTransactionsScreen extends ConsumerStatefulWidget {
 
 class _InventoryTransactionsScreenState extends ConsumerState<InventoryTransactionsScreen> {
   final _repo = InventoryRepository();
+  final _access = AccessControlService();
+
+  bool get _canDeleteAssetCharges =>
+      _access.currentUserCanDelete('Asset & Charges');
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +50,12 @@ class _InventoryTransactionsScreenState extends ConsumerState<InventoryTransacti
                   style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
-                tooltip: 'Delete All Logs',
-                onPressed: () => _showDeleteConfirmation(context),
-              ),
+              if (_canDeleteAssetCharges)
+                IconButton(
+                  icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
+                  tooltip: 'Delete All Logs',
+                  onPressed: () => _showDeleteConfirmation(context),
+                ),
             ],
           ),
         ),
@@ -67,6 +76,7 @@ class _InventoryTransactionsScreenState extends ConsumerState<InventoryTransacti
   }
 
   Future<void> _showDeleteConfirmation(BuildContext context) async {
+    if (!_canDeleteAssetCharges) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -125,7 +135,9 @@ class _InventoryTransactionsScreenState extends ConsumerState<InventoryTransacti
           scrollDirection: Axis.horizontal,
           child: DataTable(
             headingTextStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white70),
-            dataTextStyle: GoogleFonts.outfit(color: Colors.white),
+            dataTextStyle: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+            columnSpacing: ResponsiveUtil.isMobile(context) ? 12 : 24,
+            horizontalMargin: ResponsiveUtil.isMobile(context) ? 8 : 16,
             columns: const [
               DataColumn(label: Text('Date & Time')),
               DataColumn(label: Text('Material')),

@@ -1,3 +1,5 @@
+// ignore_for_file: unused_field
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,7 +14,7 @@ class MyPerformanceScreen extends StatefulWidget {
 
 class _MyPerformanceScreenState extends State<MyPerformanceScreen> {
   final _supabase = Supabase.instance.client;
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {

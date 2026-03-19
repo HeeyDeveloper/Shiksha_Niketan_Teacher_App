@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../data/services/access_control_service.dart';
 
 class AdminEmergencyOverrideScreen extends StatefulWidget {
   final bool showAppBar;
@@ -13,10 +14,13 @@ class AdminEmergencyOverrideScreen extends StatefulWidget {
 
 class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScreen> {
   final _supabase = Supabase.instance.client;
+  final _access = AccessControlService();
   bool _sandwichRule = true;
   bool _dataFreeze = false;
   DateTime? _frozenUntil;
   bool _isLoading = true;
+
+  bool get _canEditStaffIntel => _access.currentUserCanEdit('Staff Intel');
 
   @override
   void initState() {
@@ -47,6 +51,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
   }
 
   Future<void> _saveSandwichRule(bool enabled) async {
+    if (!_canEditStaffIntel) return;
     await _supabase.from('system_settings').upsert({
       'id': 'sandwich_rule_config',
       'value': {'enabled': enabled},
@@ -60,6 +65,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
   }
 
   Future<void> _saveFreezeDate(DateTime? date) async {
+    if (!_canEditStaffIntel) return;
     await _supabase.from('system_settings').upsert({
       'id': 'attendance_freeze_config',
       'value': {'frozen_until': date?.toIso8601String()},
@@ -77,6 +83,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
 
   // New method to handle updates for the new UI
   Future<void> _updateOverride(String settingId, bool value) async {
+    if (!_canEditStaffIntel) return;
     if (settingId == 'sandwich_rule_enabled') {
       await _saveSandwichRule(value);
     } else if (settingId == 'attendance_data_freeze') {
@@ -117,8 +124,8 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
                 colors: [Color(0xFF8E2DE2), Color(0xFF4A00E0)],
               ),
               borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
               ),
             ),
             child: Column(
@@ -156,7 +163,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
                   subtitle: 'Automatically marks weekends/holidays as UNPAID if staff is absent on both preceding and succeeding workdays.',
                   icon: Icons.layers_outlined,
                   value: _sandwichRule,
-                  onChanged: (v) => _updateOverride('sandwich_rule_enabled', v),
+                  onChanged: _canEditStaffIntel ? (v) => _updateOverride('sandwich_rule_enabled', v) : null,
                 ),
                 const SizedBox(height: 16),
                 _buildOverrideCard(
@@ -166,7 +173,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
                     : 'Suspends all attendance corrections and logging for past dates to preserve historical audit integrity.',
                   icon: Icons.ac_unit_rounded,
                   value: _dataFreeze,
-                  onChanged: (v) => _updateOverride('attendance_data_freeze', v),
+                  onChanged: _canEditStaffIntel ? (v) => _updateOverride('attendance_data_freeze', v) : null,
                 ),
               ],
             ),
@@ -181,13 +188,13 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
     required String subtitle,
     required IconData icon,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required ValueChanged<bool>? onChanged,
     VoidCallback? onTap,
   }) {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF1C1311),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 4))],
       ),
@@ -204,7 +211,7 @@ class _AdminEmergencyOverrideScreenState extends State<AdminEmergencyOverrideScr
         trailing: Switch.adaptive(
           value: value,
           onChanged: onChanged,
-          activeColor: Colors.blueAccent,
+          activeThumbColor: Colors.blueAccent,
         ),
       ),
     );
